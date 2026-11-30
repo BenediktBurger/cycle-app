@@ -57,6 +57,29 @@ void main() {
         isNull,
       );
     });
+
+    test('Flutter SDK packages classify as the flutter layer', () {
+      for (final uri in [
+        'package:flutter/widgets.dart',
+        'package:flutter_localizations/flutter_localizations.dart',
+        'package:flutter_web_plugins/flutter_web_plugins.dart',
+        'package:flutter_test/flutter_test.dart',
+      ]) {
+        expect(
+          layers.resolveTarget('lib/ui/x.dart', uri),
+          'flutter',
+          reason: uri,
+        );
+      }
+      expect(
+        layers.resolveTarget('lib/ui/x.dart', 'package:drift/drift.dart'),
+        isNull,
+      );
+      expect(
+        layers.resolveTarget('lib/ui/x.dart', 'package:flutter_bloc/bloc.dart'),
+        isNull,
+      );
+    });
   });
 
   group('layering edges', () {
@@ -70,6 +93,144 @@ void main() {
 
       expect(edges.map((e) => e.to), ['domain', 'db', 'ui']);
       expect(edges.map((e) => e.line), [1, 2, 3]);
+    });
+
+    test('Flutter SDK imports are upward from the pure domain layer', () {
+      final edges = layers.edgesIn('lib/domain/x.dart', [
+        "import 'package:flutter_localizations/flutter_localizations.dart';",
+      ]);
+
+      expect(layers.violationsIn(edges, allowed: {}), hasLength(1));
+    });
+
+    test('conditional import and export URIs are read too', () {
+      final edges = layers.edgesIn('lib/ui/x.dart', [
+        "import 'local.dart' if (dart.library.io) '../db/io.dart' "
+            "if (dart.library.html) '../db/web.dart';",
+        "export 'local.dart' if (dart.library.io) '../db/export_io.dart';",
+      ]);
+
+      expect(edges.map((e) => e.to), ['ui', 'db', 'db', 'ui', 'db']);
+      expect(edges.map((e) => e.line), [1, 1, 1, 2, 2]);
+    });
+
+    test('a semicolon inside a URI does not end the directive', () {
+      final edges = layers.edgesIn('lib/domain/x.dart', [
+        "import '../db/a;b.dart';",
+      ]);
+
+      expect(edges.map((e) => e.to), ['db']);
+      expect(edges.map((e) => e.line), [1]);
+    });
+
+    test('an apostrophe inside a double-quoted URI is read', () {
+      final edges = layers.edgesIn('lib/domain/x.dart', [
+        'import "../db/user\'s.dart";',
+      ]);
+
+      expect(edges.map((e) => e.to), ['db']);
+      expect(edges.map((e) => e.line), [1]);
+    });
+
+    test('a conditional list over several lines keeps the directive line', () {
+      final edges = layers.edgesIn('lib/domain/x.dart', [
+        "import 'local.dart'",
+        "    if (dart.library.io) '../db/io.dart'",
+        "    if (dart.library.html) '../db/web.dart';",
+      ]);
+
+      expect(edges.map((e) => e.to), ['domain', 'db', 'db']);
+      expect(edges.map((e) => e.line), [1, 1, 1]);
+    });
+
+    test('directive text in raw and triple-quoted strings is ignored', () {
+      final edges = layers.edgesIn('lib/domain/x.dart', [
+        "final a = r'''",
+        "import '../db/raw.dart';",
+        "part '../db/raw_part.dart';",
+        "''';",
+        'final b = """',
+        "export '../db/triple.dart';",
+        '""";',
+      ]);
+
+      expect(edges, isEmpty);
+    });
+
+    test(
+      'part and part of resolve their URI; a library name makes no edge',
+      () {
+        final edges = layers.edgesIn('lib/ui/x.dart', [
+          "part 'cycle_chart.dart';",
+          "part of 'cycle.dart';",
+          'part of cycle;',
+        ]);
+
+        expect(edges.map((e) => e.to), ['ui', 'ui']);
+        expect(edges.map((e) => e.line), [1, 2]);
+        expect(layers.violationsIn(edges, allowed: {}), isEmpty);
+      },
+    );
+
+    test('a field or local named part is not a directive', () {
+      final edges = layers.edgesIn('lib/domain/x.dart', [
+        'class C {',
+        "  String part = '';",
+        '  void f() {',
+        "    part = '../db/real.dart';",
+        '  }',
+        '}',
+      ]);
+
+      expect(edges, isEmpty);
+      expect(layers.violationsIn(edges, allowed: {}), isEmpty);
+    });
+
+    test('locals named import and export are not directives', () {
+      final edges = layers.edgesIn('lib/domain/x.dart', [
+        'void f(String import, String export) {',
+        "  import = '../db/real.dart';",
+        "  export = '../db/real.dart';",
+        '}',
+      ]);
+
+      expect(edges, isEmpty);
+      expect(layers.violationsIn(edges, allowed: {}), isEmpty);
+    });
+
+    test('directive-shaped text in comments is ignored', () {
+      final edges = layers.edgesIn('lib/ui/x.dart', [
+        '/*',
+        "import '../db/outer.dart';",
+        '/* nested',
+        "export '../db/nested.dart';",
+        '*/',
+        '*/',
+        "import '../domain/real.dart';",
+      ]);
+
+      expect(edges.map((e) => e.to), ['domain']);
+      expect(edges.map((e) => e.line), [7]);
+    });
+
+    test('a directive after a closed block comment is read', () {
+      final edges = layers.edgesIn('lib/ui/x.dart', [
+        "/* note */ import '../db/after.dart';",
+      ]);
+
+      expect(edges.map((e) => e.to), ['db']);
+      expect(edges.map((e) => e.line), [1]);
+    });
+
+    test('a quote inside string interpolation cannot hide a directive', () {
+      final edges = layers.edgesIn('lib/domain/x.dart', [
+        "@Deprecated('\${'/*'}')",
+        "import '../db/real.dart';",
+      ]);
+
+      expect(edges.map((e) => e.to), ['db']);
+      expect(edges.map((e) => e.line), [2]);
+      expect(layers.violationsIn(edges, allowed: {}).map((e) => e.to), ['db']);
     });
 
     test('an upward edge fails unless allowlisted', () {

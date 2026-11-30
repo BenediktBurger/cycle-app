@@ -37,7 +37,18 @@ const _legacyEdges = <String>{
   'lib/pdf/pdf_curve.dart|ui',
 };
 
-final _directive = RegExp(r'''^\s*(?:import|export|part)\s+['"]([^'"]+)['"]''');
+final _directive = RegExp(
+  r'''^[ \t]*(?:(?:import|export)[ \t]+\s*|part[ \t]+\s*(?:of[ \t]+\s*)?)(?=['"])''',
+  multiLine: true,
+);
+final _identifierPart = RegExp(r'[A-Za-z0-9_$]');
+
+const _flutterPackages = {
+  'flutter',
+  'flutter_localizations',
+  'flutter_web_plugins',
+  'flutter_test',
+};
 
 class Edge {
   const Edge(this.from, this.to, this.line);
@@ -83,15 +94,57 @@ void main() {
 
 /// The edges from one file, using [source] instead of disk for tests.
 List<Edge> edgesIn(String fromPath, List<String> source) {
+  final scanned = _stripComments(source.join('\n'));
   final result = <Edge>[];
-  for (var i = 0; i < source.length; i++) {
-    final match = _directive.firstMatch(source[i]);
-    if (match == null) continue;
-    final target = resolveTarget(fromPath, match.group(1)!);
-    if (target == null) continue;
-    result.add(Edge(fromPath, target, i + 1));
+  for (final match in _directive.allMatches(scanned.code)) {
+    if (_insideString(match.start, scanned.strings)) continue;
+    final end = _directiveEnd(scanned.code, match.end, scanned.strings);
+    if (end == null) continue;
+    final line =
+        '\n'.allMatches(scanned.code.substring(0, match.start)).length + 1;
+    for (final literal in scanned.strings) {
+      if (literal.$1 < match.end || literal.$2 > end) continue;
+      final uri = _literalText(scanned.code, literal);
+      final target = resolveTarget(fromPath, uri);
+      if (target == null) continue;
+      result.add(Edge(fromPath, target, line));
+    }
   }
   return result;
+}
+
+/// The offset of the `;` that ends the directive after [start], or null when
+/// no terminator follows. Literal ranges are skipped so a `;` inside a URI
+/// does not end the directive early.
+int? _directiveEnd(String code, int start, List<(int, int)> strings) {
+  var index = start;
+  while (index < code.length) {
+    final literal = _literalAt(index, strings);
+    if (literal != null) {
+      index = literal.$2;
+      continue;
+    }
+    if (code[index] == ';') return index;
+    index++;
+  }
+  return null;
+}
+
+(int, int)? _literalAt(int offset, List<(int, int)> strings) {
+  for (final range in strings) {
+    if (offset >= range.$1 && offset < range.$2) return range;
+  }
+  return null;
+}
+
+/// The content of the literal occupying [range], without its quotes.
+String _literalText(String code, (int, int) range) {
+  final quote = code[range.$1];
+  final triple = code.startsWith('$quote$quote$quote', range.$1);
+  final width = triple ? 3 : 1;
+  final start = range.$1 + width;
+  final end = range.$2 - width;
+  return end < start ? '' : code.substring(start, end);
 }
 
 /// The layer (or `flutter` / `dart:ui` / `root`) a directive points at, or
@@ -100,8 +153,10 @@ String? resolveTarget(String fromPath, String uri) {
   String? path;
   if (uri.startsWith('package:cycle_app/')) {
     path = 'lib/${uri.substring('package:cycle_app/'.length)}';
-  } else if (uri.startsWith('package:flutter/') || uri == 'dart:ui') {
-    return uri.startsWith('dart:ui') ? 'dart:ui' : 'flutter';
+  } else if (uri == 'dart:ui') {
+    return 'dart:ui';
+  } else if (_isFlutterPackage(uri)) {
+    return 'flutter';
   } else if (!uri.startsWith('dart:') && !uri.startsWith('package:')) {
     path = _normalize('${_dirname(fromPath)}/$uri');
   }
@@ -110,6 +165,14 @@ String? resolveTarget(String fromPath, String uri) {
   final parts = path.split('/');
   if (parts.length < 3) return 'root';
   return parts[1];
+}
+
+bool _isFlutterPackage(String uri) {
+  const prefix = 'package:';
+  if (!uri.startsWith(prefix)) return false;
+  final slash = uri.indexOf('/', prefix.length);
+  if (slash == -1) return false;
+  return _flutterPackages.contains(uri.substring(prefix.length, slash));
 }
 
 /// The layer that is the source of [path], or null for the composition root.
@@ -145,6 +208,150 @@ Set<String> staleAllowancesIn(
       if (_isViolation(edge)) edge.key,
   };
   return {...allowed.difference(present)};
+}
+
+/// Blanks comments while preserving string literals, offsets, and line breaks.
+_Scanned _stripComments(String source) {
+  final code = StringBuffer();
+  final strings = <(int, int)>[];
+  var index = 0;
+  var blockDepth = 0;
+
+  while (index < source.length) {
+    if (blockDepth > 0) {
+      if (source.startsWith('/*', index)) {
+        blockDepth++;
+        code.write('  ');
+        index += 2;
+      } else if (source.startsWith('*/', index)) {
+        blockDepth--;
+        code.write('  ');
+        index += 2;
+      } else {
+        code.write(source[index] == '\n' ? '\n' : ' ');
+        index++;
+      }
+      continue;
+    }
+
+    if (source.startsWith('//', index)) {
+      while (index < source.length && source[index] != '\n') {
+        code.write(' ');
+        index++;
+      }
+      continue;
+    }
+
+    if (source.startsWith('/*', index)) {
+      blockDepth = 1;
+      code.write('  ');
+      index += 2;
+      continue;
+    }
+
+    if (source[index] == "'" || source[index] == '"') {
+      final end = _stringEnd(source, index);
+      strings.add((index, end));
+      code.write(source.substring(index, end));
+      index = end;
+      continue;
+    }
+
+    code.write(source[index]);
+    index++;
+  }
+
+  return _Scanned(code.toString(), strings);
+}
+
+int _stringEnd(String source, int start) {
+  final quote = source[start];
+  final raw = _isRawString(source, start);
+  final triple = source.startsWith('$quote$quote$quote', start);
+  final delimiter = triple ? '$quote$quote$quote' : quote;
+  var index = start + delimiter.length;
+
+  while (index < source.length) {
+    if (!raw && source[index] == r'\') {
+      index += 2;
+      continue;
+    }
+    if (!raw &&
+        source[index] == r'$' &&
+        index + 1 < source.length &&
+        source[index + 1] == '{') {
+      index = _interpolationEnd(source, index + 2);
+      continue;
+    }
+    if (source.startsWith(delimiter, index)) {
+      return index + delimiter.length;
+    }
+    index++;
+  }
+  return source.length;
+}
+
+/// The offset just past the `}` matching an interpolation opened before
+/// [start], skipping nested braces, string literals, and comments so their
+/// punctuation cannot close the interpolation early.
+int _interpolationEnd(String source, int start) {
+  var depth = 1;
+  var index = start;
+  while (index < source.length) {
+    if (source.startsWith('//', index)) {
+      while (index < source.length && source[index] != '\n') {
+        index++;
+      }
+      continue;
+    }
+    if (source.startsWith('/*', index)) {
+      var commentDepth = 1;
+      index += 2;
+      while (index < source.length && commentDepth > 0) {
+        if (source.startsWith('/*', index)) {
+          commentDepth++;
+          index += 2;
+        } else if (source.startsWith('*/', index)) {
+          commentDepth--;
+          index += 2;
+        } else {
+          index++;
+        }
+      }
+      continue;
+    }
+    final char = source[index];
+    if (char == "'" || char == '"') {
+      index = _stringEnd(source, index);
+      continue;
+    }
+    if (char == '{') {
+      depth++;
+    } else if (char == '}') {
+      depth--;
+      if (depth == 0) return index + 1;
+    }
+    index++;
+  }
+  return source.length;
+}
+
+bool _isRawString(String source, int quoteIndex) {
+  if (quoteIndex == 0) return false;
+  final prefix = source[quoteIndex - 1];
+  if (prefix != 'r') return false;
+  if (quoteIndex == 1) return true;
+  return !_identifierPart.hasMatch(source[quoteIndex - 2]);
+}
+
+bool _insideString(int offset, List<(int, int)> strings) =>
+    _literalAt(offset, strings) != null;
+
+class _Scanned {
+  const _Scanned(this.code, this.strings);
+
+  final String code;
+  final List<(int, int)> strings;
 }
 
 String _dirname(String path) {
