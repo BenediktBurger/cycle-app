@@ -47,7 +47,7 @@ choice and harness precedents: [CONTRIBUTING.md](CONTRIBUTING.md),
 
 Tests own behavior, not structure. A test name states the scenario and the
 user-visible outcome; a failure names a behavior, not a widget or function.
-Mount the feature with its real providers and
+In feature and widget tests, mount the feature with its real providers and
 in-memory database; do not assert on private widgets, call counts, or
 exact widget trees. Doubles are allowed only at a real I/O boundary
 (platform channel, clock, network). Before writing a new `pumpWidget`,

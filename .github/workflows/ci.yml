@@ -133,7 +133,8 @@ jobs:
 
       # Module boundaries and file-size guard rails from AGENTS.md. They
       # fail on new violations only: grandfathered entries may shrink, not
-      # grow, so the debt ratchets down without a big-bang rewrite.
+      # grow. An allowance drops only by an explicit edit; the tool warns
+      # at 100 lines of slack.
       - name: Layering and file size
         run: |
           dart run tool/check_layering.dart
