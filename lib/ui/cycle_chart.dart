@@ -217,56 +217,34 @@ final class _CycleChartState extends State<_CycleChart> {
     ).read(cycleDayPanelProvider.notifier).set(_days.dayAt(index));
   }
 
-  /// The leftmost day with any pixel on screen: day cell i spans
-  /// [i * colW, (i + 1) * colW) in the stripless scroll content.
   int _firstVisibleDay(int dayCount) {
     final colW = _columnWidth ?? minDayColumnWidth;
     final offset = _scrollController.hasClients
         ? _scrollController.offset
         : 0.0;
-    return (offset / colW).floor().clamp(0, dayCount - 1);
+    return firstVisibleDay(
+      scrollOffset: offset,
+      columnWidth: colW,
+      dayCount: dayCount,
+    );
   }
 
-  /// The day-index window to build for the current scroll offset. Returns
-  /// the PARKED window while it still covers the visible range plus the
-  /// one-day seam margin; otherwise it re-parks (visible columns plus
-  /// [windowMarginDays] of margin each side), so a rebuild happens at most
-  /// once per extra screen-width of travel and never leaves the viewport
-  /// edge without a built column.
   (int, int) _windowFor(int dayCount) {
     final viewport = _viewportWidth ?? 0;
     final colW = _columnWidth ?? minDayColumnWidth;
     final offset = _scrollController.hasClients
         ? _scrollController.offset
         : 0.0;
-    final firstVisible = _firstVisibleDay(dayCount);
-    // The last column with any pixel on screen: the largest i with
-    // i < (offset + viewport) / colW — the ceil's minus one.
-    final lastVisible = (((offset + viewport) / colW).ceil() - 1).clamp(
-      firstVisible,
-      dayCount - 1,
+    final window = chartDayWindow(
+      dayCount: dayCount,
+      viewportWidth: viewport,
+      columnWidth: colW,
+      scrollOffset: offset,
+      parkedStart: _windowStart,
+      parkedEnd: _windowEnd,
     );
-    final parkedStart = math.min(_windowStart, dayCount - 1);
-    final parkedEnd = math.min(_windowEnd, dayCount - 1);
-    final leftNeeded = math.max(0, firstVisible - 1);
-    final rightNeeded = math.min(dayCount - 1, lastVisible + 1);
-    if (parkedStart < parkedEnd &&
-        leftNeeded >= parkedStart &&
-        rightNeeded <= parkedEnd) {
-      return (parkedStart, parkedEnd);
-    }
-    final margin = windowMarginDays(viewport, colW);
-    return (
-      math.max(0, firstVisible - 1 - margin),
-      math.min(dayCount - 1, lastVisible + 1 + margin),
-    );
+    return (window.start, window.end);
   }
-
-  /// The window margin in day columns: one extra screen-width rounded UP to
-  /// whole columns, derived from the LIVE viewport rather than a constant —
-  /// phone and desktop window carry the same one-screen lead.
-  static int windowMarginDays(double viewport, double columnWidth) =>
-      columnWidth <= 0 ? 0 : (viewport / columnWidth).ceil();
 
   void _onScrolled() {
     final (start, end) = _windowFor(_days.dayCount);
@@ -283,10 +261,13 @@ final class _CycleChartState extends State<_CycleChart> {
   /// onto a fractional day index whose integer parts are the columns'
   /// centers; the nearest day column wins.
   void _openDayAtLocalX(double localX, double plotWidth) {
-    final t = (localX / plotWidth).clamp(0.0, 1.0);
-    final d = -0.5 + t * _days.dayCount;
-    final index = d.round().clamp(0, _days.dayCount - 1);
-    _openDaySheet(index);
+    _openDaySheet(
+      dayIndexAtPlotX(
+        localX: localX,
+        plotWidth: plotWidth,
+        dayCount: _days.dayCount,
+      ),
+    );
   }
 
   /// Opens the date picker bounded to the recorded range and centers the
@@ -320,9 +301,11 @@ final class _CycleChartState extends State<_CycleChart> {
     // Center the picked day's column: its center sits at
     // (index + 0.5) * colW in the stripless scroll content, and centering
     // places it at the viewport's middle.
-    final target = ((index + 0.5) * colW - viewport / 2).clamp(
-      0.0,
-      _scrollController.position.maxScrollExtent,
+    final target = scrollOffsetCenteringDay(
+      dayIndex: index,
+      columnWidth: colW,
+      viewportWidth: viewport,
+      maxScrollExtent: _scrollController.position.maxScrollExtent,
     );
     await _scrollController.animateTo(
       target,
@@ -350,29 +333,22 @@ final class _CycleChartState extends State<_CycleChart> {
     final yMin = widget.range.min;
     final yMax = widget.range.max;
 
-    // The plot height adapts to the y-span; the constants below are tuned
-    // values.
-    const chartBaseHeight = 260.0;
-    const chartHeightCap = 400.0;
-    const comfortableYSpan = 3.0;
-    final chartHeight =
-        (chartBaseHeight + math.max(0.0, yMax - yMin - comfortableYSpan) * 80.0)
-            .clamp(chartBaseHeight, chartHeightCap);
+    final chartHeight = chartHeightFor(min: yMin, max: yMax);
 
-    // One source of truth for the temperature scale chart config and rail
-    // labels alike.
-    final scale = _TemperatureScale(
+    // One source of truth for the temperature scale's pixel map and the
+    // chart config alike.
+    final scale = CycleChartScale(
       min: yMin,
       max: yMax,
       plotHeight: chartHeight,
-      locale: Localizations.localeOf(context).toString(),
     );
 
     // Only a range under ~0.15 K clamps, far below the settings' 1 K minimum.
-    final ordinalBadgeTop =
-        (scale.pixelFor(scale.max - peakDotCenterOffsetK) -
-                _cycleBadgeHeight / 2)
-            .clamp(0.0, scale.plotHeight - _cycleBadgeHeight);
+    final badgeTop = ordinalBadgeTop(
+      scale: scale,
+      peakRowOffsetK: peakDotCenterOffsetK,
+      badgeHeight: _cycleBadgeHeight,
+    );
 
     // „Sicher unfruchtbare Zeit“ glyph anchoring in °C value units
     // (independent of the plot's pixel height), constants shared with the
@@ -395,12 +371,14 @@ final class _CycleChartState extends State<_CycleChart> {
         final dayCount = _days.dayCount;
         // At most as many days as fit the scroll viewport at the minimum
         // usable width; a longer range keeps that width and scrolls.
-        final overflow = dayCount * minDayColumnWidth > scrollViewport;
-        final colW = overflow ? minDayColumnWidth : scrollViewport / dayCount;
+        final columns = chartDayColumns(
+          dayCount: dayCount,
+          scrollViewport: scrollViewport,
+          minColumnWidth: minDayColumnWidth,
+        );
+        final colW = columns.columnWidth;
         _columnWidth = colW;
-        // The explicit fitting-case viewport keeps the no-scroll case free
-        // of floating-point slack a recomputed sum could introduce.
-        final contentWidth = overflow ? dayCount * colW : scrollViewport;
+        final contentWidth = columns.contentWidth;
         final (winStart, winEnd) = _windowFor(dayCount);
         _windowStart = winStart;
         _windowEnd = winEnd;
@@ -436,10 +414,13 @@ final class _CycleChartState extends State<_CycleChart> {
         final weekendBands = <VerticalRangeAnnotation>[];
         for (var i = winStart; i <= winEnd; i++) {
           if (!DateOnly.isWeekend(_days.dayAt(i))) continue;
-          var x1 = (i - 0.5).clamp(-0.5, lastX).toDouble();
-          var x2 = (i + 0.5).clamp(-0.5, lastX).toDouble();
+          final span = weekendBandSpan(dayIndex: i, dayCount: dayCount);
           weekendBands.add(
-            VerticalRangeAnnotation(x1: x1, x2: x2, color: weekendBandColor),
+            VerticalRangeAnnotation(
+              x1: span.x1,
+              x2: span.x2,
+              color: weekendBandColor,
+            ),
           );
         }
 
@@ -748,7 +729,7 @@ final class _CycleChartState extends State<_CycleChart> {
                                   cellWidth: colW,
                                   windowStart: winStart,
                                   windowEnd: winEnd,
-                                  rowTop: ordinalBadgeTop,
+                                  rowTop: badgeTop,
                                 ),
                                 _InPlotGlyphRows(
                                   days: _days,
@@ -918,8 +899,8 @@ Widget _columnPrototype({required String prototype, required String label}) =>
 /// inside the frozen rail. The °C unit renders as its own muted line below
 /// the topmost label; the topmost value's semantics carries the "38 °C"
 /// label, so a screen reader still hears the unit with its value.
-Widget _railScaleLabel(_TemperatureScale scale, double value) {
-  final text = scale.labelFor(value);
+Widget _railScaleLabel(CycleChartScale scale, double value, String locale) {
+  final text = _formatHalfDegree(value, locale: locale);
   final label = Align(
     alignment: Alignment.centerRight,
     child: Padding(
@@ -970,24 +951,21 @@ final class _CycleOrdinalBadges extends StatelessWidget {
     final chips = <Widget>[];
     for (var i = windowStart; i <= windowEnd; i++) {
       if (!days.isCycleBoundary(i)) continue;
-      var nextBoundary = days.dayCount;
-      for (var j = i + 1; j < days.dayCount; j++) {
-        if (days.isCycleBoundary(j)) {
-          nextBoundary = j;
-          break;
-        }
-      }
-      final rightIndex = math.min(nextBoundary, windowEnd + 1);
+      final span = ordinalBadgeSpan(
+        boundaryIndex: i,
+        windowEnd: windowEnd,
+        dayCount: days.dayCount,
+        columnWidth: cellWidth,
+        columnInset: _cycleBadgeColumnInset,
+        isBoundary: days.isCycleBoundary,
+      );
       chips.add(
         Positioned(
-          left: i * cellWidth + _cycleBadgeColumnInset,
+          left: span.left,
           top: rowTop,
           height: _cycleBadgeHeight,
           child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth:
-                  (rightIndex - i) * cellWidth - 2 * _cycleBadgeColumnInset,
-            ),
+            constraints: BoxConstraints(maxWidth: span.maxWidth),
             child: Container(
               key: ValueKey('cycleOrdinalChip-$i'),
               decoration: BoxDecoration(
@@ -1053,7 +1031,7 @@ final class _InPlotGlyphRows extends StatelessWidget {
 
   /// The settings range, feeding the narrow-range hiding.
   final TemperatureRange range;
-  final _TemperatureScale scale;
+  final CycleChartScale scale;
 
   static const double _glyphHeight = 12;
 
@@ -1106,8 +1084,16 @@ final class _InPlotGlyphRows extends StatelessWidget {
         const haloDotSize = _peakDotSize + 2 * chartMarkHaloStrokeWidth;
         glyphs.add(
           Positioned(
-            left: i * cellWidth + (cellWidth - haloDotSize) / 2,
-            top: _pitchTop(peakDotCenterOffsetK, haloDotSize),
+            left: centeredGlyphLeft(
+              dayIndex: i,
+              columnWidth: cellWidth,
+              glyphWidth: haloDotSize,
+            ),
+            top: topAnchoredGlyphTop(
+              scale: scale,
+              centerOffsetK: peakDotCenterOffsetK,
+              glyphHeight: haloDotSize,
+            ),
             child: Stack(
               alignment: Alignment.center,
               children: [
@@ -1143,9 +1129,11 @@ final class _InPlotGlyphRows extends StatelessWidget {
             // The one BOTTOM-anchored row: the value→pixel mapping applied
             // at `min + offsetK`, unlike every top-anchored row's
             // `pixelFor(max − offsetK)`.
-            top:
-                scale.pixelFor(scale.min + dayNumbersRowCenterOffsetK) -
-                _glyphHeight / 2,
+            top: bottomAnchoredGlyphTop(
+              scale: scale,
+              centerOffsetK: dayNumbersRowCenterOffsetK,
+              glyphHeight: _glyphHeight,
+            ),
             height: _glyphHeight,
             child: Center(
               child: _haloedText(
@@ -1174,10 +1162,17 @@ final class _InPlotGlyphRows extends StatelessWidget {
             temperature != null && isBbtCInRange(temperature, range);
         if (hasPlottedPoint || methodFallbackVisible) {
           final top = hasPlottedPoint
-              ? scale.pixelFor(temperature - methodGlyphUnderPointOffsetK) -
-                    _glyphHeight / 2
-              : scale.pixelFor(scale.min + methodGlyphFallbackCenterOffsetK) -
-                    _glyphHeight / 2;
+              ? glyphTopBelowValue(
+                  scale: scale,
+                  value: temperature,
+                  offsetK: methodGlyphUnderPointOffsetK,
+                  glyphHeight: _glyphHeight,
+                )
+              : bottomAnchoredGlyphTop(
+                  scale: scale,
+                  centerOffsetK: methodGlyphFallbackCenterOffsetK,
+                  glyphHeight: _glyphHeight,
+                );
           glyphs.add(
             Positioned(
               left: i * cellWidth,
@@ -1213,11 +1208,17 @@ final class _InPlotGlyphRows extends StatelessWidget {
         for (final slot in record.sexSlots) {
           glyphs.add(
             Positioned(
-              left:
-                  i * cellWidth +
-                  slot.columnFraction * cellWidth -
-                  sexGlyphBoxWidth / 2,
-              top: _pitchTop(sexRowCenterOffsetK, _glyphHeight),
+              left: fractionGlyphLeft(
+                dayIndex: i,
+                columnWidth: cellWidth,
+                columnFraction: slot.columnFraction,
+                glyphWidth: sexGlyphBoxWidth,
+              ),
+              top: topAnchoredGlyphTop(
+                scale: scale,
+                centerOffsetK: sexRowCenterOffsetK,
+                glyphHeight: _glyphHeight,
+              ),
               child: SizedBox(
                 width: sexGlyphBoxWidth,
                 height: _glyphHeight,
@@ -1241,7 +1242,11 @@ final class _InPlotGlyphRows extends StatelessWidget {
           Positioned(
             left: i * cellWidth,
             width: cellWidth,
-            top: _pitchTop(mucusRowCenterOffsetK, _glyphHeight),
+            top: topAnchoredGlyphTop(
+              scale: scale,
+              centerOffsetK: mucusRowCenterOffsetK,
+              glyphHeight: _glyphHeight,
+            ),
             height: _glyphHeight,
             child: Center(
               child: Stack(
@@ -1271,7 +1276,11 @@ final class _InPlotGlyphRows extends StatelessWidget {
           Positioned(
             left: i * cellWidth,
             width: cellWidth,
-            top: _pitchTop(mRowCenterOffsetK, _glyphHeight),
+            top: topAnchoredGlyphTop(
+              scale: scale,
+              centerOffsetK: mRowCenterOffsetK,
+              glyphHeight: _glyphHeight,
+            ),
             height: _glyphHeight,
             child: Center(
               child: _haloedText(
@@ -1327,53 +1336,6 @@ final class _InPlotGlyphRows extends StatelessWidget {
       ],
     );
   }
-
-  /// The glyph slot's top edge for a row whose CENTER sits [offsetK] °C
-  /// below the scale max — the shared value→pixel mapping applied at
-  /// `yMax − offsetK`, half the slot height above the center.
-  double _pitchTop(double offsetK, double glyphHeight) =>
-      scale.pixelFor(scale.max - offsetK) - glyphHeight / 2;
-}
-// --- temperature scale (chart domain + frozen-rail labels) ------------------
-
-/// The temperature scale's single source of truth: the chart's y domain
-/// over the plot height feeds BOTH the chart config (minY/maxY) and the
-/// frozen rail's scale labels ([pixelFor] uses the identical linear map).
-final class _TemperatureScale {
-  const _TemperatureScale({
-    required this.min,
-    required this.max,
-    required this.plotHeight,
-    required this.locale,
-  });
-
-  /// The chart's lower y bound in °C (the settings range's min).
-  final double min;
-
-  /// The chart's upper y bound in °C (the settings range's max).
-  final double max;
-
-  /// The plot area's height in pixels.
-  final double plotHeight;
-
-  /// The resolved display locale — the rail labels format decimals through
-  /// it, so the rail and the rest of the app cannot disagree.
-  final String locale;
-
-  /// The pixel y (from the plot's TOP edge) of a temperature value — the
-  /// same linear map fl_chart's painter applies.
-  double pixelFor(double value) => (max - value) / (max - min) * plotHeight;
-
-  /// The scale's tick values: every half degree across the domain (the
-  /// settings step granularity keeps both bounds half-degree-aligned).
-  List<double> get ticks => [
-    for (var k = 0; k <= ((max - min) * 2).round(); k++) min + k * 0.5,
-  ];
-
-  /// The tick label's numerals: integers plain, halves with one decimal
-  /// (see lib/domain/decimal_display.dart) — no unit; the rail renders one
-  /// °C line under the topmost label instead.
-  String labelFor(double value) => _formatHalfDegree(value, locale: locale);
 }
 
 // --- frozen left rail --------------------------------------------------------
@@ -1388,11 +1350,12 @@ final class _LeftRail extends StatelessWidget {
 
   /// The shared scale: min/max over the plot height, exactly what the
   /// chart config consumes.
-  final _TemperatureScale scale;
+  final CycleChartScale scale;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toString();
     return SizedBox(
       key: const ValueKey('leftRail'),
       width: frozenRailWidth,
@@ -1447,9 +1410,13 @@ final class _LeftRail extends StatelessWidget {
                     Positioned(
                       left: 0,
                       width: frozenRailWidth,
-                      top: scale.pixelFor(value) - 6,
+                      top: centeredGlyphTopForValue(
+                        scale: scale,
+                        value: value,
+                        glyphHeight: 12,
+                      ),
                       height: 12,
-                      child: _railScaleLabel(scale, value),
+                      child: _railScaleLabel(scale, value, locale),
                     ),
                   // Label slots span tick ± 6, so 7 px starts 1 px below
                   // the lower edge of the topmost value's slot.
