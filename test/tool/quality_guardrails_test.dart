@@ -58,6 +58,33 @@ void main() {
       );
     });
 
+    test('a package URI normalized past the package root produces no edge', () {
+      for (final uri in [
+        'package:cycle_app/../db/y.dart',
+        'package:cycle_app/',
+      ]) {
+        expect(
+          layers.resolveTarget('lib/domain/x.dart', uri),
+          isNull,
+          reason: uri,
+        );
+      }
+    });
+
+    test('a package URI with malformed escapes is ignored, not thrown', () {
+      for (final uri in [
+        'package:%E0%A4%A/x.dart',
+        'package:%C3/x.dart',
+        'package:%FF/x.dart',
+      ]) {
+        expect(
+          layers.resolveTarget('lib/domain/x.dart', uri),
+          isNull,
+          reason: uri,
+        );
+      }
+    });
+
     test('Flutter SDK packages classify as the flutter layer', () {
       for (final uri in [
         'package:flutter/widgets.dart',
@@ -155,6 +182,199 @@ void main() {
       ]);
 
       expect(edges, isEmpty);
+    });
+
+    test('a raw string directive URI resolves like a plain one', () {
+      final edges = layers.edgesIn('lib/domain/x.dart', [
+        "import r'../db/raw.dart';",
+        "part r'cycle_chart.dart';",
+        "part of r'cycle.dart';",
+      ]);
+
+      expect(edges.map((e) => e.to), ['db', 'domain', 'domain']);
+      expect(edges.map((e) => e.line), [1, 2, 3]);
+    });
+
+    test('escapes in a directive URI are decoded', () {
+      final edges = layers.edgesIn('lib/domain/x.dart', [
+        r"import '..\u002Fdb\u002Funicode.dart';",
+        r"export '..\x2Fdb\x2Fhex.dart';",
+        r"import '..\u{2F}db\u{2F}braced.dart';",
+      ]);
+
+      expect(edges.map((e) => e.to), ['db', 'db', 'db']);
+      expect(edges.map((e) => e.line), [1, 2, 3]);
+    });
+
+    test('a raw directive URI keeps escape text literal', () {
+      final edges = layers.edgesIn('lib/domain/x.dart', [
+        r"import r'..\u002Fdb\u002Freal.dart';",
+      ]);
+
+      expect(edges.map((e) => e.to), ['u002Fdb']);
+    });
+
+    test('escaped slashes and dots resolve like the compiler', () {
+      final edges = layers.edgesIn('lib/domain/x.dart', [
+        r"import '..\/db\/y.dart';",
+        r"import '\../db/y.dart';",
+      ]);
+
+      expect(edges.map((e) => e.to), ['db', 'db']);
+      expect(edges.map((e) => e.line), [1, 2]);
+    });
+
+    test('an unknown escape decodes to the escaped character', () {
+      final edges = layers.edgesIn('lib/domain/x.dart', [
+        r"import '..\u002Fdb\q\u002Freal.dart';",
+      ]);
+
+      expect(edges.map((e) => e.to), ['dbq']);
+    });
+
+    test('a zero escape decodes to the digit zero', () {
+      final edges = layers.edgesIn('lib/domain/x.dart', [
+        r"import '..\u002Fdb\0dir\u002Fy.dart';",
+      ]);
+
+      expect(edges.map((e) => e.to), ['db0dir']);
+    });
+
+    test('a braced escape longer than six hex digits is not decoded', () {
+      final edges = layers.edgesIn('lib/domain/x.dart', [
+        r"import '..\u{0000002F}db/y.dart';",
+      ]);
+
+      expect(edges.map((e) => e.to), ['u{0000002F}db']);
+    });
+
+    test('backslashes separate path segments like the compiler', () {
+      final edges = layers.edgesIn('lib/ui/x.dart', [
+        r"import r'..\db\y.dart';",
+        r"import '..\\db\\y.dart';",
+        r"import '..\u005Cdb\u005Cy.dart';",
+        r"import r'package:cycle_app\db\y.dart';",
+      ]);
+
+      expect(edges.map((e) => e.to), ['db', 'db', 'db', 'db']);
+      expect(edges.map((e) => e.line), [1, 2, 3, 4]);
+      expect(layers.violationsIn(edges, allowed: {}).map((e) => e.to), [
+        'db',
+        'db',
+        'db',
+        'db',
+      ]);
+    });
+
+    test(
+      'a raw string in a conditional configuration keeps the directive line',
+      () {
+        final edges = layers.edgesIn('lib/domain/x.dart', [
+          "import r'local.dart' if (dart.library.io) '../db/io.dart';",
+        ]);
+
+        expect(edges.map((e) => e.to), ['domain', 'db']);
+        expect(edges.map((e) => e.line), [1, 1]);
+      },
+    );
+
+    test('a package URI scheme is case-insensitive', () {
+      for (final uri in [
+        'PACKAGE:cycle_app/db/y.dart',
+        'Package:cycle_app/db/y.dart',
+      ]) {
+        final edges = layers.edgesIn('lib/domain/x.dart', ["import '$uri';"]);
+
+        expect(edges.map((e) => e.to), ['db'], reason: uri);
+        expect(edges.map((e) => e.line), [1], reason: uri);
+      }
+    });
+
+    test('dot segments in a package URI normalize like the compiler', () {
+      for (final uri in [
+        'package:cycle_app/./db/y.dart',
+        'package:cycle_app/sub/../db/y.dart',
+        'package:cycle_app/./sub/../db/y.dart',
+      ]) {
+        final edges = layers.edgesIn('lib/domain/x.dart', ["import '$uri';"]);
+
+        expect(edges.map((e) => e.to), ['db'], reason: uri);
+        expect(edges.map((e) => e.line), [1], reason: uri);
+      }
+    });
+
+    test(
+      'a package URI with leading dot segments still resolves inside the app',
+      () {
+        for (final uri in [
+          'package:../cycle_app/db/y.dart',
+          'package:./cycle_app/db/y.dart',
+          'package:../../cycle_app/db/y.dart',
+          'package:cycle_app/../../cycle_app/db/y.dart',
+          'package:sub/../../cycle_app/db/y.dart',
+        ]) {
+          final edges = layers.edgesIn('lib/domain/x.dart', ["import '$uri';"]);
+
+          expect(edges.map((e) => e.to), ['db'], reason: uri);
+          expect(edges.map((e) => e.line), [1], reason: uri);
+        }
+      },
+    );
+
+    test('the Flutter package is read from the normalized path', () {
+      for (final uri in [
+        'package:../flutter/widgets.dart',
+        'package:./flutter/widgets.dart',
+        'package:cycle_app/../flutter/widgets.dart',
+        'package:sub/../../flutter/widgets.dart',
+        'package:%66lutter/widgets.dart',
+      ]) {
+        final edges = layers.edgesIn('lib/domain/x.dart', ["import '$uri';"]);
+
+        expect(edges.map((e) => e.to), ['flutter'], reason: uri);
+        expect(edges.map((e) => e.line), [1], reason: uri);
+        expect(
+          layers.violationsIn(edges, allowed: {}),
+          hasLength(1),
+          reason: uri,
+        );
+      }
+    });
+
+    test('a package URI that normalizes away from Flutter has no edge', () {
+      final edges = layers.edgesIn('lib/domain/x.dart', [
+        "import 'package:flutter/../other/x.dart';",
+      ]);
+
+      expect(edges, isEmpty);
+      expect(layers.violationsIn(edges, allowed: {}), isEmpty);
+    });
+
+    test('plain Flutter SDK packages still resolve as the flutter layer', () {
+      for (final uri in [
+        'package:flutter/widgets.dart',
+        'package:flutter_localizations/flutter_localizations.dart',
+      ]) {
+        final edges = layers.edgesIn('lib/domain/x.dart', ["import '$uri';"]);
+
+        expect(edges.map((e) => e.to), ['flutter'], reason: uri);
+        expect(
+          layers.violationsIn(edges, allowed: {}),
+          hasLength(1),
+          reason: uri,
+        );
+      }
+    });
+
+    test('a non-app package stays an external import', () {
+      for (final uri in [
+        'package:drift/drift.dart',
+        'package:cycle_app/../drift/drift.dart',
+      ]) {
+        final edges = layers.edgesIn('lib/domain/x.dart', ["import '$uri';"]);
+
+        expect(edges, isEmpty, reason: uri);
+      }
     });
 
     test(

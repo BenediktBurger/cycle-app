@@ -38,10 +38,11 @@ const _legacyEdges = <String>{
 };
 
 final _directive = RegExp(
-  r'''^[ \t]*(?:(?:import|export)[ \t]+\s*|part[ \t]+\s*(?:of[ \t]+\s*)?)(?=['"])''',
+  r'''^[ \t]*(?:(?:import|export)[ \t]+\s*|part[ \t]+\s*(?:of[ \t]+\s*)?)(?=r?['"])''',
   multiLine: true,
 );
 final _identifierPart = RegExp(r'[A-Za-z0-9_$]');
+final _scheme = RegExp(r'^[A-Za-z][A-Za-z0-9+.-]*$');
 
 const _flutterPackages = {
   'flutter',
@@ -137,27 +138,103 @@ int? _directiveEnd(String code, int start, List<(int, int)> strings) {
   return null;
 }
 
-/// The content of the literal occupying [range], without its quotes.
+/// The content of the literal occupying [range], without its quotes and with
+/// Dart escapes decoded; a raw literal keeps its content verbatim.
 String _literalText(String code, (int, int) range) {
   final quote = code[range.$1];
   final triple = code.startsWith('$quote$quote$quote', range.$1);
   final width = triple ? 3 : 1;
   final start = range.$1 + width;
   final end = range.$2 - width;
-  return end < start ? '' : code.substring(start, end);
+  if (end < start) return '';
+  final text = code.substring(start, end);
+  return _isRawString(code, range.$1) ? text : _decodeEscapes(text);
+}
+
+const _simpleEscapes = <String, String>{
+  'n': '\n',
+  'r': '\r',
+  't': '\t',
+  'b': '\b',
+  'f': '\f',
+  'v': '\v',
+};
+
+/// Decodes Dart string escapes; a malformed escape keeps its backslash
+/// instead of aborting the scan.
+String _decodeEscapes(String text) {
+  final out = StringBuffer();
+  var index = 0;
+  while (index < text.length) {
+    final decoded = text[index] == r'\' && index + 1 < text.length
+        ? _escapeAt(text, index)
+        : null;
+    if (decoded == null) {
+      out.write(text[index]);
+      index++;
+      continue;
+    }
+    out.write(decoded.$1);
+    index = decoded.$2;
+  }
+  return out.toString();
+}
+
+/// The character the escape at [index] denotes and the offset after it, or
+/// null when the escape is malformed: a `\x` or `\u` sequence whose digits are
+/// missing or out of range. Every other escape denotes the escaped character.
+(String, int)? _escapeAt(String text, int index) {
+  final char = text[index + 1];
+  final simple = _simpleEscapes[char];
+  if (simple != null) return (simple, index + 2);
+  if (char == 'x') return _hexEscape(text, index + 2, 2);
+  if (char == 'u') {
+    if (text.startsWith('{', index + 2)) {
+      final close = text.indexOf('}', index + 3);
+      if (close == -1) return null;
+      final hex = _hexEscape(text, index + 3, close - (index + 3));
+      return hex == null ? null : (hex.$1, hex.$2 + 1);
+    }
+    return _hexEscape(text, index + 2, 4);
+  }
+  return (char, index + 2);
+}
+
+/// The code point spelled by [count] hex digits at [start] and the offset
+/// after them, or null when the count is outside 1–6, the digits are missing,
+/// or the value is out of Unicode.
+(String, int)? _hexEscape(String text, int start, int count) {
+  if (count < 1 || count > 6 || start + count > text.length) return null;
+  var value = 0;
+  for (var index = start; index < start + count; index++) {
+    final digit = int.tryParse(text[index], radix: 16);
+    if (digit == null) return null;
+    value = value * 16 + digit;
+  }
+  if (value > 0x10FFFF) return null;
+  return (String.fromCharCode(value), start + count);
 }
 
 /// The layer (or `flutter` / `dart:ui` / `root`) a directive points at, or
 /// null when it stays inside the same layer or leaves the app.
 String? resolveTarget(String fromPath, String uri) {
+  // Dart's URI parser treats `\` as a path separator.
+  uri = _lowercaseScheme(uri.replaceAll(r'\', '/'));
   String? path;
-  if (uri.startsWith('package:cycle_app/')) {
-    path = 'lib/${uri.substring('package:cycle_app/'.length)}';
+  if (uri.startsWith('package:')) {
+    final segments = _packageSegments(uri);
+    if (segments == null || segments.isEmpty) return null;
+    final package = segments.first;
+    if (package == 'cycle_app') {
+      path = _appLibPath(segments);
+    } else if (_flutterPackages.contains(package)) {
+      return 'flutter';
+    } else {
+      return null;
+    }
   } else if (uri == 'dart:ui') {
     return 'dart:ui';
-  } else if (_isFlutterPackage(uri)) {
-    return 'flutter';
-  } else if (!uri.startsWith('dart:') && !uri.startsWith('package:')) {
+  } else if (!uri.startsWith('dart:')) {
     path = _normalize('${_dirname(fromPath)}/$uri');
   }
   if (path == null || !path.startsWith('lib/')) return null;
@@ -167,12 +244,32 @@ String? resolveTarget(String fromPath, String uri) {
   return parts[1];
 }
 
-bool _isFlutterPackage(String uri) {
-  const prefix = 'package:';
-  if (!uri.startsWith(prefix)) return false;
-  final slash = uri.indexOf('/', prefix.length);
-  if (slash == -1) return false;
-  return _flutterPackages.contains(uri.substring(prefix.length, slash));
+/// The percent-decoded, root-clamped path segments of a `package:` URI, or
+/// null when the URI contains malformed escapes.
+List<String>? _packageSegments(String uri) {
+  try {
+    return Uri.parse(uri).pathSegments;
+  } on FormatException {
+    return null;
+  }
+}
+
+/// The `lib/` path of the app files named by the segments after the package
+/// name, or null when the URI stops at the package root.
+String? _appLibPath(List<String> segments) {
+  final rest = segments.skip(1).where((part) => part.isNotEmpty).join('/');
+  if (rest.isEmpty) return null;
+  return _normalize('lib/$rest');
+}
+
+/// [uri] with only its scheme lowercased: schemes are case-insensitive, the
+/// path is not.
+String _lowercaseScheme(String uri) {
+  final colon = uri.indexOf(':');
+  if (colon == -1) return uri;
+  final scheme = uri.substring(0, colon);
+  if (!_scheme.hasMatch(scheme)) return uri;
+  return '${scheme.toLowerCase()}${uri.substring(colon)}';
 }
 
 /// The layer that is the source of [path], or null for the composition root.
