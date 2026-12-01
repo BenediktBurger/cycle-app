@@ -1,6 +1,5 @@
-// Widget tests of what the Tagebuch entry form hands to EntriesDao at the
-// save boundary: the all-default row an untouched form writes, the notes
-// trim rule, and the stored-note round trip.
+// Pins: the untouched-form save, the notes trim rule, and the stored-note
+// round trip.
 import 'package:cycle_app/db/cycle_database.dart';
 import 'package:cycle_app/db/mappers.dart';
 import 'package:cycle_app/domain/date_only.dart';

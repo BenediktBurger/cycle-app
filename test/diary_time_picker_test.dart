@@ -1,8 +1,5 @@
-// Widget tests of the Tagebuch screen's measured-time picker: a day without
-// a stored time opens the picker on the pinned current time and confirming
-// writes it, a stored time seeds the picker and both confirm and cancel keep
-// it, and after the row's clear button the picker falls back to the current
-// time again.
+// Pins: the no-time fallback to the clock, stored-time seeding that survives a
+// reopen (never the clock), confirm, cancel, and the reopen after clearing.
 
 import 'package:cycle_app/domain/date_only.dart';
 import 'package:cycle_app/domain/models.dart';
@@ -53,21 +50,11 @@ void main() {
     await _openTimePicker(tester);
 
     final dialog = _timeDialog(tester);
-    expect(
-      dialog.initialTime,
-      const TimeOfDay(hour: 14, minute: 35),
-      reason:
-          'without a stored time the picker opens on the current time '
-          '(nowProvider)',
-    );
+    expect(dialog.initialTime, const TimeOfDay(hour: 14, minute: 35));
 
     await _confirmDialog(tester, 'OK');
 
-    expect(
-      find.text('14:35'),
-      findsOneWidget,
-      reason: 'confirming the fallback time writes it into the row',
-    );
+    expect(find.text('14:35'), findsOneWidget);
 
     await tester.tap(diarySaveButton());
     await tester.pumpAndSettle();
@@ -100,33 +87,17 @@ void main() {
     await _openTimePicker(tester);
 
     var dialog = _timeDialog(tester);
-    expect(
-      dialog.initialTime,
-      const TimeOfDay(hour: 6, minute: 47),
-      reason: 'the stored time seeds the picker',
-    );
+    expect(dialog.initialTime, const TimeOfDay(hour: 6, minute: 47));
 
     await _confirmDialog(tester, 'OK');
-    expect(
-      find.text('06:47'),
-      findsOneWidget,
-      reason: 'confirming the seeded stored time keeps it',
-    );
+    expect(find.text('06:47'), findsOneWidget);
 
     await _openTimePicker(tester);
     dialog = _timeDialog(tester);
-    expect(
-      dialog.initialTime,
-      const TimeOfDay(hour: 6, minute: 47),
-      reason: 'the reopened picker seeds from the stored time, not the clock',
-    );
+    expect(dialog.initialTime, const TimeOfDay(hour: 6, minute: 47));
 
     await _confirmDialog(tester, 'Abbrechen');
-    expect(
-      find.text('06:47'),
-      findsOneWidget,
-      reason: 'cancelling keeps the stored time in the row',
-    );
+    expect(find.text('06:47'), findsOneWidget);
 
     await tester.tap(diarySaveButton());
     await tester.pumpAndSettle();
@@ -163,19 +134,9 @@ void main() {
     await _openTimePicker(tester);
 
     final dialog = _timeDialog(tester);
-    expect(
-      dialog.initialTime,
-      const TimeOfDay(hour: 14, minute: 35),
-      reason:
-          'with the stored time cleared the picker falls back to the '
-          'current time',
-    );
+    expect(dialog.initialTime, const TimeOfDay(hour: 14, minute: 35));
 
     await _confirmDialog(tester, 'OK');
-    expect(
-      find.text('14:35'),
-      findsOneWidget,
-      reason: 'confirming the fallback writes the current time into the row',
-    );
+    expect(find.text('14:35'), findsOneWidget);
   });
 }

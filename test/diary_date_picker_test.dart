@@ -1,9 +1,6 @@
-// Widget tests of the Tagebuch screen's date picker: the form's date button
-// opens the Material picker on the selected day, a confirmed pick moves the
-// form and selectedDateProvider onto that day and loads its entry,
-// cancelling leaves the day and the form's unsaved edits alone, and the
-// picker's selectable window follows the real clock even though the
-// chevrons follow the pinned nowProvider.
+// Pins: the picker opens on the selected day, a confirmed pick loads that day,
+// cancel keeps the day and the unsaved edits, and the window follows the real
+// clock, not nowProvider.
 
 import 'package:cycle_app/domain/date_only.dart';
 import 'package:cycle_app/domain/models.dart';
@@ -144,8 +141,7 @@ void main() {
       tester.widget<ChoiceChip>(diaryChip('bleeding', 'heavy')).selected,
       isTrue,
       reason:
-          'cancelling returns null: the day and the unsaved edits stay '
-          'exactly as they were',
+          'cancelling returns null: the day and the unsaved edits are unchanged',
     );
     expect(diaryTemperatureCenteredValue(tester), '36,40');
 

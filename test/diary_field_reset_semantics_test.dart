@@ -1,6 +1,5 @@
-// Widget tests of the chip transitions that shape what the Tagebuch form
-// saves: the bleeding chip's tap-again fallback, the mucus sign/quality
-// coupling, and the disturbance mask.
+// Pins: the bleeding tap-again fallback, the mucus sign/quality coupling, and
+// the disturbance mask.
 import 'package:cycle_app/db/mappers.dart';
 import 'package:cycle_app/domain/models.dart';
 import 'package:cycle_app/domain/mucus.dart';

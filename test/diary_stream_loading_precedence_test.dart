@@ -1,5 +1,5 @@
-// The marks stream owns the list area when both streams fail; a still-loading
-// entries stream renders nothing — no tiles, no error, no empty-state line.
+// Pins: the marks error winning over an entries error, and a still-loading
+// entries stream leaving the list area blank.
 import 'dart:async';
 
 import 'package:cycle_app/domain/date_only.dart';
@@ -19,8 +19,8 @@ import 'support/viewport.dart';
 
 final _diaryDay = DateOnly.normalize(DateTime(2026, 9, 5));
 
-/// The screen over an in-memory database (so the form's hydration never
-/// reaches the real opener) with both stream providers replaced.
+// The screen with both stream providers replaced; the in-memory database
+// keeps the form's hydration off the real opener.
 Widget _scope({
   required Stream<List<DailyEntry>> entries,
   required Stream<List<CycleMark>> marks,

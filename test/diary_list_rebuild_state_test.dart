@@ -1,5 +1,5 @@
-// The cycle list's expansion set is widget state keyed by cycle start: it
-// survives stream-driven rebuilds and outlives a cycle that leaves the data.
+// Pins: an expanded cycle survives a stream rebuild and outlives the cycle it
+// belongs to.
 import 'package:cycle_app/db/cycle_database.dart';
 import 'package:cycle_app/domain/date_only.dart';
 import 'package:cycle_app/domain/marks.dart';

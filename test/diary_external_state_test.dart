@@ -1,6 +1,5 @@
-// The boundary between the diary's watched streams and its widget-local form
-// state: the entry list follows the streams live, the entry form only reloads
-// on a calendar-day change (and never on its own save).
+// Pins: stream writes reach the list but not the open form, which reloads only
+// on a day change.
 import 'package:cycle_app/db/cycle_database.dart';
 import 'package:cycle_app/db/mappers.dart';
 import 'package:cycle_app/domain/marks.dart';
@@ -29,8 +28,6 @@ bool _switchValue(WidgetTester tester, Finder switchTile) =>
 bool _chipSelected(WidgetTester tester, Finder chip) =>
     tester.widget<ChoiceChip>(chip).selected;
 
-/// Writes through the harness database behind the widget, then lets the
-/// watched streams rebuild — the "another surface" of these scenarios.
 Future<void> _writeOutOfBand(
   WidgetTester tester,
   Future<void> Function(CycleDatabase db) write,
@@ -39,8 +36,6 @@ Future<void> _writeOutOfBand(
   await tester.pumpAndSettle();
 }
 
-/// Steps off the selected day and back, which is the only path that reloads
-/// the form (`selectedDateProvider` listener), then settles the reload.
 Future<void> _leaveAndReturn(WidgetTester tester) async {
   await tester.tap(find.byIcon(Icons.chevron_right));
   await tester.pumpAndSettle();

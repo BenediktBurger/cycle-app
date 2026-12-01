@@ -1,13 +1,9 @@
-// Widget tests of the Tagebuch entry form's hydration and day-change
-// behavior: what the post-frame load seeds, what a day change reloads, what
-// a provider write on the SAME calendar day leaves alone, how the
-// temperature suggestion walks back past unmeasured days, and the
-// full-field reset a blank day produces (saved defaults included).
+// Pins: post-frame hydration, full-field load and reset on a day change, a
+// same-day provider write that keeps the form, the suggestion gap, and
+// re-tapping the selected day's own tile keeps unsaved edits.
 //
-// Harness: the pinned-clock DiaryHarness over the in-memory database, German
-// locale. The day change is written through selectedDateProvider — the same
-// seam chart taps and the date picker use — instead of the chevrons, whose
-// navigation is pinned in diary_time_and_navigation_test.dart.
+// The day change goes through selectedDateProvider; chevron navigation is
+// pinned in diary_time_and_navigation_test.dart.
 import 'package:cycle_app/db/mappers.dart';
 import 'package:cycle_app/domain/cervix.dart';
 import 'package:cycle_app/domain/custom_categories.dart';
@@ -27,16 +23,12 @@ import 'support/diary_harness.dart';
 import 'support/finders.dart';
 import 'support/temperature_wheel.dart';
 
-/// The pinned clock: today is 2026-05-12.
 final _now = DateTime(2026, 5, 12, 9);
 
-/// The form's initial (recorded) day in the changed-from scenario.
 final _dayA = DateOnly.normalize(DateTime(2026, 5, 10));
 
-/// The recorded day the populated-load scenario navigates to.
 final _dayB = DateOnly.normalize(DateTime(2026, 5, 11));
 
-/// The blank day the reset scenario navigates to.
 final _blankDay = DateOnly.normalize(DateTime(2026, 5, 12));
 
 const _categories = [
@@ -66,7 +58,6 @@ bool switchValue(WidgetTester tester, String key) =>
 String notesText(WidgetTester tester) =>
     tester.widget<TextFormField>(find.byType(TextFormField)).controller!.text;
 
-/// Moves the form to [day] through the provider write a chart tap issues.
 void moveToDay(WidgetTester tester, DateTime day) {
   final container = ProviderScope.containerOf(
     tester.element(find.byType(TagebuchScreen)),
@@ -78,8 +69,6 @@ void moveToDay(WidgetTester tester, DateTime day) {
 String tileLabel(DateTime day) =>
     DateFormat.yMd('de').format(DateOnly.normalize(day));
 
-/// Expands the (single) cycle and taps the day tile for [day], scrolling the
-/// lazy tile list into the built range first.
 Future<void> tapDayTile(WidgetTester tester, DateTime day) async {
   await tester.tap(find.byType(ExpansionTile).first);
   await tester.pumpAndSettle();
@@ -106,7 +95,6 @@ Future<void> save(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// The fully populated day the load and reset scenarios seed.
 DailyEntry allFieldsEntry(DateTime day) => DailyEntry(
   date: day,
   bbtC: 36.55,
@@ -127,7 +115,6 @@ DailyEntry allFieldsEntry(DateTime day) => DailyEntry(
   notes: 'Arzt',
 );
 
-/// Asserts the form shows [allFieldsEntry]'s values — the seed/assertion pair.
 void expectAllFieldsLoaded(WidgetTester tester) {
   expect(
     choiceChipSelected(tester, 'bleeding', 'medium'),
@@ -457,7 +444,7 @@ void main() {
       expect(
         choiceChipSelected(tester, 'bleeding', 'light'),
         isTrue,
-        reason: 'the loaded bleeding stays as it was',
+        reason: 'the loaded bleeding is unchanged',
       );
       expect(
         DateOnly.sameDay(container.read(selectedDateProvider), selected),
