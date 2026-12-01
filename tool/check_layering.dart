@@ -11,6 +11,7 @@ library;
 
 // ignore_for_file: avoid_print
 
+import 'dart:convert';
 import 'dart:io';
 
 /// Layer -> layers it must not import.
@@ -38,9 +39,10 @@ const _legacyEdges = <String>{
 };
 
 final _directive = RegExp(
-  r'''^[ \t]*(?:(?:import|export)[ \t]+\s*|part[ \t]+\s*(?:of[ \t]+\s*)?)(?=r?['"])''',
+  r'''^[ \t]*(?:(?:import|export)\s+|part\s+(?:of\s+)?)(?=r?['"])''',
   multiLine: true,
 );
+final _tripleFirstLine = RegExp(r'^[ \t]*(\r\n|\r|\n)');
 final _identifierPart = RegExp(r'[A-Za-z0-9_$]');
 final _scheme = RegExp(r'^[A-Za-z][A-Za-z0-9+.-]*$');
 
@@ -103,15 +105,124 @@ List<Edge> edgesIn(String fromPath, List<String> source) {
     if (end == null) continue;
     final line =
         '\n'.allMatches(scanned.code.substring(0, match.start)).length + 1;
-    for (final literal in scanned.strings) {
-      if (literal.$1 < match.end || literal.$2 > end) continue;
-      final uri = _literalText(scanned.code, literal);
+    for (final uri in _directiveUris(
+      scanned.code,
+      match.end,
+      end,
+      scanned.strings,
+    )) {
       final target = resolveTarget(fromPath, uri);
       if (target == null) continue;
       result.add(Edge(fromPath, target, line));
     }
   }
   return result;
+}
+
+/// The URI expressions of the directive in `code[start..end]`: the default
+/// target, then each conditional target. Adjacent literals are one expression;
+/// literals inside a condition are not targets.
+List<String> _directiveUris(
+  String code,
+  int start,
+  int end,
+  List<(int, int)> strings,
+) {
+  final uris = <String>[];
+  var index = _skipSpace(code, start, end);
+  final first = _literalRun(code, index, end, strings);
+  if (first == null) return uris;
+  uris.add(first.uri);
+  index = first.next;
+
+  while (true) {
+    if (!_keywordAt(code, index, 'if')) break;
+    index = _skipSpace(code, index + 2, end);
+    if (index >= end || code[index] != '(') break;
+    final close = _conditionEnd(code, index, end, strings);
+    if (close == null) break;
+    index = _skipSpace(code, close, end);
+    final run = _literalRun(code, index, end, strings);
+    if (run == null) break;
+    uris.add(run.uri);
+    index = run.next;
+  }
+  return uris;
+}
+
+/// The value of the adjacent string literals starting at [start] and the offset
+/// after them, or null when no literal starts there.
+({String uri, int next})? _literalRun(
+  String code,
+  int start,
+  int end,
+  List<(int, int)> strings,
+) {
+  final buffer = StringBuffer();
+  var index = start;
+  var count = 0;
+  while (true) {
+    final literal = _literalStartingAt(code, index, strings);
+    if (literal == null || literal.$2 > end) break;
+    buffer.write(_literalText(code, literal));
+    index = _skipSpace(code, literal.$2, end);
+    count++;
+  }
+  if (count == 0) return null;
+  return (uri: buffer.toString(), next: index);
+}
+
+/// The literal range that begins at [offset], allowing an `r` prefix.
+(int, int)? _literalStartingAt(
+  String code,
+  int offset,
+  List<(int, int)> strings,
+) {
+  final literal = _literalAt(offset, strings);
+  if (literal != null && literal.$1 == offset) return literal;
+  if (offset + 1 < code.length && code[offset] == 'r') {
+    final prefixed = _literalAt(offset + 1, strings);
+    if (prefixed != null && prefixed.$1 == offset + 1) return prefixed;
+  }
+  return null;
+}
+
+int _skipSpace(String code, int start, int end) {
+  var index = start;
+  while (index < end) {
+    final char = code[index];
+    if (char != ' ' && char != '\t' && char != '\r' && char != '\n') break;
+    index++;
+  }
+  return index;
+}
+
+bool _keywordAt(String code, int index, String keyword) {
+  if (!code.startsWith(keyword, index)) return false;
+  final after = index + keyword.length;
+  return after >= code.length || !_identifierPart.hasMatch(code[after]);
+}
+
+/// The offset just past the `)` matching the `(` at [start], skipping string
+/// literals so their parentheses do not count.
+int? _conditionEnd(String code, int start, int end, List<(int, int)> strings) {
+  var depth = 0;
+  var index = start;
+  while (index < end) {
+    final literal = _literalAt(index, strings);
+    if (literal != null) {
+      index = literal.$2;
+      continue;
+    }
+    if (code[index] == '(') {
+      depth++;
+    } else if (code[index] == ')') {
+      depth--;
+      if (depth == 0) return index + 1;
+    }
+    index++;
+  }
+  return null;
 }
 
 /// The offset of the `;` that ends the directive after [start], or null when
@@ -147,7 +258,10 @@ String _literalText(String code, (int, int) range) {
   final start = range.$1 + width;
   final end = range.$2 - width;
   if (end < start) return '';
-  final text = code.substring(start, end);
+  var text = code.substring(start, end);
+  // A triple-quoted literal ignores a first line that is only whitespace;
+  // the lexer never exposes that line to the URI.
+  if (triple) text = text.replaceFirst(_tripleFirstLine, '');
   return _isRawString(code, range.$1) ? text : _decodeEscapes(text);
 }
 
@@ -235,7 +349,9 @@ String? resolveTarget(String fromPath, String uri) {
   } else if (uri == 'dart:ui') {
     return 'dart:ui';
   } else if (!uri.startsWith('dart:')) {
-    path = _normalize('${_dirname(fromPath)}/$uri');
+    final decoded = _percentDecoded(uri);
+    if (decoded == null) return null;
+    path = _normalize('${_dirname(fromPath)}/$decoded');
   }
   if (path == null || !path.startsWith('lib/')) return null;
 
@@ -270,6 +386,54 @@ String _lowercaseScheme(String uri) {
   final scheme = uri.substring(0, colon);
   if (!_scheme.hasMatch(scheme)) return uri;
   return '${scheme.toLowerCase()}${uri.substring(colon)}';
+}
+
+/// [uri] with its percent-encoded bytes decoded the way the compiler decodes
+/// an import path, or null when the decoded bytes are not valid UTF-8. A
+/// malformed escape such as `%ZZ` or `%2` stays literal.
+String? _percentDecoded(String uri) {
+  final out = StringBuffer();
+  var index = 0;
+  while (index < uri.length) {
+    if (uri[index] != '%') {
+      out.write(uri[index]);
+      index++;
+      continue;
+    }
+    final bytes = <int>[];
+    while (index < uri.length && uri[index] == '%') {
+      final byte = _hexByte(uri, index + 1);
+      if (byte == null) break;
+      bytes.add(byte);
+      index += 3;
+    }
+    if (bytes.isEmpty) {
+      out.write('%');
+      index++;
+      continue;
+    }
+    try {
+      out.write(utf8.decode(bytes));
+    } on FormatException {
+      return null;
+    }
+  }
+  return out.toString();
+}
+
+int? _hexByte(String text, int start) {
+  if (start + 1 >= text.length) return null;
+  final high = _hexValue(text.codeUnitAt(start));
+  final low = _hexValue(text.codeUnitAt(start + 1));
+  if (high == null || low == null) return null;
+  return high * 16 + low;
+}
+
+int? _hexValue(int codeUnit) {
+  if (codeUnit >= 0x30 && codeUnit <= 0x39) return codeUnit - 0x30;
+  if (codeUnit >= 0x41 && codeUnit <= 0x46) return codeUnit - 0x41 + 10;
+  if (codeUnit >= 0x61 && codeUnit <= 0x66) return codeUnit - 0x61 + 10;
+  return null;
 }
 
 /// The layer that is the source of [path], or null for the composition root.

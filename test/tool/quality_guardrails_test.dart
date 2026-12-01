@@ -170,6 +170,112 @@ void main() {
       expect(edges.map((e) => e.line), [1, 1, 1]);
     });
 
+    test('percent-encoded relative segments resolve like the compiler', () {
+      for (final uri in [
+        '../d%62/y.dart',
+        '%2E%2E/db/y.dart',
+        '..%2Fdb/y.dart',
+        '../db%2Fy.dart',
+      ]) {
+        final edges = layers.edgesIn('lib/domain/x.dart', ["import '$uri';"]);
+
+        expect(edges.map((e) => e.to), ['db'], reason: uri);
+        expect(edges.map((e) => e.line), [1], reason: uri);
+      }
+      final decodedSeparator = layers.edgesIn('lib/domain/x.dart', [
+        "import '..%5Cdb%5Cy.dart';",
+      ]);
+      expect(decodedSeparator.map((e) => e.to), isNot(contains('db')));
+      expect(layers.violationsIn(decodedSeparator, allowed: {}), isEmpty);
+    });
+
+    test(
+      'a triple-quoted URI drops a whitespace-only first line like Dart',
+      () {
+        for (final source in [
+          "import '''\n../db/y.dart''';",
+          "import '''\r\n../db/y.dart''';",
+          "import r'''\n../db/y.dart''';",
+          "import '''../db/y.dart''';",
+          "import '''  \n../db/y.dart''';",
+          "import '''\t\n../db/y.dart''';",
+          "import '''  \r\n../db/y.dart''';",
+          "import '''  \r../db/y.dart''';",
+          "import '''\r../db/y.dart''';",
+          "import r'''   \n../db/y.dart''';",
+        ]) {
+          final edges = layers.edgesIn('lib/domain/x.dart', [source]);
+
+          expect(edges.map((e) => e.to), ['db'], reason: source);
+          expect(edges.map((e) => e.line), [1], reason: source);
+        }
+      },
+    );
+
+    test('a whitespace-only triple-quoted line in a conditional target', () {
+      final edges = layers.edgesIn('lib/domain/x.dart', [
+        "import 'a.dart' if (dart.library.io) '''  \n../db/io.dart''';",
+      ]);
+
+      expect(edges.map((e) => e.to), ['domain', 'db']);
+      expect(edges.map((e) => e.line), [1, 1]);
+    });
+
+    test('a whitespace-only triple-quoted line in an adjacent target', () {
+      final edges = layers.edgesIn('lib/domain/x.dart', [
+        "import '''  \n../db/''' 'y.dart';",
+      ]);
+
+      expect(edges.map((e) => e.to), ['db']);
+      expect(edges.map((e) => e.line), [1]);
+    });
+
+    test('a meaningful first line in a triple-quoted URI is kept', () {
+      final edges = layers.edgesIn('lib/domain/x.dart', [
+        "import '''  ../db/y.dart\n''';",
+      ]);
+
+      expect(edges.map((e) => e.to), isNot(contains('db')));
+    });
+
+    test('a newline after the directive keyword is allowed', () {
+      for (final (source, target) in [
+        ("import\n'../db/y.dart';", 'db'),
+        ("import\r\n'../db/y.dart';", 'db'),
+        ("export\n'../db/y.dart';", 'db'),
+        ("part\n'cycle_chart.dart';", 'ui'),
+        ("part\nof\n'cycle.dart';", 'ui'),
+      ]) {
+        final edges = layers.edgesIn('lib/ui/x.dart', [source]);
+
+        expect(edges.map((e) => e.to), [target], reason: source);
+        expect(edges.map((e) => e.line), [1], reason: source);
+      }
+    });
+
+    test('a conditional comparison value is not a URI', () {
+      final edges = layers.edgesIn('lib/domain/x.dart', [
+        "import 'a.dart' if (dart.library.io == 'true') '../db/io.dart' "
+            "if (dart.library.html == 'false') '../db/web.dart';",
+        "import 'a.dart' if (dart.library.io == '(x)') '../db/paren.dart';",
+      ]);
+
+      expect(edges.map((e) => e.to), ['domain', 'db', 'db', 'domain', 'db']);
+      expect(edges.map((e) => e.line), [1, 1, 1, 2, 2]);
+    });
+
+    test('adjacent URI literals concatenate into one target', () {
+      final edges = layers.edgesIn('lib/domain/x.dart', [
+        "import '../db/' 'y.dart';",
+        "import '../db/' r'y.dart';",
+        "import '../' 'db/' 'y.dart';",
+        "import 'a.dart' if (dart.library.io) '../db/' 'io.dart';",
+      ]);
+
+      expect(edges.map((e) => e.to), ['db', 'db', 'db', 'domain', 'db']);
+      expect(edges.map((e) => e.line), [1, 2, 3, 4, 4]);
+    });
+
     test('directive text in raw and triple-quoted strings is ignored', () {
       final edges = layers.edgesIn('lib/domain/x.dart', [
         "final a = r'''",
