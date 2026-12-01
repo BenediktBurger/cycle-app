@@ -31,7 +31,6 @@ const _allowance = <String, int>{
   'test/domain/export_import_test.dart': 1986,
   'test/domain/pdf_export_model_test.dart': 1258,
   'test/pdf/pdf_cycle_pages_test.dart': 2160,
-  'test/statistics_screen_test.dart': 1531,
   'test/tool/release_scripts_test.dart': 3477,
 };
 

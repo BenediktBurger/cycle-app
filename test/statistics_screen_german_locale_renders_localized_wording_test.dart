@@ -1,0 +1,97 @@
+import 'package:cycle_app/domain/marks.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support/statistics_harness.dart';
+
+void main() {
+  testWidgets('the German wording renders on the de surface', (tester) async {
+    await pumpStats(
+      tester,
+      entries: screenEntries(),
+      marks: screenMarks(),
+      observedOutsideApp: 3,
+      locale: const Locale('de'),
+    );
+
+    for (final label in [
+      'Beobachtete Zyklen',
+      'in dieser App: 2',
+      'außerhalb: 3',
+      'Zykluslänge (Tage)',
+      'Blutungsdauer (Tage)',
+      'Dauer der Hochlage (Tage)',
+      'Erste umrandete höhere Messung (Zyklustag)',
+      'Umrandete höhere Messung',
+      'Standardabweichung',
+      'Früheste umrandete höhere Messung',
+      'Zyklustag 14',
+    ]) {
+      expect(find.textContaining(label), findsWidgets, reason: 'de: "$label"');
+    }
+    // The unit lives only in the card headers; the table header spells the
+    // circled measurement out, so that title is not asserted here.
+    expect(find.text('Zykluslänge'), findsNothing);
+    expect(find.text('Blutungsdauer'), findsNothing);
+    expect(find.text('Dauer der Hochlage'), findsNothing);
+    // The count captions in German: the singular wording on the three
+    // single-fact metric cards, the plural on the two-bleeding-cycle card.
+    expect(find.text('aus 1 Zyklus'), findsNWidgets(3));
+    expect(find.text('aus 2 Zyklen'), findsOneWidget);
+  });
+
+  testWidgets(
+    'de locale: the fraction rows render the German comma separator',
+    (tester) async {
+      await pumpStats(
+        tester,
+        entries: screenEntries(),
+        marks: screenMarks(),
+        locale: const Locale('de'),
+      );
+
+      // Same fixtures as the en descriptive card: one-decimal aggregates —
+      // only the separator flips with the effective locale.
+      expect(
+        find.descendant(
+          of: metricCard('cycleLength'),
+          matching: find.text('28,0'),
+        ),
+        findsOneWidget,
+        reason: 'the cycle-length average renders comma in de',
+      );
+      expect(
+        find.descendant(
+          of: metricCard('cycleLength'),
+          matching: find.text('0,0'),
+        ),
+        findsOneWidget,
+        reason: 'the cycle-length standard deviation renders comma in de',
+      );
+      expect(
+        find.descendant(
+          of: metricCard('bleedingDuration'),
+          matching: find.text('2,5'),
+        ),
+        findsOneWidget,
+        reason: 'the bleeding-duration average renders comma in de',
+      );
+    },
+  );
+
+  testWidgets('the retry surface speaks the German wording in the de '
+      'locale', (tester) async {
+    await pumpStats(
+      tester,
+      entries: screenEntries(),
+      marks: screenMarks(),
+      locale: const Locale('de'),
+      marksStreamFactory: () =>
+          Stream<List<CycleMark>>.error(StateError('injected error')),
+    );
+
+    // The German wording is authoritative (language policy).
+    expect(find.text('Laden fehlgeschlagen'), findsOneWidget);
+    expect(find.text('Erneut versuchen'), findsOneWidget);
+  });
+}
