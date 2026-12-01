@@ -34,6 +34,7 @@ import 'package:intl/intl.dart';
 
 import '../domain/cervix.dart';
 import '../domain/custom_categories.dart';
+import '../domain/cycle_chart_geometry.dart';
 import '../domain/cycle_grouping.dart';
 import '../domain/date_only.dart';
 import '../domain/decimal_display.dart';
