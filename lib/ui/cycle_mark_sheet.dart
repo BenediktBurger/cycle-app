@@ -365,6 +365,163 @@ final class CycleDayPanel extends ConsumerWidget {
     return lines;
   }
 
+  Widget _buildHeaderRow(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+  ) {
+    final locale = Localizations.localeOf(context).toString();
+    // The day header row: the date label (expanded, so long
+    // localized names soft-wrap), then "edit day", then close.
+    return Padding(
+      padding: const EdgeInsets.only(left: 16),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              // Date-only values are UTC-normalized midnights —
+              // print verbatim; a .toLocal() shows the previous day
+              // on UTC-negative hosts.
+              DateFormat.yMMMEd(locale).format(DateOnly.normalize(day)),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ),
+          IconButton(
+            key: const ValueKey('cycleDayPanelEdit'),
+            icon: const Icon(Icons.edit_outlined),
+            tooltip: l10n.cycleSheetEditDay,
+            onPressed: () => _editDay(context, ref),
+          ),
+          IconButton(
+            key: const ValueKey('cycleDayPanelClose'),
+            icon: const Icon(Icons.close),
+            tooltip: l10n.cycleDayPanelClose,
+            onPressed: onClose,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNote(BuildContext context, String note) {
+    // The tapped day's own note, read-only at the panel's very bottom
+    // — notes proper only, the band zones' mucus/cervix glyphs stay a
+    // chart concern.
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+      child: Text(
+        note,
+        key: const ValueKey('cycleSheetNote'),
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+    );
+  }
+
+  Widget _buildInfoBlock(BuildContext context, List<(String, Key?)> infoLines) {
+    return Container(
+      key: const ValueKey('cycleSheetInfoBlock'),
+      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.06),
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final (line, key) in infoLines)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+              child: Text(
+                line,
+                key: key,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildChipArea(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n, {
+    required bool hasError,
+    required List<DailyEntry> entries,
+    required List<CycleMark> marks,
+  }) {
+    // The shared chip grid: all six chips in ONE Wrap of equal
+    // column widths — two columns on phone-width panels, three from
+    // 600 dp — so every row completes evenly.
+    // TODO(user-review): a further column count on even wider
+    // surfaces (>600 dp) is left out until a concrete viewport asks
+    // for it.
+    //
+    // Reading order: cycle start, mucus peak, temperature
+    // exclusion, „Temperaturanstieg“, „Sicher unfruchtbare
+    // Zeit“ evening, „Sicher unfruchtbare Zeit“ morning.
+    if (hasError) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+        child: StreamLoadError(
+          scope: 'marks',
+          onRetry: () => ref.invalidate(marksProvider),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+      child: LayoutBuilder(
+        // The chip closures capture the panel's context, not the
+        // builder's: the grid element is recomputed whenever the
+        // info-line count above changes, so a captured builder
+        // context could go defunct while the closure still runs.
+        builder: (_, constraints) {
+          final chipWidth = _gridChipWidth(constraints.maxWidth);
+          return Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ..._cycleBoundaryChips(context, ref, l10n, marks, chipWidth),
+              ..._temperatureChips(
+                context,
+                ref,
+                l10n,
+                entries,
+                marks,
+                chipWidth,
+              ),
+              ..._suzChips(context, ref, l10n, marks, chipWidth),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  /// One grid chip: the STATIC mark-name [label] plus the mark type's
+  /// identifying leading [icon]. The selected state carries set/remove
+  /// (Material fill, announced to screen readers); the canvas-drawn
+  /// check is off.
+  // TODO(user-review): removing the check mark is an owner-visible
+  // appearance decision — confirm with the experts that the selected
+  // fill alone reads clearly as "placed".
+  Widget _gridChip(
+    String label,
+    bool selected,
+    ValueChanged<bool> onSelected, {
+    required IconData icon,
+    Key? key,
+    double? width,
+  }) => SizedBox(
+    width: width,
+    child: FilterChip(
+      key: key,
+      label: Text(label),
+      avatar: Icon(icon),
+      selected: selected,
+      showCheckmark: false,
+      onSelected: onSelected,
+    ),
+  );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -378,46 +535,13 @@ final class CycleDayPanel extends ConsumerWidget {
         ref.watch(dailyEntriesProvider).value ?? const <DailyEntry>[];
     final marks = marksAsync.value ?? const <CycleMark>[];
 
-    final hasPeak = _hasMark(marks, CycleMarkTypes.mucusPeakDay);
-    final hasExcluded = _hasMark(marks, CycleMarkTypes.ignoreTemperature);
-    final hasTemperatureRise = _hasMark(marks, CycleMarkTypes.temperatureRise);
-    final hasSuzEvening = _hasMark(marks, CycleMarkTypes.suzEvening);
-    final hasSuzMorning = _hasMark(marks, CycleMarkTypes.suzMorning);
-    final hasCycleStart = _hasMark(marks, CycleMarkTypes.cycleStart);
     // With the marks stream in error the info lines would compute from no
     // data, so they stay hidden while the grid area shows the retry
     // surface.
     final infoLines = marksAsync.hasError
         ? const <(String, Key?)>[]
         : _infoLines(context, l10n, entries, marks);
-    final locale = Localizations.localeOf(context).toString();
     final note = _dayNote(entries);
-
-    /// One grid chip: the STATIC mark-name [label] plus the mark type's
-    /// identifying leading [icon]. The selected state carries set/remove
-    /// (Material fill, announced to screen readers); the canvas-drawn
-    /// check is off.
-    // TODO(user-review): removing the check mark is an owner-visible
-    // appearance decision — confirm with the experts that the selected
-    // fill alone reads clearly as "placed".
-    Widget gridChip(
-      String label,
-      bool selected,
-      ValueChanged<bool> onSelected, {
-      required IconData icon,
-      Key? key,
-      double? width,
-    }) => SizedBox(
-      width: width,
-      child: FilterChip(
-        key: key,
-        label: Text(label),
-        avatar: Icon(icon),
-        selected: selected,
-        showCheckmark: false,
-        onSelected: onSelected,
-      ),
-    );
 
     // A non-modal card the Zyklus screen docks at the bottom of the
     // surface, in front of the chart list; the panel's own key is what the
@@ -438,224 +562,159 @@ final class CycleDayPanel extends ConsumerWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // The day header row: the date label (expanded, so long
-              // localized names soft-wrap), then "edit day", then close.
-              Padding(
-                padding: const EdgeInsets.only(left: 16),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        // Date-only values are UTC-normalized midnights —
-                        // print verbatim; a .toLocal() shows the previous day
-                        // on UTC-negative hosts.
-                        DateFormat.yMMMEd(
-                          locale,
-                        ).format(DateOnly.normalize(day)),
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                    ),
-                    IconButton(
-                      key: const ValueKey('cycleDayPanelEdit'),
-                      icon: const Icon(Icons.edit_outlined),
-                      tooltip: l10n.cycleSheetEditDay,
-                      onPressed: () => _editDay(context, ref),
-                    ),
-                    IconButton(
-                      key: const ValueKey('cycleDayPanelClose'),
-                      icon: const Icon(Icons.close),
-                      tooltip: l10n.cycleDayPanelClose,
-                      onPressed: onClose,
-                    ),
-                  ],
-                ),
-              ),
+              _buildHeaderRow(context, ref, l10n),
               // Computed per build — display only, nothing persisted (ADR-0001);
               // the subtle surface tint marks the block as computed against the
               // editable chips below it.
-              if (infoLines.isNotEmpty)
-                Container(
-                  key: const ValueKey('cycleSheetInfoBlock'),
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withValues(alpha: 0.06),
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final (line, key) in infoLines)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 2,
-                          ),
-                          child: Text(
-                            line,
-                            key: key,
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              // The shared chip grid: all six chips in ONE Wrap of equal
-              // column widths — two columns on phone-width panels, three from
-              // 600 dp — so every row completes evenly.
-              // TODO(user-review): a further column count on even wider
-              // surfaces (>600 dp) is left out until a concrete viewport asks
-              // for it.
-              //
-              // Reading order: cycle start, mucus peak, temperature
-              // exclusion, „Temperaturanstieg“, „Sicher unfruchtbare
-              // Zeit“ evening, „Sicher unfruchtbare Zeit“ morning.
-              if (marksAsync.hasError)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-                  child: StreamLoadError(
-                    scope: 'marks',
-                    onRetry: () => ref.invalidate(marksProvider),
-                  ),
-                )
-              else
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-                  child: LayoutBuilder(
-                    // The chip closures capture the panel's context, not the
-                    // builder's: the grid element is recomputed whenever the
-                    // info-line count above changes, so a captured builder
-                    // context could go defunct while the closure still runs.
-                    builder: (_, constraints) {
-                      final chipWidth = _gridChipWidth(constraints.maxWidth);
-                      return Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          // The authoritative cycle-boundary mark of the
-                          // mark-driven grouping (bleeding only suggests it —
-                          // lib/domain/cycle_grouping.dart); settable on any
-                          // day.
-                          gridChip(
-                            l10n.termCycleStart,
-                            hasCycleStart,
-                            icon: Icons.flag_outlined,
-                            key: const ValueKey('cycleSheetChip-cycleStart'),
-                            (wanted) => _writeMark(
-                              context,
-                              ref,
-                              type: CycleMarkTypes.cycleStart,
-                              remove: !wanted,
-                            ),
-                            width: chipWidth,
-                          ),
-                          gridChip(
-                            l10n.termMucusPeak,
-                            hasPeak,
-                            icon: Icons.circle,
-                            key: const ValueKey('cycleSheetChip-mucusPeakDay'),
-                            (wanted) => _writeMark(
-                              context,
-                              ref,
-                              type: CycleMarkTypes.mucusPeakDay,
-                              remove: !wanted,
-                            ),
-                            width: chipWidth,
-                          ),
-                          // Manual-only exclusion (owner decision
-                          // 2026-09-19), the grid's third chip; the day's
-                          // disturbance flags are not shown here (the chart's
-                          // disturbance row spells them, flag editing stays
-                          // diary-side). The mark is the temperature curve's
-                          // dimming key (owner decision 2026-09-19) and does
-                          // not affect the drip-import cycleStart replay
-                          // (lib/domain/drip_import.dart).
-                          SizedBox(
-                            key: const ValueKey('cycleSheetExcludeGroup'),
-                            child: gridChip(
-                              l10n.cycleSheetSetIgnoreTemperature,
-                              hasExcluded,
-                              icon: Icons.visibility_off_outlined,
-                              key: const ValueKey(
-                                'cycleSheetChip-ignoreTemperature',
-                              ),
-                              (wanted) => _writeMark(
-                                context,
-                                ref,
-                                type: CycleMarkTypes.ignoreTemperature,
-                                remove: !wanted,
-                              ),
-                              width: chipWidth,
-                            ),
-                          ),
-                          // Placement goes through the consistency dialog
-                          // check; deselect removes directly.
-                          gridChip(
-                            l10n.termTemperatureRise,
-                            hasTemperatureRise,
-                            icon: Icons.adjust,
-                            key: const ValueKey(
-                              'cycleSheetChip-temperatureRise',
-                            ),
-                            (wanted) => _writeTemperatureRiseMark(
-                              context,
-                              ref,
-                              remove: !wanted,
-                              entries: entries,
-                              marks: marks,
-                            ),
-                            width: chipWidth,
-                          ),
-                          // „Sicher unfruchtbare Zeit“ start from a morning
-                          // or an evening, placeable on any day; the two
-                          // variants are mutually exclusive per day.
-                          gridChip(
-                            l10n.cycleSheetSuzEveningLabel,
-                            hasSuzEvening,
-                            icon: Icons.nightlight_outlined,
-                            key: const ValueKey('cycleSheetChip-suzEvening'),
-                            (wanted) => _writeSuzMark(
-                              context,
-                              ref,
-                              type: CycleMarkTypes.suzEvening,
-                              otherType: CycleMarkTypes.suzMorning,
-                              remove: !wanted,
-                            ),
-                            width: chipWidth,
-                          ),
-                          gridChip(
-                            l10n.cycleSheetSuzMorningLabel,
-                            hasSuzMorning,
-                            icon: Icons.wb_sunny_outlined,
-                            key: const ValueKey('cycleSheetChip-suzMorning'),
-                            (wanted) => _writeSuzMark(
-                              context,
-                              ref,
-                              type: CycleMarkTypes.suzMorning,
-                              otherType: CycleMarkTypes.suzEvening,
-                              remove: !wanted,
-                            ),
-                            width: chipWidth,
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-              // The tapped day's own note, read-only at the panel's very bottom
-              // — notes proper only, the band zones' mucus/cervix glyphs stay a
-              // chart concern.
-              if (note != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                  child: Text(
-                    note,
-                    key: const ValueKey('cycleSheetNote'),
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ),
+              if (infoLines.isNotEmpty) _buildInfoBlock(context, infoLines),
+              _buildChipArea(
+                context,
+                ref,
+                l10n,
+                hasError: marksAsync.hasError,
+                entries: entries,
+                marks: marks,
+              ),
+              if (note != null) _buildNote(context, note),
             ],
           ),
         ),
       ),
     );
+  }
+
+  List<Widget> _cycleBoundaryChips(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    List<CycleMark> marks,
+    double chipWidth,
+  ) {
+    return [
+      // The authoritative cycle-boundary mark of the
+      // mark-driven grouping (bleeding only suggests it —
+      // lib/domain/cycle_grouping.dart); settable on any
+      // day.
+      _gridChip(
+        l10n.termCycleStart,
+        _hasMark(marks, CycleMarkTypes.cycleStart),
+        (wanted) => _writeMark(
+          context,
+          ref,
+          type: CycleMarkTypes.cycleStart,
+          remove: !wanted,
+        ),
+        icon: Icons.flag_outlined,
+        key: const ValueKey('cycleSheetChip-cycleStart'),
+        width: chipWidth,
+      ),
+      _gridChip(
+        l10n.termMucusPeak,
+        _hasMark(marks, CycleMarkTypes.mucusPeakDay),
+        (wanted) => _writeMark(
+          context,
+          ref,
+          type: CycleMarkTypes.mucusPeakDay,
+          remove: !wanted,
+        ),
+        icon: Icons.circle,
+        key: const ValueKey('cycleSheetChip-mucusPeakDay'),
+        width: chipWidth,
+      ),
+    ];
+  }
+
+  List<Widget> _temperatureChips(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    List<DailyEntry> entries,
+    List<CycleMark> marks,
+    double chipWidth,
+  ) {
+    return [
+      // Manual-only exclusion (owner decision
+      // 2026-09-19), the grid's third chip; the day's
+      // disturbance flags are not shown here (the chart's
+      // disturbance row spells them, flag editing stays
+      // diary-side). The mark is the temperature curve's
+      // dimming key (owner decision 2026-09-19) and does
+      // not affect the drip-import cycleStart replay
+      // (lib/domain/drip_import.dart).
+      SizedBox(
+        key: const ValueKey('cycleSheetExcludeGroup'),
+        child: _gridChip(
+          l10n.cycleSheetSetIgnoreTemperature,
+          _hasMark(marks, CycleMarkTypes.ignoreTemperature),
+          (wanted) => _writeMark(
+            context,
+            ref,
+            type: CycleMarkTypes.ignoreTemperature,
+            remove: !wanted,
+          ),
+          icon: Icons.visibility_off_outlined,
+          key: const ValueKey('cycleSheetChip-ignoreTemperature'),
+          width: chipWidth,
+        ),
+      ),
+      // Placement goes through the consistency dialog
+      // check; deselect removes directly.
+      _gridChip(
+        l10n.termTemperatureRise,
+        _hasMark(marks, CycleMarkTypes.temperatureRise),
+        (wanted) => _writeTemperatureRiseMark(
+          context,
+          ref,
+          remove: !wanted,
+          entries: entries,
+          marks: marks,
+        ),
+        icon: Icons.adjust,
+        key: const ValueKey('cycleSheetChip-temperatureRise'),
+        width: chipWidth,
+      ),
+    ];
+  }
+
+  List<Widget> _suzChips(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    List<CycleMark> marks,
+    double chipWidth,
+  ) {
+    return [
+      // „Sicher unfruchtbare Zeit“ start from a morning
+      // or an evening, placeable on any day; the two
+      // variants are mutually exclusive per day.
+      _gridChip(
+        l10n.cycleSheetSuzEveningLabel,
+        _hasMark(marks, CycleMarkTypes.suzEvening),
+        (wanted) => _writeSuzMark(
+          context,
+          ref,
+          type: CycleMarkTypes.suzEvening,
+          otherType: CycleMarkTypes.suzMorning,
+          remove: !wanted,
+        ),
+        icon: Icons.nightlight_outlined,
+        key: const ValueKey('cycleSheetChip-suzEvening'),
+        width: chipWidth,
+      ),
+      _gridChip(
+        l10n.cycleSheetSuzMorningLabel,
+        _hasMark(marks, CycleMarkTypes.suzMorning),
+        (wanted) => _writeSuzMark(
+          context,
+          ref,
+          type: CycleMarkTypes.suzMorning,
+          otherType: CycleMarkTypes.suzEvening,
+          remove: !wanted,
+        ),
+        icon: Icons.wb_sunny_outlined,
+        key: const ValueKey('cycleSheetChip-suzMorning'),
+        width: chipWidth,
+      ),
+    ];
   }
 }
