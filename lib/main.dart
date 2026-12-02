@@ -3,7 +3,7 @@
 // that likewise follows the device brightness until overridden, the
 // database gating shell, and the two registrar call sites of the persisted
 // general settings (hydration from / write-through to the app_settings
-// table — the table and its rules live in providers.dart; only the
+// table — the table and its rules live in providers/settings.dart; only the
 // lifecycle wiring of the two directions is here).
 import 'dart:async';
 
@@ -73,7 +73,8 @@ class _CycleAppState extends ConsumerState<CycleApp>
     // Hydration: every persisted snapshot (loaded by
     // persistedSettingsProvider the moment the database opens) is applied
     // into the settings providers by the registrar's fill rule — the
-    // apply-per-entry rule lives on the table in providers.dart, not here.
+    // apply-per-entry rule lives on the table in providers/settings.dart,
+    // not here.
     // The snapshot lands shortly after the first frame: the MaterialApp
     // skeleton renders one frame in defaults until then — accepted
     // trade-off, the database gate keeps every screen behind the open
@@ -181,11 +182,11 @@ class _CycleAppState extends ConsumerState<CycleApp>
   Widget build(BuildContext context) {
     // Write-through: the registrar's listeners (one per table entry) echo
     // every provider change — a settings-screen choice or a hydration
-    // assignment, see the table in providers.dart — into app_settings as a
-    // fire-and-forget upsert on the open database. A storage failure
-    // cannot undo the in-memory change — it only reverts the choice to its
-    // default on the next start — so the write error is deliberately
-    // ignored, see [_persistSetting].
+    // assignment, see the table in providers/settings.dart — into
+    // app_settings as a fire-and-forget upsert on the open database. A
+    // storage failure cannot undo the in-memory change — it only reverts
+    // the choice to its default on the next start — so the write error is
+    // deliberately ignored, see [_persistSetting].
     registerSettingsWriteThrough(ref, (write) => _persistSetting(ref, write));
 
     // null (the localeProvider default) = follow the system language: the

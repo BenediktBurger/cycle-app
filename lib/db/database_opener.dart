@@ -44,8 +44,8 @@
 //
 // NOTE: never hold two [CycleDatabase] instances over the same name/file at
 // once (file locks on native, duplicated storage on web); the Riverpod
-// provider in lib/providers.dart guarantees the single instance for the app
-// lifetime.
+// provider in lib/providers/database.dart guarantees the single instance
+// for the app lifetime.
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path_provider/path_provider.dart'
