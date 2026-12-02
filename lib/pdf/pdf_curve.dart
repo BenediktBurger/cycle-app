@@ -1,7 +1,7 @@
 // The PDF curve block's draw-list composition: ONE page's curve + overlay
 // drawing, built from the model's cycle evaluation + per-cycle overlay +
 // the page window — and DELEGATING the curve structure itself to the
-// chart's pure helpers (lib/ui/cycle_curve.dart: curveRuns,
+// chart's pure helpers (lib/domain/cycle_curve.dart: curveRuns,
 // curveSegments, visibleCurveSegments, isBbtCInRange are imported, never
 // reimplemented, so the PDF draws exactly the chart's curve rule set).
 //
@@ -44,7 +44,7 @@ import '../domain/date_only.dart';
 import '../domain/evaluation.dart';
 import '../domain/pdf_export_model.dart';
 import '../domain/temperature_range.dart';
-import '../ui/cycle_curve.dart';
+import '../domain/cycle_curve.dart';
 
 /// One curve dot: a measured, in-window temperature under its window
 /// column. The y position derives from the raw value with the axis's

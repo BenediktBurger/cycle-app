@@ -12,8 +12,8 @@ import 'package:cycle_app/domain/temperature_range.dart';
 import 'package:cycle_app/pdf/cycle_pdf.dart';
 import 'package:cycle_app/pdf/pdf_axis.dart';
 import 'package:cycle_app/pdf/pdf_layout.dart';
-import 'package:cycle_app/ui/chart_marks.dart';
-import 'package:cycle_app/ui/suz_glyph.dart' show suzBarHangSpanDegrees;
+import 'package:cycle_app/domain/chart_marks.dart';
+import 'package:cycle_app/domain/suz_glyph.dart' show suzBarHangSpanDegrees;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/pdf_content.dart'

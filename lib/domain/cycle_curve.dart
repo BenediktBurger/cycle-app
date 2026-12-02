@@ -8,8 +8,8 @@
 // value. No Flutter or chart types here —
 // the widget layer (lib/ui/cycle.dart) maps these onto fl_chart bars;
 // tests assert the rule set directly.
-import '../domain/models.dart';
-import '../domain/temperature_range.dart';
+import 'models.dart';
+import 'temperature_range.dart';
 
 /// The alpha the IGNORED temperatures render with (owner decision
 /// 2026-09-19: the ignoreTemperature mark is the rendering key; marked

@@ -32,7 +32,7 @@ abstract final class CycleMarkTypes {
   /// any level — still opens/continues a row of bleedings — see
   /// lib/domain/drip_import.dart), and since owner decision
   /// 2026-09-19 it IS the temperature curve's rendering key (marked days
-  /// render lighter — see lib/ui/cycle_curve.dart; the raw mask survives
+  /// render lighter — see lib/domain/cycle_curve.dart; the raw mask survives
   /// only as the diary
   /// badge's input). The mark is MANUAL ONLY (owner decision 2026-09-19,
   /// the old flag-driven auto-set on diary saves is deleted): the diary

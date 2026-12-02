@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../db/settings_store.dart';
 import '../../domain/date_only.dart';
 import '../../domain/marks.dart';
 import '../../domain/measurement_method.dart';

@@ -250,7 +250,7 @@ final class DailyEntry {
   /// multiple disturbances on one day). RAW data: its remaining visual
   /// consumer is the Tagebuch list's interrupted-day badge — the
   /// temperature curve is MARK-keyed (the ignoreTemperature mark dims it,
-  /// see lib/ui/cycle_curve.dart) and the temperature evaluation ignores
+  /// see lib/domain/cycle_curve.dart) and the temperature evaluation ignores
   /// marked days entirely (see lib/domain/evaluation.dart).
   final int tempDisturbances;
 

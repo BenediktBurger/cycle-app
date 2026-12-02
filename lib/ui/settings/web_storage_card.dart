@@ -3,7 +3,7 @@ import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../db/settings_store.dart' show formatIsoDate;
+import '../../domain/date_only.dart' show formatIsoDate;
 import '../../l10n/app_localizations.dart';
 import '../../platform/web_storage_status.dart';
 import '../../providers.dart';

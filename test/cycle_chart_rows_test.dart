@@ -4,7 +4,7 @@ import 'package:cycle_app/domain/models.dart';
 import 'package:cycle_app/domain/mucus.dart';
 import 'package:cycle_app/domain/temperature_range.dart';
 import 'package:cycle_app/ui/bleeding_symbol.dart';
-import 'package:cycle_app/ui/chart_marks.dart';
+import 'package:cycle_app/domain/chart_marks.dart';
 import 'package:cycle_app/ui/cycle_mark_sheet.dart';
 import 'package:cycle_app/ui/mucus_symbol.dart';
 import 'package:fl_chart/fl_chart.dart';

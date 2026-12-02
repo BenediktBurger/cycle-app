@@ -69,7 +69,8 @@ import '../domain/evaluation_overlay.dart';
 // the PDF export's mirroring renderer (lib/pdf/cycle_pdf.dart) — and are
 // re-exported here for the chart surfaces (cycle.dart reads them through
 // this import).
-export 'suz_glyph.dart' show suzArrowTopInsetDegrees, suzBarHangSpanDegrees;
+export '../domain/suz_glyph.dart'
+    show suzArrowTopInsetDegrees, suzBarHangSpanDegrees;
 
 // --- dot painters -----------------------------------------------------------
 
