@@ -7,7 +7,8 @@
 /// The rules are the module boundaries in AGENTS.md. A file directly under
 /// `lib/` and every file under `lib/providers/` belong to the composition root
 /// (`main.dart`, `providers.dart`, `providers/settings.dart`) and may import
-/// any layer; layers must not import them.
+/// any layer; the layers that forbid the root in [_forbidden] must not import
+/// it (`ui` is the exception).
 library;
 
 // ignore_for_file: avoid_print

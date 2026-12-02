@@ -372,7 +372,8 @@ Any branch can be published as a web preview next to the released demo:
      `@Riverpod(keepAlive: true)` notifier implementing `SettableSetting<T>`
      (the pattern is `LocaleNotifier` in `lib/providers/settings.dart`).
      `build()` returns the untouched sentinel the registrar's fill rule
-     compares against; `set(value)` is the single external write — hydration
+     compares against, so pass that same value as `untouched:` in the
+     registrar entry; `set(value)` is the single external write — hydration
      and the UI both call it.
   3. `lib/providers/settings.dart`: add ONE entry to the hydration registrar's
      table — hydration and write-through both follow it (`flutter analyze`
