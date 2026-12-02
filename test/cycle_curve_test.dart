@@ -16,7 +16,7 @@
 // as in range.
 import 'package:cycle_app/domain/models.dart';
 import 'package:cycle_app/domain/temperature_range.dart';
-import 'package:cycle_app/ui/cycle_curve.dart';
+import 'package:cycle_app/domain/cycle_curve.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Entry for chart day index [i] (2026-09-03 = index 0); the helpers are

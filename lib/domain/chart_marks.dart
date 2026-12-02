@@ -10,7 +10,7 @@
 //
 // The notes band's geometry (its zone heights, the cervix slot mapping
 // and the per-day layout) comes from the shared band module
-// (../domain/band_layout.dart), re-exported here so the cycle tab and the
+// (band_layout.dart), re-exported here so the cycle tab and the
 // tests keep importing it from this one place.
 //
 // The glyphs paint OVER the fl_chart temperature dots with no avoidance
@@ -22,11 +22,11 @@
 // −0.15 (peak dot / „Sicher unfruchtbare Zeit“ arrow), −0.25 (mucus
 // letters) and −0.35 (M) offsets from the scale max, and the day numbers
 // anchor from the BOTTOM at min + 0.05.
-import '../domain/mucus.dart';
-import '../domain/models.dart';
-import '../domain/temperature_range.dart';
+import 'mucus.dart';
+import 'models.dart';
+import 'temperature_range.dart';
 
-export '../domain/band_layout.dart';
+export 'band_layout.dart';
 
 /// The gridline-gap margin every visibility predicate keeps free at both
 /// ends of the settings range: a row's center must stay at or inside

@@ -1147,7 +1147,7 @@ abstract class _$ThemeModeNotifier extends $Notifier<ThemeMode> {
 /// rail's scale share — settings-selectable, default 36–38 °C. Readings
 /// outside the range are not rendered: their dots are skipped and the
 /// curve's drawable line pieces clip at the boundary crossings (see
-/// lib/ui/cycle_curve.dart); the scale never stretches to fit an outlier.
+/// lib/domain/cycle_curve.dart); the scale never stretches to fit an outlier.
 ///
 /// Persisted exactly as [localeProvider] (registrar-table entry below).
 /// The °C unit stays the unit of record —
@@ -1161,7 +1161,7 @@ final temperatureRangeProvider = TemperatureRangeNotifierProvider._();
 /// rail's scale share — settings-selectable, default 36–38 °C. Readings
 /// outside the range are not rendered: their dots are skipped and the
 /// curve's drawable line pieces clip at the boundary crossings (see
-/// lib/ui/cycle_curve.dart); the scale never stretches to fit an outlier.
+/// lib/domain/cycle_curve.dart); the scale never stretches to fit an outlier.
 ///
 /// Persisted exactly as [localeProvider] (registrar-table entry below).
 /// The °C unit stays the unit of record —
@@ -1173,7 +1173,7 @@ final class TemperatureRangeNotifierProvider
   /// rail's scale share — settings-selectable, default 36–38 °C. Readings
   /// outside the range are not rendered: their dots are skipped and the
   /// curve's drawable line pieces clip at the boundary crossings (see
-  /// lib/ui/cycle_curve.dart); the scale never stretches to fit an outlier.
+  /// lib/domain/cycle_curve.dart); the scale never stretches to fit an outlier.
   ///
   /// Persisted exactly as [localeProvider] (registrar-table entry below).
   /// The °C unit stays the unit of record —
@@ -1213,7 +1213,7 @@ String _$temperatureRangeNotifierHash() =>
 /// rail's scale share — settings-selectable, default 36–38 °C. Readings
 /// outside the range are not rendered: their dots are skipped and the
 /// curve's drawable line pieces clip at the boundary crossings (see
-/// lib/ui/cycle_curve.dart); the scale never stretches to fit an outlier.
+/// lib/domain/cycle_curve.dart); the scale never stretches to fit an outlier.
 ///
 /// Persisted exactly as [localeProvider] (registrar-table entry below).
 /// The °C unit stays the unit of record —

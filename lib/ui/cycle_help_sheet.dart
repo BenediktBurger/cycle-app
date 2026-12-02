@@ -18,11 +18,11 @@ import 'package:flutter/material.dart';
 
 import '../domain/band_layout.dart';
 import '../domain/cervix.dart';
+import '../domain/cycle_curve.dart';
 import '../domain/models.dart';
 import '../domain/mucus.dart';
 import '../l10n/app_localizations.dart';
 import 'bleeding_symbol.dart';
-import 'cycle_curve.dart';
 import 'cycle_marks.dart';
 import 'mucus_symbol.dart';
 

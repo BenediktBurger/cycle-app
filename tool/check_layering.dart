@@ -27,15 +27,11 @@ const _forbidden = <String, Set<String>>{
 /// the edge is gone; never add one for new code.
 const _legacyEdges = <String>{
   'lib/ui/json_export.dart|db',
-  'lib/ui/settings/web_storage_card.dart|db',
   'lib/ui/settings/export_import_card.dart|db',
   'lib/ui/settings/general_info_card.dart|db',
-  'lib/ui/settings/pdf_export_card.dart|db',
   'lib/ui/settings/drip_import_card.dart|db',
   'lib/ui/measurement_method_dialog.dart|db',
   'lib/ui/diary.dart|db',
-  'lib/pdf/cycle_pdf.dart|ui',
-  'lib/pdf/pdf_curve.dart|ui',
 };
 
 final _directive = RegExp(

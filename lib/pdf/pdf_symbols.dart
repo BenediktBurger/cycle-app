@@ -7,7 +7,7 @@
 // Mittelschmerz M and the evaluation day numbers) are not mapped here:
 // they render inside the plot (see cycle_pdf.dart's in-plot glyph seam),
 // placed by the shared chart-marks mapper, whose mucus letters come
-// straight from mucusDisplay (lib/ui/chart_marks.dart). The cervix cells
+// straight from mucusDisplay (lib/domain/chart_marks.dart). The cervix cells
 // (opening circles, firmness letters) and the merged band's zone layout
 // come straight from the band module (../domain/band_layout.dart) the
 // cycle tab uses — no PDF-side re-mapping.

@@ -3,10 +3,10 @@
 /// ("Temperaturbereich" card), default 36–38 °C, allowed window 34.0–42.0 °C.
 ///
 /// Plain Dart value type (no Flutter) so the curve helpers
-/// (lib/ui/cycle_curve.dart) and their tests can consume it headless.
+/// (lib/domain/cycle_curve.dart) and their tests can consume it headless.
 /// Out-of-range temperatures are not rendered: their dots are skipped and
 /// the curve's drawable line pieces clip at the boundary crossings
-/// (lib/ui/cycle_curve.dart) — owner decision: clip the DRAWING to the
+/// (lib/domain/cycle_curve.dart) — owner decision: clip the DRAWING to the
 /// window, never rescale (the scale never stretches to fit an outlier).
 ///
 /// Fahrenheit stays out of scope: the value, its bounds and every seam

@@ -35,3 +35,10 @@ abstract final class DateOnly {
     return day.weekday == DateTime.saturday || day.weekday == DateTime.sunday;
   }
 }
+
+/// The ISO date string ('yyyy-MM-dd') of a calendar day — the EXACT shape
+/// the birth-date field exchanges and the store's persist helper writes.
+/// One definition so the field's echoed initial value and the stored rows
+/// use the same form.
+String formatIsoDate(DateTime date) =>
+    DateOnly.normalize(date).toIso8601String().substring(0, 10);

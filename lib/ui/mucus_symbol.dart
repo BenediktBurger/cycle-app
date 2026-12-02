@@ -3,9 +3,9 @@
 // tooltip texts of the mucus surfaces.
 import 'package:flutter/material.dart';
 
+import '../domain/chart_marks.dart';
 import '../domain/mucus.dart';
 import '../l10n/app_localizations.dart' show AppLocalizations;
-import 'chart_marks.dart';
 
 /// Tooltip texts of the mucus surfaces, keyed by the domain values — the
 /// single source the picker chips and the display glyphs read, so their

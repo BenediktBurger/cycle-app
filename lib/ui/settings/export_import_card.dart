@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../db/export_adapter.dart';
-import '../../db/settings_store.dart' show formatIsoDate;
 import '../../domain/backup_reminder.dart';
+import '../../domain/date_only.dart' show formatIsoDate;
 import '../../domain/export_import.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers.dart';

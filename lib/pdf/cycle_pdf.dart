@@ -53,12 +53,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../domain/band_layout.dart';
 import '../domain/cervix.dart';
-import '../domain/custom_categories.dart';
-import '../domain/cycle_grouping.dart';
-import '../domain/date_only.dart';
-import '../domain/models.dart';
-import '../domain/pdf_export_model.dart';
-import '../ui/chart_marks.dart'
+import '../domain/chart_marks.dart'
     show
         chartDayMarks,
         chartMarkHaloStrokeWidth,
@@ -70,8 +65,13 @@ import '../ui/chart_marks.dart'
         peakDotCenterOffsetK,
         sexGlyphBoxWidth,
         sexRowCenterOffsetK;
-import '../ui/cycle_curve.dart' show ignoredTemperatureAlpha;
-import '../ui/suz_glyph.dart'
+import '../domain/custom_categories.dart';
+import '../domain/cycle_curve.dart' show ignoredTemperatureAlpha;
+import '../domain/cycle_grouping.dart';
+import '../domain/date_only.dart';
+import '../domain/models.dart';
+import '../domain/pdf_export_model.dart';
+import '../domain/suz_glyph.dart'
     show suzArrowTopInsetDegrees, suzBarHangSpanDegrees;
 import 'pdf_axis.dart';
 import 'pdf_curve.dart';
