@@ -368,11 +368,18 @@ Any branch can be published as a web preview next to the released demo:
   1. `lib/db/settings_store.dart`: a `SettingKeys` constant, a typed
      persist helper, a `PersistedSettings` field and a `load()` decode
      case. The file header documents the per-key corrupt-row rule.
-  2. `lib/providers/<feature>.dart`: declare the `StateProvider`; its default
-     is the untouched sentinel used by the registrar's fill rule.
+  2. `lib/providers/<feature>.dart`: declare an
+     `@Riverpod(keepAlive: true)` notifier implementing `SettableSetting<T>`
+     (the pattern is `LocaleNotifier` in `lib/providers/settings.dart`).
+     `build()` returns the untouched sentinel the registrar's fill rule
+     compares against; `set(value)` is the single external write — hydration
+     and the UI both call it.
   3. `lib/providers/settings.dart`: add ONE entry to the hydration registrar's
-     table — hydration and write-through both follow it; nothing else
-     needs wiring (`flutter analyze` catches type mismatches).
+     table — hydration and write-through both follow it (`flutter analyze`
+     catches type mismatches). Import the feature library there so the
+     provider and its notifier are in scope, and add the library to the
+     exports in `lib/providers.dart` unless it is already exported — callers
+     reach providers through that facade.
   4. [`test/settings_persistence_test.dart`](test/settings_persistence_test.dart)
      is the pattern file: each persisted setting has a hydration case, a
      write-through case and — where relevant — a live-choice-precedence
