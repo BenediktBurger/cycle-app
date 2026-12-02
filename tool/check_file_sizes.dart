@@ -23,7 +23,6 @@ const errorAt = 1200;
 const _allowance = <String, int>{
   'lib/pdf/cycle_pdf.dart': 1379,
   'lib/ui/cycle_chart.dart': 1503,
-  'lib/ui/diary.dart': 1237,
   'test/cycle_mark_sheet_test.dart': 2152,
   'test/db/export_adapter_test.dart': 1603,
   'test/domain/drip_import_test.dart': 2174,

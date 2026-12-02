@@ -21,6 +21,7 @@ import '../domain/mucus.dart';
 import '../l10n/app_localizations.dart';
 import '../providers.dart';
 import 'bleeding_symbol.dart';
+import 'diary_state.dart';
 import 'measurement_method_dialog.dart';
 import 'mucus_symbol.dart';
 import 'stream_error.dart';
@@ -37,40 +38,7 @@ class TagebuchScreen extends ConsumerStatefulWidget {
 final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
   final _formKey = GlobalKey<FormState>();
   final _notesController = TextEditingController();
-
-  /// The cycles whose day list is currently expanded, keyed by the
-  /// normalized cycle start date. Widget state: expansions survive the
-  /// list's data-driven rebuilds but not leaving the screen.
-  final Set<DateTime> _expandedCycleStarts = <DateTime>{};
-
-  Bleeding _bleeding = Bleeding.none;
-  int _tempDisturbances = 0;
-  bool _excludeTemperature = false;
-  bool _cycleStartMarked = false;
-  TimeOfDay? _measuredAt;
-  MucusSign? _sign;
-  MucusQuality? _quality;
-
-  /// The selected day's own temperature: the loaded stored value until a
-  /// wheel commit replaces it with the committed grid value. A suggestion
-  /// never lands here — only a user scroll or nothing.
-  double? _bbtC;
-
-  /// The most recent earlier day's temperature, proposed while [_bbtC] is
-  /// absent. Display only.
-  double? _suggestion;
-
-  CervixPosition? _cervixPosition;
-  CervixOpening? _cervixOpening;
-  bool _painBreast = false;
-  bool _painMittelschmerz = false;
-  int _sexTimings = 0;
-  CervixFirmness? _cervixFirmness;
-
-  /// The loaded day's custom marks ("eigene Kategorien" picks), keyed by
-  /// category label: seeded verbatim from the stored entry in [_applyEntry],
-  /// toggled by the form's chips; [_save] derives the stored map from it.
-  Map<String, List<String>> _customMarks = const {};
+  final _state = DiaryState();
 
   @override
   void initState() {
@@ -88,31 +56,18 @@ final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
     super.dispose();
   }
 
-  /// Committing a wheel value is the entry event the measured-time stamp
-  /// follows: on today, while the form carries no time yet, the current
-  /// time is stamped — a loaded value is a fact of the stored day, not an
-  /// entry event (_applyEntry never routes through here). The wheel only
-  /// commits on-grid values inside the settings window, so every commit is
-  /// a plausible temperature by construction.
   void _onBbtCommitted(double value) {
-    setState(() {
-      _bbtC = value;
-      final now = ref.read(nowProvider)();
-      if (_measuredAt != null ||
-          !DateOnly.sameDay(ref.read(selectedDateProvider), now)) {
-        return;
-      }
-      _measuredAt = TimeOfDay.fromDateTime(now);
-    });
+    setState(
+      () => _state.commitBbt(
+        value,
+        now: ref.read(nowProvider)(),
+        selected: ref.read(selectedDateProvider),
+      ),
+    );
   }
 
-  /// The explicit clear: the measured time is metadata of the temperature
-  /// and goes with it.
   void _clearBbt() {
-    setState(() {
-      _bbtC = null;
-      _measuredAt = null;
-    });
+    setState(() => _state.clearBbt());
   }
 
   Future<void> _loadEntry(DateTime date) async {
@@ -129,44 +84,16 @@ final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
       (m) => m.markType == CycleMarkTypes.cycleStart,
     );
     if (!mounted) return;
+    final entry = existing == null ? null : dailyEntryFromDrift(existing);
     setState(() {
-      _applyEntry(
-        existing == null ? null : dailyEntryFromDrift(existing),
-        previous?.bbtC,
-        excludeMarked,
-        cycleStartMarked,
+      _state.hydrate(
+        entry: entry,
+        suggestion: previous?.bbtC,
+        excludeMarked: excludeMarked,
+        cycleStartMarked: cycleStartMarked,
       );
+      _notesController.text = entry?.notes ?? '';
     });
-  }
-
-  void _applyEntry(
-    DailyEntry? entry,
-    double? suggestion,
-    bool excludeMarked,
-    bool cycleStartMarked,
-  ) {
-    _bleeding = entry?.bleeding ?? Bleeding.none;
-    _tempDisturbances = entry?.tempDisturbances ?? 0;
-    _excludeTemperature = excludeMarked;
-    _cycleStartMarked = cycleStartMarked;
-    _measuredAt = _minutesToTime(entry?.measuredAtMinutes);
-    // DailyEntry already enforces quality-only-with-S (constructor assert),
-    // so the form state can mirror the loaded pair untouched.
-    _sign = entry?.mucusSign;
-    _quality = entry?.mucusQuality;
-    _cervixPosition = entry?.cervixPosition;
-    _cervixOpening = entry?.cervixOpening;
-    _cervixFirmness = entry?.cervixFirmness;
-    _painBreast = entry?.painBreast ?? false;
-    _painMittelschmerz = entry?.painMittelschmerz ?? false;
-    _sexTimings = entry?.sexTimings ?? 0;
-    _customMarks = entry?.customMarks ?? const {};
-    // The stored value passes through untouched: an off-grid reading
-    // displays at its nearest wheel step but is only ever replaced by an
-    // actual wheel commit.
-    _bbtC = entry?.bbtC;
-    _suggestion = suggestion;
-    _notesController.text = entry?.notes ?? '';
   }
 
   Future<void> _pickDate() async {
@@ -199,30 +126,14 @@ final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
     final picked = await showTimePicker(
       context: context,
       initialTime:
-          _measuredAt ?? TimeOfDay.fromDateTime(ref.read(nowProvider)()),
+          _state.measuredAt ?? TimeOfDay.fromDateTime(ref.read(nowProvider)()),
     );
     if (!mounted || picked == null) return;
-    setState(() => _measuredAt = picked);
+    setState(() => _state.setMeasuredTime(picked));
   }
 
-  /// Minutes-since-midnight ↔ [TimeOfDay] helper
-  /// ([DailyEntry.measuredAtMinutes] vocabulary).
-  TimeOfDay? _minutesToTime(int? minutes) => minutes == null
-      ? null
-      : TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60);
-
-  static int _timeToMinutes(TimeOfDay t) => t.hour * 60 + t.minute;
-
   void _toggleCustomEntry(String category, String entry, bool selected) {
-    setState(() {
-      final items = [...?_customMarks[category]];
-      if (selected) {
-        items.add(entry);
-      } else {
-        items.remove(entry);
-      }
-      _customMarks = {..._customMarks, category: items};
-    });
+    setState(() => _state.toggleCustomEntry(category, entry, selected));
   }
 
   /// The chip row of one category's section: the single toggle chip for an
@@ -232,7 +143,7 @@ final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
       FilterChip(
         key: ValueKey('customMarkChip-${category.name}'),
         label: Text(category.name),
-        selected: _customMarks.containsKey(category.name),
+        selected: _state.customMarks.containsKey(category.name),
         onSelected: (selected) =>
             _toggleCustomCategory(category.name, selected),
       )
@@ -241,90 +152,24 @@ final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
         FilterChip(
           key: ValueKey('customMarkChip-${category.name}-$item'),
           label: Text(item),
-          selected: _customMarks[category.name]?.contains(item) ?? false,
+          selected: _state.customMarks[category.name]?.contains(item) ?? false,
           onSelected: (selected) =>
               _toggleCustomEntry(category.name, item, selected),
         ),
   ];
 
   void _toggleCustomCategory(String category, bool selected) {
-    setState(() {
-      // An if/else, not a ternary: a cascade in the else branch would bind
-      // to the whole conditional expression and strip the just-set key.
-      if (selected) {
-        _customMarks = {..._customMarks, category: const []};
-      } else {
-        _customMarks = Map.of(_customMarks)..remove(category);
-      }
-    });
-  }
-
-  /// The map to store for the loaded day, derived from the working map
-  /// [_customMarks]: a known VISIBLE category is fully controlled by its
-  /// rendered chips (an entry no longer in the definition cannot be ticked
-  /// and drops out); an entry-less category stands as the bare key with an
-  /// empty list while its toggle chip is ON. An INVISIBLE known category and
-  /// one outside the current definitions keep their stored items verbatim —
-  /// their picks are not rendered, so rewriting them would destroy history.
-  Map<String, List<String>> _mergedCustomMarks(
-    List<CustomCategory> categories,
-  ) {
-    final merged = <String, List<String>>{};
-    for (final category in categories) {
-      final stored = _customMarks[category.name];
-      if (stored == null) continue;
-      if (!category.visible) {
-        merged[category.name] = stored;
-      } else if (category.items.isEmpty) {
-        merged[category.name] = const [];
-      } else {
-        final ticked = [
-          for (final item in category.items)
-            if (stored.contains(item)) item,
-        ];
-        if (ticked.isNotEmpty) merged[category.name] = ticked;
-      }
-    }
-    for (final entry in _customMarks.entries) {
-      if (!categories.any((category) => category.name == entry.key)) {
-        merged[entry.key] = entry.value;
-      }
-    }
-    return merged;
+    setState(() => _state.toggleCustomCategory(category, selected));
   }
 
   Future<void> _save(AppLocalizations l10n) async {
     final formValid = _formKey.currentState?.validate() ?? false;
     if (!formValid) return;
     final date = ref.read(selectedDateProvider);
-    // Enforce the domain rule once more at the save boundary: a quality on
-    // a sign other than S collapses to null (mirrors the SQL CHECK).
-    final (:sign, :quality) = sanitizeMucusPair(sign: _sign, quality: _quality);
-    final entry = DailyEntry(
+    final entry = _state.toEntry(
       date: date,
-      bbtC: _bbtC,
-      // The domain model drops a time without a temperature (see
-      // DailyEntry.measuredAtMinutes) — clearing the temperature takes
-      // the time with it.
-      measuredAtMinutes: _measuredAt == null
-          ? null
-          : _timeToMinutes(_measuredAt!),
-      bleeding: _bleeding,
-      tempDisturbances: _tempDisturbances,
-      mucusSign: sign,
-      mucusQuality: quality,
-      cervixPosition: _cervixPosition,
-      cervixOpening: _cervixOpening,
-      cervixFirmness: _cervixFirmness,
-      painBreast: _painBreast,
-      painMittelschmerz: _painMittelschmerz,
-      // The mask is 0..7 by construction (each chip toggles exactly one
-      // bit); the DailyEntry constructor assert is the single guard.
-      sexTimings: _sexTimings,
-      customMarks: _mergedCustomMarks(ref.read(customDiaryCategoriesProvider)),
-      notes: _notesController.text.trim().isEmpty
-          ? null
-          : _notesController.text.trim(),
+      categories: ref.read(customDiaryCategoriesProvider),
+      notes: _notesController.text,
     );
     try {
       final db = await ref.read(databaseProvider.future);
@@ -337,14 +182,14 @@ final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
         // the switch does not exclude the day); the switch toggles in
         // both directions and seeds from the existing mark (_loadEntry),
         // so an untouched switch keeps an externally placed mark.
-        if (_excludeTemperature) {
+        if (_state.excludeTemperature) {
           await db.marksDao.addMark(date, CycleMarkTypes.ignoreTemperature);
         } else {
           await db.marksDao.deleteMark(date, CycleMarkTypes.ignoreTemperature);
         }
         // Same manual coupling as the exclude switch above — bleeding
         // never implies or asks for a cycle start.
-        if (_cycleStartMarked) {
+        if (_state.cycleStartMarked) {
           await db.marksDao.addMark(date, CycleMarkTypes.cycleStart);
         } else {
           await db.marksDao.deleteMark(date, CycleMarkTypes.cycleStart);
@@ -547,13 +392,13 @@ final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
                   children: [
                     TemperatureWheelField(
                       key: const ValueKey('diaryTemperatureField'),
-                      value: _bbtC,
-                      suggestion: _suggestion,
+                      value: _state.bbtC,
+                      suggestion: _state.suggestion,
                       onChanged: _onBbtCommitted,
                       onClear: _clearBbt,
                     ),
                     const SizedBox(width: 8),
-                    if (_bbtC != null)
+                    if (_state.bbtC != null)
                       Expanded(
                         child: Row(
                           children: [
@@ -562,22 +407,23 @@ final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
                                 key: const ValueKey('measuredTimeField'),
                                 onPressed: _pickTime,
                                 child: Text(
-                                  _measuredAt == null
+                                  _state.measuredAt == null
                                       ? l10n.measuredTimeUnset
                                       : MaterialLocalizations.of(
                                           context,
-                                        ).formatTimeOfDay(_measuredAt!),
+                                        ).formatTimeOfDay(_state.measuredAt!),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                             ),
-                            if (_measuredAt != null)
+                            if (_state.measuredAt != null)
                               IconButton(
                                 key: const ValueKey('measuredTimeClearButton'),
                                 icon: const Icon(Icons.close),
-                                onPressed: () =>
-                                    setState(() => _measuredAt = null),
+                                onPressed: () => setState(
+                                  () => _state.setMeasuredTime(null),
+                                ),
                                 tooltip: l10n.measuredTimeUnset,
                               ),
                           ],
@@ -636,12 +482,14 @@ final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
                                 TempDisturbance.kr => l10n.disturbanceIllness,
                               }),
                               selected:
-                                  _tempDisturbances & disturbance.bit != 0,
-                              onSelected: (selected) => setState(() {
-                                _tempDisturbances = selected
-                                    ? _tempDisturbances | disturbance.bit
-                                    : _tempDisturbances & ~disturbance.bit;
-                              }),
+                                  _state.tempDisturbances & disturbance.bit !=
+                                  0,
+                              onSelected: (selected) => setState(
+                                () => _state.toggleDisturbance(
+                                  disturbance,
+                                  selected,
+                                ),
+                              ),
                             ),
                         ],
                       ),
@@ -650,9 +498,9 @@ final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
                         contentPadding: EdgeInsets.zero,
                         dense: true,
                         title: Text(l10n.diaryExcludeTemperatureSwitch),
-                        value: _excludeTemperature,
+                        value: _state.excludeTemperature,
                         onChanged: (v) =>
-                            setState(() => _excludeTemperature = v),
+                            setState(() => _state.setExcludeTemperature(v)),
                       ),
                     ],
                   ),
@@ -682,11 +530,11 @@ final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
                         Bleeding.heavy => l10n.bleedingHeavy,
                         Bleeding.maximum => l10n.bleedingMaximum,
                       }),
-                      selected: _bleeding == bleeding,
+                      selected: _state.bleeding == bleeding,
                       onSelected: (selected) => setState(() {
                         // Tapping the selected chip falls back to none,
                         // mirroring the mucus quality chips' toggle.
-                        _bleeding = selected ? bleeding : Bleeding.none;
+                        _state.selectBleeding(bleeding, selected);
                       }),
                     ),
                 ],
@@ -701,8 +549,8 @@ final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
                 contentPadding: EdgeInsets.zero,
                 dense: true,
                 title: Text(l10n.termCycleStart),
-                value: _cycleStartMarked,
-                onChanged: (v) => setState(() => _cycleStartMarked = v),
+                value: _state.cycleStartMarked,
+                onChanged: (v) => setState(() => _state.setCycleStartMarked(v)),
               ),
               const SizedBox(height: 12),
               // --- mucus: fertility sign, quality qualifier only on S -----
@@ -722,26 +570,22 @@ final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
                     ChoiceChip(
                       key: const ValueKey('mucusSignChip-unset'),
                       label: Text(l10n.mucusSignUnset),
-                      selected: _sign == null,
-                      onSelected: (_) => setState(() {
-                        _sign = null;
-                        _quality = null;
-                      }),
+                      selected: _state.mucusSign == null,
+                      onSelected: (_) => setState(() => _state.clearMucus()),
                     ),
                     for (final sign in MucusSign.values)
                       ChoiceChip(
                         key: ValueKey('mucusSignChip-${sign.name}'),
                         label: Text(mucusSignSymbol(sign)),
                         tooltip: mucusSignTooltip(sign, l10n),
-                        selected: _sign == sign,
-                        onSelected: (selected) => setState(() {
-                          _sign = selected ? sign : null;
-                          if (_sign != MucusSign.s) _quality = null;
-                        }),
+                        selected: _state.mucusSign == sign,
+                        onSelected: (selected) => setState(
+                          () => _state.selectMucusSign(sign, selected),
+                        ),
                       ),
                   ],
                 ),
-                if (_sign == MucusSign.s) ...[
+                if (_state.mucusSign == MucusSign.s) ...[
                   const SizedBox(height: 8),
                   Text(
                     l10n.mucusQuality,
@@ -758,11 +602,10 @@ final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
                           key: ValueKey('mucusQualityChip-${quality.name}'),
                           label: Text(mucusQualityToken(quality)),
                           tooltip: mucusQualityTooltip(quality, l10n),
-                          selected: _quality == quality,
-                          onSelected: (selected) => setState(() {
-                            // Tapping the selected chip returns to bare S.
-                            _quality = selected ? quality : null;
-                          }),
+                          selected: _state.mucusQuality == quality,
+                          onSelected: (selected) => setState(
+                            () => _state.selectMucusQuality(quality, selected),
+                          ),
                         ),
                     ],
                   ),
@@ -788,8 +631,9 @@ final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
                   children: [
                     ChoiceChip(
                       label: Text(l10n.cervixPositionUnset),
-                      selected: _cervixPosition == null,
-                      onSelected: (_) => setState(() => _cervixPosition = null),
+                      selected: _state.cervixPosition == null,
+                      onSelected: (_) =>
+                          setState(() => _state.clearCervixPosition()),
                     ),
                     for (final position in CervixPosition.values)
                       ChoiceChip(
@@ -803,10 +647,10 @@ final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
                           CervixPosition.unreachable =>
                             l10n.cervixPositionUnreachable,
                         }),
-                        selected: _cervixPosition == position,
-                        onSelected: (selected) => setState(() {
-                          _cervixPosition = selected ? position : null;
-                        }),
+                        selected: _state.cervixPosition == position,
+                        onSelected: (selected) => setState(
+                          () => _state.selectCervixPosition(position, selected),
+                        ),
                       ),
                   ],
                 ),
@@ -822,8 +666,9 @@ final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
                   children: [
                     ChoiceChip(
                       label: Text(l10n.cervixOpeningUnset),
-                      selected: _cervixOpening == null,
-                      onSelected: (_) => setState(() => _cervixOpening = null),
+                      selected: _state.cervixOpening == null,
+                      onSelected: (_) =>
+                          setState(() => _state.clearCervixOpening()),
                     ),
                     for (final opening in CervixOpening.values)
                       ChoiceChip(
@@ -847,10 +692,10 @@ final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
                             ),
                           ],
                         ),
-                        selected: _cervixOpening == opening,
-                        onSelected: (selected) => setState(() {
-                          _cervixOpening = selected ? opening : null;
-                        }),
+                        selected: _state.cervixOpening == opening,
+                        onSelected: (selected) => setState(
+                          () => _state.selectCervixOpening(opening, selected),
+                        ),
                       ),
                   ],
                 ),
@@ -866,8 +711,9 @@ final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
                   children: [
                     ChoiceChip(
                       label: Text(l10n.cervixFirmnessUnset),
-                      selected: _cervixFirmness == null,
-                      onSelected: (_) => setState(() => _cervixFirmness = null),
+                      selected: _state.cervixFirmness == null,
+                      onSelected: (_) =>
+                          setState(() => _state.clearCervixFirmness()),
                     ),
                     for (final firmness in CervixFirmness.values)
                       ChoiceChip(
@@ -878,10 +724,10 @@ final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
                             l10n.cervixFirmnessHalfSoft,
                           CervixFirmness.soft => l10n.cervixFirmnessSoft,
                         }),
-                        selected: _cervixFirmness == firmness,
-                        onSelected: (selected) => setState(() {
-                          _cervixFirmness = selected ? firmness : null;
-                        }),
+                        selected: _state.cervixFirmness == firmness,
+                        onSelected: (selected) => setState(
+                          () => _state.selectCervixFirmness(firmness, selected),
+                        ),
                       ),
                   ],
                 ),
@@ -907,12 +753,10 @@ final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
                           SexTiming.midday => l10n.sexTimingMidday,
                           SexTiming.evening => l10n.sexTimingEvening,
                         }),
-                        selected: _sexTimings & timing.bit != 0,
-                        onSelected: (selected) => setState(() {
-                          _sexTimings = selected
-                              ? _sexTimings | timing.bit
-                              : _sexTimings & ~timing.bit;
-                        }),
+                        selected: _state.sexTimings & timing.bit != 0,
+                        onSelected: (selected) => setState(
+                          () => _state.toggleSexTiming(timing, selected),
+                        ),
                       ),
                   ],
                 ),
@@ -929,14 +773,16 @@ final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
                     FilterChip(
                       key: const ValueKey('painChip-breast'),
                       label: Text(l10n.termBreastPain),
-                      selected: _painBreast,
-                      onSelected: (v) => setState(() => _painBreast = v),
+                      selected: _state.painBreast,
+                      onSelected: (v) =>
+                          setState(() => _state.setPainBreast(v)),
                     ),
                     FilterChip(
                       key: const ValueKey('painChip-mittelschmerz'),
                       label: Text(l10n.termMittelschmerz),
-                      selected: _painMittelschmerz,
-                      onSelected: (v) => setState(() => _painMittelschmerz = v),
+                      selected: _state.painMittelschmerz,
+                      onSelected: (v) =>
+                          setState(() => _state.setPainMittelschmerz(v)),
                     ),
                   ],
                 ),
@@ -1030,7 +876,7 @@ final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
   /// list below builds only the rows the viewport lays out.
   List<Widget> _cycleSlivers(AppLocalizations l10n, Cycle cycle) {
     final start = DateOnly.normalize(cycle.startDate);
-    final expanded = _expandedCycleStarts.contains(start);
+    final expanded = _state.isExpanded(start);
     final spanDays = cycleSpanDays(cycle);
     return [
       // Stable keys: sibling expand/collapse shifts these slivers' positions
@@ -1068,8 +914,8 @@ final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
     ];
   }
 
-  /// [initiallyExpanded] restores the set's state only on a remounted tile;
-  /// [_expandedCycleStarts] stays the source of truth via [onExpansionChanged].
+  /// [initiallyExpanded] seeds a remounted tile only; the expansion set in
+  /// [DiaryState] stays the source of truth via [onExpansionChanged].
   Widget _cycleHeader(
     AppLocalizations l10n,
     Cycle cycle, {
@@ -1093,18 +939,13 @@ final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
 
     return ExpansionTile(
       // The key anchors the expansion state to THIS cycle across the
-      // list's data-driven rebuilds, in sync with _expandedCycleStarts.
+      // list's data-driven rebuilds, in sync with the state's set.
       key: ValueKey(DateOnly.normalize(cycle.startDate)),
       initiallyExpanded: initiallyExpanded,
       title: Text(title),
       subtitle: Text(l10n.termCycleDays(dayCount)),
-      onExpansionChanged: (isExpanded) => setState(() {
-        if (isExpanded) {
-          _expandedCycleStarts.add(DateOnly.normalize(cycle.startDate));
-        } else {
-          _expandedCycleStarts.remove(DateOnly.normalize(cycle.startDate));
-        }
-      }),
+      onExpansionChanged: (isExpanded) =>
+          setState(() => _state.setExpanded(cycle.startDate, isExpanded)),
     );
   }
 
@@ -1143,9 +984,9 @@ final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
           if (day.measuredAtMinutes != null) ...[
             const SizedBox(width: 8),
             Text(
-              MaterialLocalizations.of(
-                context,
-              ).formatTimeOfDay(_minutesToTime(day.measuredAtMinutes!)!),
+              MaterialLocalizations.of(context).formatTimeOfDay(
+                DiaryState.timeForMinutes(day.measuredAtMinutes!)!,
+              ),
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ],
