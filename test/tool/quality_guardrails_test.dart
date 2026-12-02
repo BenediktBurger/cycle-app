@@ -50,6 +50,24 @@ void main() {
       );
     });
 
+    test('a library under providers/ is the composition root', () {
+      expect(
+        layers.resolveTarget('lib/domain/x.dart', '../providers/database.dart'),
+        'root',
+      );
+      expect(
+        layers.resolveTarget(
+          'lib/domain/x.dart',
+          'package:cycle_app/providers/settings.dart',
+        ),
+        'root',
+      );
+      expect(
+        layers.resolveTarget('lib/domain/x.dart', '../providersX/y.dart'),
+        'providersX',
+      );
+    });
+
     test('external packages are not app edges', () {
       expect(layers.resolveTarget('lib/domain/x.dart', 'dart:async'), isNull);
       expect(
@@ -580,6 +598,45 @@ void main() {
 
     test('the composition root may import any layer', () {
       final edges = [const layers.Edge('lib/providers.dart', 'ui', 1)];
+      expect(layers.violationsIn(edges, allowed: {}), isEmpty);
+    });
+
+    test('pdf may not import the providers facade or its libraries', () {
+      for (final uri in ['../providers.dart', '../providers/database.dart']) {
+        final edges = layers.edgesIn('lib/pdf/x.dart', ["import '$uri';"]);
+
+        expect(edges.map((e) => e.to), ['root'], reason: uri);
+        expect(
+          layers.violationsIn(edges, allowed: {}),
+          hasLength(1),
+          reason: uri,
+        );
+      }
+    });
+
+    test('ui may import the providers facade and its libraries', () {
+      for (final uri in ['../providers.dart', '../providers/database.dart']) {
+        final edges = layers.edgesIn('lib/ui/x.dart', ["import '$uri';"]);
+
+        expect(edges.map((e) => e.to), ['root'], reason: uri);
+        expect(layers.violationsIn(edges, allowed: {}), isEmpty, reason: uri);
+      }
+    });
+
+    test('the domain may not import a providers library', () {
+      final edges = layers.edgesIn('lib/domain/x.dart', [
+        "import '../providers/database.dart';",
+      ]);
+
+      expect(edges.map((e) => e.to), ['root']);
+      expect(layers.violationsIn(edges, allowed: {}), hasLength(1));
+    });
+
+    test('a providers library may import any layer', () {
+      final edges = layers.edgesIn('lib/providers/settings.dart', [
+        "import '../ui/settings.dart';",
+      ]);
+
       expect(layers.violationsIn(edges, allowed: {}), isEmpty);
     });
 
