@@ -326,7 +326,7 @@ Two generators run on this repo, with opposite policies for their output:
   `flutter gen-l10n` is only the fallback when something wedges.
 - **build_runner outputs** are **committed** and rebuilt by hand:
   `dart run build_runner build` after editing an annotated source —
-  `lib/db/*.g.dart` from the drift table definitions, `lib/providers.g.dart`
+  `lib/db/*.g.dart` from the drift table definitions, `lib/providers/*.g.dart`
   from the riverpod_generator annotations. Why committed at all: a fresh
   checkout must compile with no pub-dev round trip first, which the F-Droid
   build-from-source recipe ([`docs/release.md`](docs/release.md), Phase E)
@@ -368,11 +368,19 @@ Any branch can be published as a web preview next to the released demo:
   1. `lib/db/settings_store.dart`: a `SettingKeys` constant, a typed
      persist helper, a `PersistedSettings` field and a `load()` decode
      case. The file header documents the per-key corrupt-row rule.
-  2. `lib/providers.dart`: declare the `StateProvider`; its default is
-     the untouched sentinel used by the registrar's fill rule.
-  3. `lib/providers.dart`: add ONE entry to the hydration registrar's
-     table — hydration and write-through both follow it; nothing else
-     needs wiring (`flutter analyze` catches type mismatches).
+  2. `lib/providers/<feature>.dart`: declare an
+     `@Riverpod(keepAlive: true)` notifier implementing `SettableSetting<T>`
+     (the pattern is `LocaleNotifier` in `lib/providers/settings.dart`).
+     `build()` returns the untouched sentinel the registrar's fill rule
+     compares against, so pass that same value as `untouched:` in the
+     registrar entry; `set(value)` is the single external write — hydration
+     and the UI both call it.
+  3. `lib/providers/settings.dart`: add ONE entry to the hydration registrar's
+     table — hydration and write-through both follow it (`flutter analyze`
+     catches type mismatches). Import the feature library there so the
+     provider and its notifier are in scope, and add the library to the
+     exports in `lib/providers.dart` unless it is already exported — callers
+     reach providers through that facade.
   4. [`test/settings_persistence_test.dart`](test/settings_persistence_test.dart)
      is the pattern file: each persisted setting has a hydration case, a
      write-through case and — where relevant — a live-choice-precedence

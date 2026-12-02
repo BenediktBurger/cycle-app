@@ -5,8 +5,10 @@
 /// listed in [_legacyEdges]; those may only be removed.
 ///
 /// The rules are the module boundaries in AGENTS.md. A file directly under
-/// `lib/` is the composition root (`providers.dart`, `main.dart`) and may
-/// import any layer; layers must not import it.
+/// `lib/` and every file under `lib/providers/` belong to the composition root
+/// (`main.dart`, `providers.dart`, `providers/settings.dart`) and may import
+/// any layer; the layers that forbid the root in [_forbidden] must not import
+/// it (`ui` is the exception).
 library;
 
 // ignore_for_file: avoid_print
@@ -326,7 +328,8 @@ String _decodeEscapes(String text) {
 }
 
 /// The layer (or `flutter` / `dart:ui` / `root`) a directive points at, or
-/// null when it stays inside the same layer or leaves the app.
+/// null when it stays inside the same layer or leaves the app. A path anywhere
+/// under `lib/providers/` resolves to the composition root.
 String? resolveTarget(String fromPath, String uri) {
   // Dart's URI parser treats `\` as a path separator.
   uri = _lowercaseScheme(uri.replaceAll(r'\', '/'));
@@ -352,7 +355,7 @@ String? resolveTarget(String fromPath, String uri) {
   if (path == null || !path.startsWith('lib/')) return null;
 
   final parts = path.split('/');
-  if (parts.length < 3) return 'root';
+  if (parts.length < 3 || parts[1] == 'providers') return 'root';
   return parts[1];
 }
 
