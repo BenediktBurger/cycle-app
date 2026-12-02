@@ -12,7 +12,7 @@ part of 'settings.dart';
 /// language", a non-null value is an explicit choice from the settings
 /// language switcher that wins over the platform.
 ///
-/// With null, [main.CycleApp] leaves `MaterialApp.locale` unset, so
+/// With null, `main.CycleApp` leaves `MaterialApp.locale` unset, so
 /// Flutter's locale resolution matches the platform language against the
 /// supported de/en set and falls back to the first supported locale —
 /// English — for any other device language (ADR-0007; the list lives in
@@ -29,7 +29,7 @@ final localeProvider = LocaleNotifierProvider._();
 /// language", a non-null value is an explicit choice from the settings
 /// language switcher that wins over the platform.
 ///
-/// With null, [main.CycleApp] leaves `MaterialApp.locale` unset, so
+/// With null, `main.CycleApp` leaves `MaterialApp.locale` unset, so
 /// Flutter's locale resolution matches the platform language against the
 /// supported de/en set and falls back to the first supported locale —
 /// English — for any other device language (ADR-0007; the list lives in
@@ -44,7 +44,7 @@ final class LocaleNotifierProvider
   /// language", a non-null value is an explicit choice from the settings
   /// language switcher that wins over the platform.
   ///
-  /// With null, [main.CycleApp] leaves `MaterialApp.locale` unset, so
+  /// With null, `main.CycleApp` leaves `MaterialApp.locale` unset, so
   /// Flutter's locale resolution matches the platform language against the
   /// supported de/en set and falls back to the first supported locale —
   /// English — for any other device language (ADR-0007; the list lives in
@@ -86,7 +86,7 @@ String _$localeNotifierHash() => r'fe6084f2f6d91db3c29d592c995c79946e62d005';
 /// language", a non-null value is an explicit choice from the settings
 /// language switcher that wins over the platform.
 ///
-/// With null, [main.CycleApp] leaves `MaterialApp.locale` unset, so
+/// With null, `main.CycleApp` leaves `MaterialApp.locale` unset, so
 /// Flutter's locale resolution matches the platform language against the
 /// supported de/en set and falls back to the first supported locale —
 /// English — for any other device language (ADR-0007; the list lives in

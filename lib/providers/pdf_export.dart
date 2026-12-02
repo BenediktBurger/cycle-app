@@ -12,7 +12,7 @@ part 'pdf_export.g.dart';
 /// The user's NAME for the PDF export header (settings card "PDF-Export");
 /// null means "not given". The per-export "anonymize" toggle NEVER writes
 /// through this provider — it only changes what the generated document
-/// shows. Persisted exactly as [localeProvider] (registrar-table
+/// shows. Persisted exactly as `localeProvider` (registrar-table
 /// entry in settings.dart).
 @Riverpod(keepAlive: true)
 class PdfExportNameNotifier extends _$PdfExportNameNotifier
@@ -25,7 +25,7 @@ class PdfExportNameNotifier extends _$PdfExportNameNotifier
 
 /// The user's BIRTH DATE for the PDF export header (date-only normalized);
 /// null means "not given". Hidden by the per-export anonymize toggle like
-/// [pdfExportNameProvider]. Persisted exactly as [localeProvider]
+/// [pdfExportNameProvider]. Persisted exactly as `localeProvider`
 /// (registrar-table entry in settings.dart).
 @Riverpod(keepAlive: true)
 class PdfExportBirthDateNotifier extends _$PdfExportBirthDateNotifier

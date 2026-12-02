@@ -48,7 +48,7 @@ bool backupReminderDue(Ref ref) {
 /// "never exported". Only a save or share that actually succeeded advances
 /// it — a cancelled sheet, the copy action and PDF exports leave it alone.
 ///
-/// Persisted exactly as [localeProvider] (registrar-table
+/// Persisted exactly as `localeProvider` (registrar-table
 /// entry in settings.dart).
 @Riverpod(keepAlive: true)
 class LastExportAtNotifier extends _$LastExportAtNotifier
@@ -63,7 +63,7 @@ class LastExportAtNotifier extends _$LastExportAtNotifier
 /// picks another one. `off` is a deliberate choice and persists like any
 /// other preset.
 ///
-/// Persisted exactly as [localeProvider] (registrar-table
+/// Persisted exactly as `localeProvider` (registrar-table
 /// entry in settings.dart).
 @Riverpod(keepAlive: true)
 class BackupReminderIntervalNotifier extends _$BackupReminderIntervalNotifier
@@ -78,7 +78,7 @@ class BackupReminderIntervalNotifier extends _$BackupReminderIntervalNotifier
 /// snoozed. An expired snooze simply stops hiding the banner — it never
 /// restarts the reminder interval.
 ///
-/// Persisted exactly as [localeProvider] (registrar-table
+/// Persisted exactly as `localeProvider` (registrar-table
 /// entry in settings.dart).
 @Riverpod(keepAlive: true)
 class BackupReminderSnoozedUntilNotifier

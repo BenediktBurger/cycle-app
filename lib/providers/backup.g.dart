@@ -118,7 +118,7 @@ String _$backupReminderDueHash() => r'cebedfbb30cbd4c4b6f02a034189e9cf1690e578';
 /// "never exported". Only a save or share that actually succeeded advances
 /// it — a cancelled sheet, the copy action and PDF exports leave it alone.
 ///
-/// Persisted exactly as [localeProvider] (registrar-table
+/// Persisted exactly as `localeProvider` (registrar-table
 /// entry in settings.dart).
 
 @ProviderFor(LastExportAtNotifier)
@@ -128,7 +128,7 @@ final lastExportAtProvider = LastExportAtNotifierProvider._();
 /// "never exported". Only a save or share that actually succeeded advances
 /// it — a cancelled sheet, the copy action and PDF exports leave it alone.
 ///
-/// Persisted exactly as [localeProvider] (registrar-table
+/// Persisted exactly as `localeProvider` (registrar-table
 /// entry in settings.dart).
 final class LastExportAtNotifierProvider
     extends $NotifierProvider<LastExportAtNotifier, DateTime?> {
@@ -136,7 +136,7 @@ final class LastExportAtNotifierProvider
   /// "never exported". Only a save or share that actually succeeded advances
   /// it — a cancelled sheet, the copy action and PDF exports leave it alone.
   ///
-  /// Persisted exactly as [localeProvider] (registrar-table
+  /// Persisted exactly as `localeProvider` (registrar-table
   /// entry in settings.dart).
   LastExportAtNotifierProvider._()
     : super(
@@ -172,7 +172,7 @@ String _$lastExportAtNotifierHash() =>
 /// "never exported". Only a save or share that actually succeeded advances
 /// it — a cancelled sheet, the copy action and PDF exports leave it alone.
 ///
-/// Persisted exactly as [localeProvider] (registrar-table
+/// Persisted exactly as `localeProvider` (registrar-table
 /// entry in settings.dart).
 
 abstract class _$LastExportAtNotifier extends $Notifier<DateTime?> {
@@ -197,7 +197,7 @@ abstract class _$LastExportAtNotifier extends $Notifier<DateTime?> {
 /// picks another one. `off` is a deliberate choice and persists like any
 /// other preset.
 ///
-/// Persisted exactly as [localeProvider] (registrar-table
+/// Persisted exactly as `localeProvider` (registrar-table
 /// entry in settings.dart).
 
 @ProviderFor(BackupReminderIntervalNotifier)
@@ -208,7 +208,7 @@ final backupReminderIntervalProvider =
 /// picks another one. `off` is a deliberate choice and persists like any
 /// other preset.
 ///
-/// Persisted exactly as [localeProvider] (registrar-table
+/// Persisted exactly as `localeProvider` (registrar-table
 /// entry in settings.dart).
 final class BackupReminderIntervalNotifierProvider
     extends
@@ -220,7 +220,7 @@ final class BackupReminderIntervalNotifierProvider
   /// picks another one. `off` is a deliberate choice and persists like any
   /// other preset.
   ///
-  /// Persisted exactly as [localeProvider] (registrar-table
+  /// Persisted exactly as `localeProvider` (registrar-table
   /// entry in settings.dart).
   BackupReminderIntervalNotifierProvider._()
     : super(
@@ -256,7 +256,7 @@ String _$backupReminderIntervalNotifierHash() =>
 /// picks another one. `off` is a deliberate choice and persists like any
 /// other preset.
 ///
-/// Persisted exactly as [localeProvider] (registrar-table
+/// Persisted exactly as `localeProvider` (registrar-table
 /// entry in settings.dart).
 
 abstract class _$BackupReminderIntervalNotifier
@@ -283,7 +283,7 @@ abstract class _$BackupReminderIntervalNotifier
 /// snoozed. An expired snooze simply stops hiding the banner — it never
 /// restarts the reminder interval.
 ///
-/// Persisted exactly as [localeProvider] (registrar-table
+/// Persisted exactly as `localeProvider` (registrar-table
 /// entry in settings.dart).
 
 @ProviderFor(BackupReminderSnoozedUntilNotifier)
@@ -294,7 +294,7 @@ final backupReminderSnoozedUntilProvider =
 /// snoozed. An expired snooze simply stops hiding the banner — it never
 /// restarts the reminder interval.
 ///
-/// Persisted exactly as [localeProvider] (registrar-table
+/// Persisted exactly as `localeProvider` (registrar-table
 /// entry in settings.dart).
 final class BackupReminderSnoozedUntilNotifierProvider
     extends $NotifierProvider<BackupReminderSnoozedUntilNotifier, DateTime?> {
@@ -302,7 +302,7 @@ final class BackupReminderSnoozedUntilNotifierProvider
   /// snoozed. An expired snooze simply stops hiding the banner — it never
   /// restarts the reminder interval.
   ///
-  /// Persisted exactly as [localeProvider] (registrar-table
+  /// Persisted exactly as `localeProvider` (registrar-table
   /// entry in settings.dart).
   BackupReminderSnoozedUntilNotifierProvider._()
     : super(
@@ -340,7 +340,7 @@ String _$backupReminderSnoozedUntilNotifierHash() =>
 /// snoozed. An expired snooze simply stops hiding the banner — it never
 /// restarts the reminder interval.
 ///
-/// Persisted exactly as [localeProvider] (registrar-table
+/// Persisted exactly as `localeProvider` (registrar-table
 /// entry in settings.dart).
 
 abstract class _$BackupReminderSnoozedUntilNotifier

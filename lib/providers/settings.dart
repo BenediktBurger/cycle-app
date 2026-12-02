@@ -26,7 +26,7 @@ part 'settings.g.dart';
 /// language", a non-null value is an explicit choice from the settings
 /// language switcher that wins over the platform.
 ///
-/// With null, [main.CycleApp] leaves `MaterialApp.locale` unset, so
+/// With null, `main.CycleApp` leaves `MaterialApp.locale` unset, so
 /// Flutter's locale resolution matches the platform language against the
 /// supported de/en set and falls back to the first supported locale —
 /// English — for any other device language (ADR-0007; the list lives in
@@ -197,6 +197,11 @@ Future<PersistedSettings> persistedSettings(Ref ref) async {
 typedef SettingsWriteSink =
     void Function(Future<void> Function(SettingsStore store) write);
 
+/// One table entry of the hydration registrar: a persisted setting bound
+/// to its in-memory [ProviderBase], its untouched sentinel and the typed
+/// store write. The generic [PersistedSetting.bind] keeps the heterogeneous
+/// value types out of the drivers — both iterate the registrar's plain
+/// entries without knowing `T`.
 final class PersistedSetting {
   const PersistedSetting._(this._applyOnUntouched, this._listenWriteThrough);
 

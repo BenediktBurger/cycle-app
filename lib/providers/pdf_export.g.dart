@@ -11,7 +11,7 @@ part of 'pdf_export.dart';
 /// The user's NAME for the PDF export header (settings card "PDF-Export");
 /// null means "not given". The per-export "anonymize" toggle NEVER writes
 /// through this provider — it only changes what the generated document
-/// shows. Persisted exactly as [localeProvider] (registrar-table
+/// shows. Persisted exactly as `localeProvider` (registrar-table
 /// entry in settings.dart).
 
 @ProviderFor(PdfExportNameNotifier)
@@ -20,14 +20,14 @@ final pdfExportNameProvider = PdfExportNameNotifierProvider._();
 /// The user's NAME for the PDF export header (settings card "PDF-Export");
 /// null means "not given". The per-export "anonymize" toggle NEVER writes
 /// through this provider — it only changes what the generated document
-/// shows. Persisted exactly as [localeProvider] (registrar-table
+/// shows. Persisted exactly as `localeProvider` (registrar-table
 /// entry in settings.dart).
 final class PdfExportNameNotifierProvider
     extends $NotifierProvider<PdfExportNameNotifier, String?> {
   /// The user's NAME for the PDF export header (settings card "PDF-Export");
   /// null means "not given". The per-export "anonymize" toggle NEVER writes
   /// through this provider — it only changes what the generated document
-  /// shows. Persisted exactly as [localeProvider] (registrar-table
+  /// shows. Persisted exactly as `localeProvider` (registrar-table
   /// entry in settings.dart).
   PdfExportNameNotifierProvider._()
     : super(
@@ -62,7 +62,7 @@ String _$pdfExportNameNotifierHash() =>
 /// The user's NAME for the PDF export header (settings card "PDF-Export");
 /// null means "not given". The per-export "anonymize" toggle NEVER writes
 /// through this provider — it only changes what the generated document
-/// shows. Persisted exactly as [localeProvider] (registrar-table
+/// shows. Persisted exactly as `localeProvider` (registrar-table
 /// entry in settings.dart).
 
 abstract class _$PdfExportNameNotifier extends $Notifier<String?> {
@@ -85,7 +85,7 @@ abstract class _$PdfExportNameNotifier extends $Notifier<String?> {
 
 /// The user's BIRTH DATE for the PDF export header (date-only normalized);
 /// null means "not given". Hidden by the per-export anonymize toggle like
-/// [pdfExportNameProvider]. Persisted exactly as [localeProvider]
+/// [pdfExportNameProvider]. Persisted exactly as `localeProvider`
 /// (registrar-table entry in settings.dart).
 
 @ProviderFor(PdfExportBirthDateNotifier)
@@ -93,13 +93,13 @@ final pdfExportBirthDateProvider = PdfExportBirthDateNotifierProvider._();
 
 /// The user's BIRTH DATE for the PDF export header (date-only normalized);
 /// null means "not given". Hidden by the per-export anonymize toggle like
-/// [pdfExportNameProvider]. Persisted exactly as [localeProvider]
+/// [pdfExportNameProvider]. Persisted exactly as `localeProvider`
 /// (registrar-table entry in settings.dart).
 final class PdfExportBirthDateNotifierProvider
     extends $NotifierProvider<PdfExportBirthDateNotifier, DateTime?> {
   /// The user's BIRTH DATE for the PDF export header (date-only normalized);
   /// null means "not given". Hidden by the per-export anonymize toggle like
-  /// [pdfExportNameProvider]. Persisted exactly as [localeProvider]
+  /// [pdfExportNameProvider]. Persisted exactly as `localeProvider`
   /// (registrar-table entry in settings.dart).
   PdfExportBirthDateNotifierProvider._()
     : super(
@@ -133,7 +133,7 @@ String _$pdfExportBirthDateNotifierHash() =>
 
 /// The user's BIRTH DATE for the PDF export header (date-only normalized);
 /// null means "not given". Hidden by the per-export anonymize toggle like
-/// [pdfExportNameProvider]. Persisted exactly as [localeProvider]
+/// [pdfExportNameProvider]. Persisted exactly as `localeProvider`
 /// (registrar-table entry in settings.dart).
 
 abstract class _$PdfExportBirthDateNotifier extends $Notifier<DateTime?> {
