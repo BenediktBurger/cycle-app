@@ -33,8 +33,12 @@ the sections above track planned work, git history keeps the record (see
 ### Deferred for later
 
 - **In-app link to the hosted converter** — deliberately deferred; the
-  converter is linked from the landing page, README, and docs only. Adding
-  the link makes `/cycle-app/converters/` permanent for every installed app
-  version, so a later move needs a redirect. Revisit after the converter is
-  public, the iOS Safari smoke test passes, and one real onboarding or
-  offboarding cycle has been exercised. Needs discussion; not startable.
+  converter is linked from the README and docs now, and from the landing page
+  once the root site has been published. `pages.yml` normally publishes it on
+  release or dispatch; the converter workflow normally writes only
+  `converters/`, but its first bootstrap deploy (when `gh-pages` was absent)
+  also creates the root landing page and `.nojekyll`. Adding the link makes
+  `/cycle-app/converters/` permanent for every installed app version, so a
+  later move needs a redirect. Revisit after the converter is public, the iOS
+  Safari smoke test passes, and one real onboarding or offboarding cycle has
+  been exercised. Needs discussion; not startable.

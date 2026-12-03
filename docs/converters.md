@@ -134,9 +134,11 @@ navigation. The page adds no third-party scripts, styles, fonts, or images.
   by `pages.yml` on release or dispatch.
 - `pages-converters.yml` runs on pushes to `main` that touch converter
   sources and on `workflow_dispatch`; it shares the `pages-deploy`
-  concurrency group and writes only `converters/`. Its path filter covers
-  `lib/domain/**`, `tool/converters/**`, `tool/build_converters.dart`,
-  `pages/converters/**`, the pub files, and the workflow itself.
+  concurrency group and normally writes only `converters/`. Its path filter
+  covers `lib/domain/**`, `tool/converters/**`, `tool/build_converters.dart`,
+  `tool/flutter-version`, `pages/converters/**`, the pub files, and the
+  workflow itself. When `gh-pages` does not exist yet, the first deployment
+  also creates the root landing page and `.nojekyll`.
 - `pages.yml` preserves `converters/` the way it preserves `branches/`.
 - CI compiles the Dart entrypoint to JavaScript; the compiled file is not
   committed.

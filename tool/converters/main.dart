@@ -81,6 +81,7 @@ final class _OnboardingPanel {
   final String? maxSchemaHint;
   final _Panel _panel;
   String? _document;
+  int _generation = 0;
 
   void wire() {
     _panel.onFile(_convert);
@@ -96,6 +97,7 @@ final class _OnboardingPanel {
   }
 
   Future<void> _convert() async {
+    final generation = ++_generation;
     _document = null;
     final file = _selectedFile(_panel.input);
     if (file == null) {
@@ -106,6 +108,7 @@ final class _OnboardingPanel {
     _panel.beginFile();
     try {
       final raw = (await file.text().toDart).toDart;
+      if (generation != _generation) return;
       final conversion = convertForeignExport(
         dripConverter,
         raw,
@@ -118,12 +121,15 @@ final class _OnboardingPanel {
         'hochgeladen.',
       );
     } on SchemaFloorViolation catch (error) {
+      if (generation != _generation) return;
       _showError(_updateAppMessage(error));
     } on FormatException catch (error) {
+      if (generation != _generation) return;
       _showError(
         'Die Datei ist kein lesbarer Drip-CSV-Export. ${error.message}',
       );
     } catch (_) {
+      if (generation != _generation) return;
       _showError(
         'Die Datei konnte nicht verarbeitet werden. Bitte prüfen Sie das '
         'Format und versuchen Sie es erneut.',
@@ -152,6 +158,7 @@ final class _OffboardingPanel {
 
   final _Panel _panel;
   Uint8List? _zip;
+  int _generation = 0;
 
   void wire() {
     _panel.onFile(_convert);
@@ -159,6 +166,7 @@ final class _OffboardingPanel {
   }
 
   Future<void> _convert() async {
+    final generation = ++_generation;
     _zip = null;
     final file = _selectedFile(_panel.input);
     if (file == null) {
@@ -169,6 +177,7 @@ final class _OffboardingPanel {
     _panel.beginFile();
     try {
       final raw = (await file.text().toDart).toDart;
+      if (generation != _generation) return;
       final export = buildAnalysisExport(raw);
       _zip = buildAnalysisZip(export);
       _panel.showSummary(
@@ -177,8 +186,10 @@ final class _OffboardingPanel {
         'hochgeladen.',
       );
     } on FormatException catch (error) {
+      if (generation != _generation) return;
       _showError(_offboardingFormatMessage(error));
     } catch (_) {
+      if (generation != _generation) return;
       _showError(
         'Die Datei konnte nicht verarbeitet werden. Bitte prüfen Sie, ob es '
         'sich um einen JSON-Export dieser App handelt.',

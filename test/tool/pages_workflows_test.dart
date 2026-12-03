@@ -9,6 +9,7 @@ const _converterSourcePaths = [
   'lib/domain/**',
   'tool/converters/**',
   'tool/build_converters.dart',
+  'tool/flutter-version',
   'pages/converters/**',
   'pubspec.yaml',
   'pubspec.lock',

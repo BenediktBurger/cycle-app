@@ -232,6 +232,95 @@ void main() {
     });
   });
 
+  group('spreadsheet formula neutralization', () {
+    test('free-text fields starting with a formula character get an '
+        'apostrophe', () {
+      final result = buildAnalysisExport(
+        exportDocument(
+          entries: [
+            {
+              'date': '2026-03-01',
+              'bbt_c': 36.65,
+              'notes': '=SUM(A1:A2)',
+              'custom_marks': {
+                '+Kategorie': ['-Label'],
+              },
+            },
+          ],
+          marks: [
+            {'entry_date': '2026-03-01', 'mark_type': '@mark', 'author': '=A1'},
+          ],
+          methods: [
+            {
+              'date': '2026-03-01',
+              'method': 'vaginal',
+              'thermometer': '-Thermo',
+            },
+          ],
+        ),
+      );
+
+      final entry = recordBy(result.entriesCsv, 'date', '2026-03-01');
+      expect(entry['notes'], "'=SUM(A1:A2)");
+      expect(entry['bbt_c'], '36.65');
+
+      final custom = recordBy(result.customMarksCsv, 'category', "'+Kategorie");
+      expect(custom['label'], "'-Label");
+
+      final mark = recordBy(result.marksCsv, 'mark_type', "'@mark");
+      expect(mark['author'], "'=A1");
+
+      final method = recordBy(result.methodsCsv, 'date', '2026-03-01');
+      expect(method['thermometer'], "'-Thermo");
+    });
+
+    test('formula characters away from the start and numbers stay '
+        'unchanged', () {
+      final result = buildAnalysisExport(
+        exportDocument(
+          entries: [
+            {
+              'date': '2026-03-01',
+              'bbt_c': -0.5,
+              'bleeding': 2,
+              'notes': 'value = 1 + 1',
+            },
+          ],
+        ),
+      );
+
+      final entry = recordBy(result.entriesCsv, 'date', '2026-03-01');
+      expect(entry['notes'], 'value = 1 + 1');
+      expect(entry['bbt_c'], '-0.5');
+      expect(entry['bleeding'], '2');
+    });
+
+    test('a leading carriage return is neutralized and CSV-quoted', () {
+      final result = buildAnalysisExport(
+        exportDocument(
+          entries: [
+            {'date': '2026-03-01', 'notes': '\r=cmd'},
+          ],
+        ),
+      );
+
+      expect(result.entriesCsv, contains('"\'\r=cmd"'));
+    });
+
+    test('a leading tab is neutralized', () {
+      final result = buildAnalysisExport(
+        exportDocument(
+          entries: [
+            {'date': '2026-03-01', 'notes': '\t=cmd'},
+          ],
+        ),
+      );
+
+      final entry = recordBy(result.entriesCsv, 'date', '2026-03-01');
+      expect(entry['notes'], "'\t=cmd");
+    });
+  });
+
   group('marks.csv', () {
     test('known and unknown future mark tokens pass through unchanged', () {
       final result = buildAnalysisExport(
@@ -512,6 +601,11 @@ void main() {
       }
       expect(readme, contains('rows written: 1'));
       expect(readme, contains('first occurrence wins'));
+      expect(
+        readme,
+        contains('prefixed with an apostrophe'),
+        reason: 'the data dictionary must describe formula neutralization',
+      );
       expect(
         readme,
         isNot(contains('first occurrence (first occurrence wins)')),

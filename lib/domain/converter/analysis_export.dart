@@ -188,10 +188,14 @@ AnalysisExport buildAnalysisExport(String raw) {
     entryRows.add(_entryRow(day, entry));
     for (final category in entry.customMarks.entries) {
       if (category.value.isEmpty) {
-        customMarkRows.add([day, category.key, '']);
+        customMarkRows.add([day, _formulaSafe(category.key), '']);
       } else {
         for (final label in category.value) {
-          customMarkRows.add([day, category.key, label]);
+          customMarkRows.add([
+            day,
+            _formulaSafe(category.key),
+            _formulaSafe(label),
+          ]);
         }
       }
     }
@@ -218,8 +222,8 @@ AnalysisExport buildAnalysisExport(String raw) {
     final author = row['author'];
     markRows.add([
       dayText,
-      type,
-      author is String && author.isNotEmpty ? author : 'user',
+      _formulaSafe(type),
+      _formulaSafe(author is String && author.isNotEmpty ? author : 'user'),
     ]);
   }
 
@@ -239,7 +243,11 @@ AnalysisExport buildAnalysisExport(String raw) {
       methodsDuplicate++;
       continue;
     }
-    methodRows.add([day, snapshot.route.name, snapshot.thermometer ?? '']);
+    methodRows.add([
+      day,
+      snapshot.route.name,
+      _formulaSafe(snapshot.thermometer ?? ''),
+    ]);
   }
 
   final stats = AnalysisExportStats(
@@ -287,7 +295,7 @@ List<String> _entryRow(String day, DailyEntry entry) {
     _bool((timings & SexTiming.morning.bit) != 0),
     _bool((timings & SexTiming.midday.bit) != 0),
     _bool((timings & SexTiming.evening.bit) != 0),
-    entry.notes ?? '',
+    _formulaSafe(entry.notes ?? ''),
   ];
 }
 
@@ -310,6 +318,14 @@ String _csv(List<AnalysisColumn> columns, List<List<String>> rows) {
       ..write('\r\n');
   }
   return buffer.toString();
+}
+
+/// Spreadsheet apps evaluate a cell starting with `=`, `+`, `-`, `@`, a tab,
+/// or a carriage return as a formula; a leading apostrophe keeps it literal.
+String _formulaSafe(String value) {
+  if (value.isEmpty) return value;
+  const leading = {'=', '+', '-', '@', '\t', '\r'};
+  return leading.contains(value[0]) ? "'$value" : value;
 }
 
 String _csvField(String value) {
@@ -354,6 +370,13 @@ String _readme(AnalysisExportStats stats) {
       'are skipped and counted. For duplicate keys, first occurrence wins: '
       'a duplicate day key for entries and methods, or a duplicate day/type '
       'key for marks.',
+    )
+    ..writeln()
+    ..writeln(
+      'Free-text cells that start with a formula character (=, +, -, @, tab, '
+      'or carriage return) are prefixed with an apostrophe so spreadsheet '
+      'apps keep them as text. The prefix exists only in the CSV; the '
+      'underlying app data is unchanged.',
     )
     ..writeln()
     ..writeln(

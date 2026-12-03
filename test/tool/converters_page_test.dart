@@ -1,5 +1,6 @@
 // The converter page's privacy and page contract as static checks (ADR-0014).
 import 'dart:io';
+import 'dart:math' show pow;
 
 import 'package:flutter_test/flutter_test.dart';
 
@@ -137,6 +138,32 @@ void main() {
       expect(RegExp(r'url\s*\(', caseSensitive: false).hasMatch(css), isFalse);
       expect(RegExp(r'https?://', caseSensitive: false).hasMatch(css), isFalse);
     });
+
+    test('download text meets WCAG AA contrast in light and dark modes', () {
+      final downloadRule = RegExp(
+        r'\.download\s*\{([^}]*)\}',
+      ).firstMatch(css)?.group(1);
+      expect(downloadRule, isNotNull, reason: 'no .download rule');
+      expect(
+        downloadRule,
+        contains('color: var(--on-accent)'),
+        reason: 'download text must use the accent-aware foreground',
+      );
+
+      final roots = _styleRoots(css);
+      expect(roots, hasLength(2), reason: 'light and dark :root blocks');
+      for (final root in roots) {
+        final accent = root['--accent'];
+        final onAccent = root['--on-accent'];
+        expect(accent, isNotNull, reason: 'missing --accent');
+        expect(onAccent, isNotNull, reason: 'missing --on-accent');
+        expect(
+          _contrast(accent!, onAccent!),
+          greaterThanOrEqualTo(4.5),
+          reason: '--on-accent on --accent must meet WCAG AA',
+        );
+      }
+    });
   });
 
   group('plain-language disclosure', () {
@@ -217,4 +244,44 @@ List<File> _dartFiles(String directory) {
       .whereType<File>()
       .where((file) => file.path.endsWith('.dart'))
       .toList();
+}
+
+List<Map<String, String>> _styleRoots(String css) {
+  return [
+    for (final match in RegExp(r':root\s*\{([^}]*)\}').allMatches(css))
+      {
+        for (final declaration in match.group(1)!.split(';'))
+          if (declaration.contains(':'))
+            declaration.substring(0, declaration.indexOf(':')).trim():
+                declaration.substring(declaration.indexOf(':') + 1).trim(),
+      },
+  ];
+}
+
+double _relativeLuminance(String hex) {
+  final value = int.parse(hex.substring(1), radix: 16);
+  final channels = [(value >> 16) & 0xff, (value >> 8) & 0xff, value & 0xff];
+
+  double linear(int channel) {
+    final scaled = channel / 255;
+    return scaled <= 0.04045
+        ? scaled / 12.92
+        : pow((scaled + 0.055) / 1.055, 2.4).toDouble();
+  }
+
+  return 0.2126 * linear(channels[0]) +
+      0.7152 * linear(channels[1]) +
+      0.0722 * linear(channels[2]);
+}
+
+double _contrast(String first, String second) {
+  final firstLuminance = _relativeLuminance(first);
+  final secondLuminance = _relativeLuminance(second);
+  final lighter = firstLuminance > secondLuminance
+      ? firstLuminance
+      : secondLuminance;
+  final darker = firstLuminance > secondLuminance
+      ? secondLuminance
+      : firstLuminance;
+  return (lighter + 0.05) / (darker + 0.05);
 }

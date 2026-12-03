@@ -42,7 +42,11 @@ app. That placement brings the existing origin constraints into play:
   isolation.
 - No second origin or custom domain is available for the current test-user
   stage. The converter is linked from the landing page, README, and docs
-  only; no app version contains a link to it yet.
+  only; no app version contains a link to it yet. The landing-page link goes
+  live when the root Pages workflow (`pages.yml`) publishes the root site on
+  release or manual dispatch. `pages-converters.yml` normally writes only
+  `converters/`; on the first deployment, when `gh-pages` is absent, it also
+  creates the root landing page (with the link) and `.nojekyll`.
 
 The app's reader accepts exactly schema versions `{1 .. 6}` and rejects
 newer documents (`lib/domain/export_import.dart`). Version 6 made entry rows
@@ -106,12 +110,15 @@ writer version is 6.
 - **Deployment is continuous but path-scoped.** A dedicated
   `pages-converters.yml` runs on pushes to `main` that touch converter
   sources and on `workflow_dispatch`; it shares the `pages-deploy`
-  concurrency group, writes only `converters/`, and the release deploy
-  preserves `converters/` the way it preserves `branches/`. CI compiles the
-  Dart entrypoint to JavaScript; the compiled file is not committed.
-- **Discovery stays outside the app.** The landing page, README,
-  `docs/converters.md`, and a cross-link from `docs/drip-import.md` point to
-  the converter. There is no in-app link.
+  concurrency group and normally writes only `converters/`. On the first
+  deployment, when `gh-pages` is absent, it also creates the root landing
+  page and `.nojekyll`; the release deploy preserves `converters/` the way
+  it preserves `branches/`. CI compiles the Dart entrypoint to JavaScript;
+  the compiled file is not committed.
+- **Discovery stays outside the app.** The landing page (once the root
+  `pages.yml` deploy publishes it), README, `docs/converters.md`, and a
+  cross-link from `docs/drip-import.md` point to the converter. There is no
+  in-app link.
 
 ## Consequences
 
@@ -125,8 +132,12 @@ writer version is 6.
   structural isolation. Moving to a separate origin is the structural fix.
 - No in-app link means limited discoverability. That is accepted for the
   test-user stage and is the price of not freezing a URL that may move.
-- A user on an app older than schema 6 cannot import the converter's output;
-  the page tells them to update. Offboarding still reads their old exports.
+- A user on an app older than schema 6 cannot import the converter's output,
+  but the page only knows that when the request carries `maxSchema` below 6
+  (the app-supplied hint); only then does it tell them to update. Without
+  the hint the page emits schema 6 and shows no warning, so an older app
+  opening the plain URL gets no signal. Offboarding still reads their old
+  exports.
 - The analysis export is lossy by design: category definitions, future
   unknown keys, and anything a flat table cannot express are documented as
   losses. The JSON export remains the only backup, and the converter page
