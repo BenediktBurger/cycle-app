@@ -1,14 +1,15 @@
 # Hosted converters
 
-**Status:** decision recorded in [ADR-0014](adr/0014-hosted-converters-github-pages.md);
-implementation pending. The public links point at the stable target URL,
-which returns 404 until the converter deploy lands.
+**Status:** implemented and deployed at
+`https://BenediktBurger.github.io/cycle-app/converters/`; the decision is
+recorded in [ADR-0014](adr/0014-hosted-converters-github-pages.md).
 
 The converter page is the browser-based home for data entering and leaving
 the app in formats other than the app's own JSON. It is served at
 `/cycle-app/converters/` and is linked from the landing page, the README,
 and these docs — but not from inside the app (the in-app link is deferred;
-see [ADR-0014](adr/0014-hosted-converters-github-pages.md)).
+see [ADR-0014](adr/0014-hosted-converters-github-pages.md)). The deployed
+directory holds `index.html`, `styles.css`, and `converter.js`.
 
 The page is static and client-side. It has no server, no upload, no
 analytics, and no third-party scripts or fonts. The file the user selects is
@@ -115,11 +116,24 @@ Loss notes that belong in the README:
   dropped by the app's own reader;
 - the analysis export is not restorable; the JSON export is the backup.
 
+## Content-Security-Policy
+
+GitHub Pages cannot set response headers, so the page carries the policy in
+a `<meta http-equiv="Content-Security-Policy">` tag. A meta-delivered policy
+cannot enforce `frame-ancestors`; the page records that limitation instead
+of claiming it as protection. `connect-src 'none'` blocks script-initiated
+connections (fetch, XHR, WebSocket); it does not govern ordinary anchor
+navigation. The page adds no third-party scripts, styles, fonts, or images.
+
 ## Deployment and verification
 
+- The page is published at `/cycle-app/converters/` on the existing Pages
+  site.
 - `pages-converters.yml` runs on pushes to `main` that touch converter
   sources and on `workflow_dispatch`; it shares the `pages-deploy`
-  concurrency group and writes only `converters/`.
+  concurrency group and writes only `converters/`. Its path filter covers
+  `lib/domain/**`, `tool/converters/**`, `tool/build_converters.dart`,
+  `pages/converters/**`, the pub files, and the workflow itself.
 - `pages.yml` preserves `converters/` the way it preserves `branches/`.
 - CI compiles the Dart entrypoint to JavaScript; the compiled file is not
   committed.
@@ -142,6 +156,22 @@ Open `http://localhost:8080/`. The build compiles
 is served from the site root, so the links back to the app and the landing
 page resolve only on the deployed site. Rebuild after changing the page,
 the styles, or the entrypoint.
+
+The static page contract is part of the normal test gate
+(`flutter test test/tool/converters_page_test.dart`).
+
+## Manual smoke checklist (pending)
+
+The static tests cover the page source and the workflows, but the browser
+UI is still checked by hand on desktop Chrome and iOS Safari:
+
+- [ ] Drip onboarding: summary, JSON download, and import into the app.
+- [ ] `example-cycle.json` offboarding: ZIP download and unzip.
+- [ ] `?maxSchema=5` shows the update-the-app error; `?maxSchema=7`
+  succeeds.
+- [ ] CSP console is clean; no network requests beyond the page, JS, and
+  CSS.
+- [ ] The iOS Safari download/share path works.
 
 ## Deferred: in-app link
 

@@ -1,6 +1,4 @@
-// The GitHub Pages deployment contract as static text checks: the workflows
-// are shell scripts GitHub runs, so their invariants (shared concurrency,
-// prefix-scoped writes, pin parsing, explicit auth) are pinned here.
+// The GitHub Pages deployment contract as static text checks.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';

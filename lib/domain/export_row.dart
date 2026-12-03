@@ -1,6 +1,4 @@
-// Decodes one export-document entry row into the domain model shared by the
-// JSON import path and the offboarding converters. Pure domain code: the
-// document vocabulary helpers live in models.dart, mucus.dart and cervix.dart.
+// Decodes one export-document entry row into the domain model shared by the JSON import path and the offboarding converters.
 
 import 'cervix.dart';
 import 'custom_marks.dart';

@@ -67,15 +67,8 @@ jobs:
           key: pub-${{ runner.os }}-${{ hashFiles('tool/flutter-version') }}-${{ hashFiles('pubspec.lock') }}
           restore-keys: pub-${{ runner.os }}-${{ hashFiles('tool/flutter-version') }}-
 
-      # The pinned Flutter version lives in tool/flutter-version (one bare
-      # version line under comments) and is read directly — the same file the
-      # F-Droid build recipe parses from each built commit, with the same
-      # parse. Shell expansion IS possible here: it runs in this run step,
-      # then is rendered into the action input below via ${{ }}; the literal
-      # flutter-version input is gone, so a Flutter bump edits
-      # tool/flutter-version ONLY. (Deliberately no `set -o pipefail`: a
-      # comment-only pin file must fail in the guards below, not abort
-      # silently inside the pipeline.)
+      # Pinned Flutter version from tool/flutter-version, parsed like the
+      # F-Droid recipe; the parse rationale lives in ci.yml.
       - name: Resolve the pinned Flutter version (same parse as the F-Droid recipe)
         id: flutter-pin
         run: |

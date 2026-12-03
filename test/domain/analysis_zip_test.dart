@@ -1,5 +1,4 @@
-// ZIP packaging for the analysis export: store-only entries, UTF-8 text and
-// deterministic bytes for a fixed timestamp. Pure domain — no browser code.
+// ZIP packaging for the analysis export: store-only entries, UTF-8 text, deterministic bytes.
 
 import 'dart:convert';
 import 'dart:typed_data';

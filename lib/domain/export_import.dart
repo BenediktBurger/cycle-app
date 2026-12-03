@@ -103,8 +103,7 @@
 // field spans 0=none … 5=maximum — the level-5 member was added after v5
 // was pinned, without a schema_version bump (the version-agnostic field
 // parser accepts both older and extended v5 documents; see
-// tryParseBleeding). Old-document translation (inside the
-// import transaction, lib/db/export_adapter.dart): `exclude_illness` →
+// tryParseBleeding). Old-document translation: `exclude_illness` →
 // the kr bit (8), `exclude_alcohol` → the alk bit (4), `exclude_travel` /
 // `exclude_other` dropped as raw data (no equivalent flag exists) — and
 // ANY of the four true derives an ignoreTemperature mark (author
@@ -180,8 +179,7 @@ import 'models.dart';
 /// author only); the document has no `profiles` list at all. Old
 /// (v1–4) documents keep importing: their `profile_id`/`profiles` keys are
 /// accepted and ignored, their exclude_* keys translate into the mask bits
-/// plus derived ignoreTemperature marks (see the header comment and
-/// lib/db/export_adapter.dart).
+/// plus derived ignoreTemperature marks (see the header comment).
 ///
 /// Version 6 makes the ENTRY rows SPARSE: the writer omits every key whose
 /// value equals that field's neutral value (see the header), including the

@@ -1,7 +1,5 @@
-// Lenient decoding of the `custom_marks` JSON shape: a label-keyed object
-// (`{"Kategorie": ["Eintrag", …]}`, see lib/db/tables.dart). Malformed input
-// collapses to the empty map so corrupt data can never throw at a read
-// boundary.
+// Lenient decoding of the `custom_marks` label-keyed object; malformed input
+// collapses to the empty map.
 
 import 'dart:convert';
 

@@ -1,6 +1,4 @@
-// Offboarding analysis export: a validated app export document becomes four
-// RFC-4180 CSV tables plus a README built from the same column definitions.
-// Pure domain code — the web entrypoint and the ZIP packager only consume it.
+// Offboarding analysis export: a validated app export document becomes four RFC-4180 CSV tables plus a README.
 
 import '../export_import.dart';
 import '../export_row.dart';

@@ -1,7 +1,4 @@
-// Onboarding conversion for the hosted converter page: the registry of
-// foreign-format mappers (drip today) and the summary the page shows before
-// download. Pure domain code; each mapper stays the ONE implementation the
-// app's own importer also uses.
+// Onboarding conversion for the hosted converter page: mapper registry plus the pre-download summary.
 
 import '../drip_import.dart';
 import '../export_import.dart';

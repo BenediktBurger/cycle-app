@@ -1,6 +1,4 @@
-// The converter page's privacy contract as static checks: the browser suite
-// cannot run the page, so the absence of network, storage, and third-party
-// resources is pinned in the source instead (ADR-0014).
+// The converter page's privacy and page contract as static checks (ADR-0014).
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';

@@ -253,6 +253,24 @@ part of the gate).
 Android toolchain is green (§3 above, "Android toolchain") — the web build
 remains the primary correctness gate until then.
 
+### Converter page preview
+
+The hosted converter page is static; its Dart entrypoint compiles separately
+from the app:
+
+```sh
+dart run tool/build_converters.dart
+python3 -m http.server 8080 --directory build/converters
+```
+
+Open `http://localhost:8080/`. The build writes `index.html`, `styles.css`,
+and `converter.js` to `build/converters/` (not committed). The page's static
+contract runs with the normal suite; to check it alone:
+
+```sh
+flutter test test/tool/converters_page_test.dart
+```
+
 **Linux note (database tests):** the drift tests under `test/db/` open the
 real SQLite engine on the host. The `hooks: user_defines: sqlite3`
 block in `pubspec.yaml` supplies that engine: the sqlite3 build hook

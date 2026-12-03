@@ -1,5 +1,4 @@
-// Builds the hosted converter page for local preview: compile the Dart web
-// entrypoint and copy the static page assets into build/converters/.
+// Builds the hosted converter page for local preview into build/converters/.
 
 import 'dart:io';
 

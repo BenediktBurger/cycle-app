@@ -1,5 +1,4 @@
-// Offboarding analysis export: an app export document becomes four CSV
-// analysis tables plus a README. Pure domain — no archive or browser code.
+// Offboarding analysis export: an app export document becomes four CSV analysis tables plus a README.
 
 import 'dart:convert';
 import 'dart:io' show File;

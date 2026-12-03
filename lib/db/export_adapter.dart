@@ -21,13 +21,13 @@
 //    and a document without the key — leaves the row untouched.
 //  - old documents (v1–4) carry profile keys (`profile_id` on every row, a
 //    root `profiles` list): both are ACCEPTED and IGNORED — rows merge by
-//    day / (day, mark_type), never by profile. Their exclude_* keys
-//    translate into the temp_disturbances mask bits (illness → kr, alcohol
-//    → alk; travel/other have no flag any more) AND any of the four true
-//    derives an ignoreTemperature mark (author 'import') for that day,
-//    preserving the old interrupted-day analysis semantics. The derived
-//    marks are written inside the import transaction (idempotently, like
-//    the document's own marks); they are not part of the planner's counts.
+//    day / (day, mark_type), never by profile. The shared export-row decoder
+//    translates `exclude_illness`/`exclude_alcohol` into the
+//    temp_disturbances mask bits; any of the four true derives an
+//    ignoreTemperature mark (author 'import') here for that day, preserving
+//    the old interrupted-day analysis semantics. The derived marks are
+//    written inside the import transaction (idempotently, like the
+//    document's own marks); they are not part of the planner's counts.
 
 import 'dart:convert';
 

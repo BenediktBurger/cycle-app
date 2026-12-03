@@ -1,5 +1,4 @@
-// The hosted converter's schema contract: which app export document version
-// it may emit. Pure domain code shared by the web entrypoint and its tests.
+// The hosted converter's schema contract: which app export document version it may emit.
 
 /// The oldest app export document version the converter emits.
 const int converterSchemaFloor = 6;

@@ -1,6 +1,4 @@
-// Browser entrypoint for the hosted converter page. It only wires the static
-// page to the pure domain converters and hands the finished bytes to a local
-// download — no network, no browser storage, no third-party resources.
+// Browser entrypoint: wires the static page to the pure domain converters and hands the bytes to a local download.
 
 import 'dart:async';
 import 'dart:convert';

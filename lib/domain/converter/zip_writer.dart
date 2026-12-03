@@ -1,6 +1,4 @@
-// Store-only ZIP writer for the analysis export. No compression and no clock
-// reads: the same inputs and timestamp produce byte-identical archives.
-// Pure domain code — the web entrypoint only downloads the bytes.
+// Store-only ZIP writer: no compression and no clock reads, so equal inputs produce identical bytes.
 
 import 'dart:convert';
 import 'dart:typed_data';
