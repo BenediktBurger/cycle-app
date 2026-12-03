@@ -657,13 +657,14 @@ ImportSummary planMerge(
   final seenMethodKeys = <String>{};
 
   for (final row in doc.entries) {
-    // Same field-level gates as the db writer (tryDailyEntryFromExport):
-    // the day through the shared helper, and bleeding through the SHARED
-    // vocabulary helper tryParseBleeding (models.dart) instead of a
-    // planner-local rule — the writer rejecting a field must never happen
-    // after the planner counted the row as a write. The writer's remaining
-    // field handling (bbt/flags defaults, mucus/mask coercion to 0/null)
-    // never drops a row, so no further planner gate exists.
+    // Same field-level gates as the shared export-row decoder
+    // (tryDailyEntryFromExport, lib/domain/export_row.dart): the day through
+    // the shared helper, and bleeding through the SHARED vocabulary helper
+    // tryParseBleeding (models.dart) instead of a planner-local rule — the
+    // writer rejecting a field must never happen after the planner counted
+    // the row as a write. The writer's remaining field handling (bbt/flags
+    // defaults, mucus/mask coercion to 0/null) never drops a row, so no
+    // further planner gate exists.
     final day = row['date'] is String
         ? tryParseIsoDay(row['date'] as String)
         : null;

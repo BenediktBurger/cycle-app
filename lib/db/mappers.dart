@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../domain/cervix.dart';
+import '../domain/custom_marks.dart';
 import '../domain/date_only.dart';
 import '../domain/marks.dart';
 import '../domain/measurement_method.dart';
@@ -82,41 +83,6 @@ CycleEntriesCompanion dailyEntryToCompanion(DailyEntry d) {
         : Value(jsonEncode(d.customMarks)),
     notes: Value(d.notes),
   );
-}
-
-/// Validates an already-decoded `custom_marks` value
-/// (`{"Kategorie": ["Eintrag", …]}`, see lib/db/tables.dart): a Map with
-/// String keys whose values are Lists of Strings.
-///
-/// Lenient like the shared `tryParse*` field helpers: any malformed
-/// shape — not an object, a non-list value, a list with a non-string
-/// member — collapses to the empty map, so corrupt data can never throw
-/// at a read boundary.
-Map<String, List<String>> customMarksFromDecoded(Object? decoded) {
-  if (decoded is! Map) return const {};
-  final marks = <String, List<String>>{};
-  for (final entry in decoded.entries) {
-    final items = entry.value;
-    if (entry.key is! String ||
-        items is! List ||
-        items.any((item) => item is! String)) {
-      return const {};
-    }
-    marks[entry.key as String] = List<String>.from(items);
-  }
-  return marks;
-}
-
-/// Decodes the stored `custom_marks` JSON column into the domain map.
-/// Null/empty and undecodable input collapse through
-/// [customMarksFromDecoded] to the empty map.
-Map<String, List<String>> tryParseCustomMarks(String? raw) {
-  if (raw == null || raw.isEmpty) return const {};
-  try {
-    return customMarksFromDecoded(jsonDecode(raw));
-  } on FormatException {
-    return const {};
-  }
 }
 
 /// UserMarks row -> domain model. The mark vocabulary is open TEXT in
