@@ -103,8 +103,9 @@
       lokalen Stylesheet und <code>converter.js</code>. Es gibt keinen Server,
       keine Analyse und keine Ressourcen von Dritten. Die
       Content-Security-Policy erlaubt nur eigene Skripte und Stile, verbietet
-      jeden Netzwerkzugriff (<code>connect-src 'none'</code>) und lädt keine
-      externen Schriftarten.</p>
+      skriptgesteuerte Netzwerkverbindungen (<code>connect-src 'none'</code>)
+      und lädt keine externen Schriftarten. Normale Links bleiben davon
+      unberührt.</p>
       <p>GitHub Pages kann keine HTTP-Header setzen. Die CSP steht deshalb als
       Meta-Tag in der Seite; die Direktive <code>frame-ancestors</code> lässt
       sich damit nicht durchsetzen und wird hier nicht als Schutz

@@ -10,6 +10,7 @@ const _workflowDirectory = '.github/workflows';
 const _converterSourcePaths = [
   'lib/domain/**',
   'tool/converters/**',
+  'tool/build_converters.dart',
   'pages/converters/**',
   'pubspec.yaml',
   'pubspec.lock',
@@ -114,7 +115,23 @@ void main() {
         'git add -A -- index.html .nojekyll',
       ], reason: 'the deploy must never stage app/, branches/, or other roots');
       expect(yaml, contains('rm -rf converters'));
-      expect(yaml, contains(r'cp -a build/converters/. converters/'));
+      for (final asset in ['index.html', 'styles.css', 'converter.js']) {
+        expect(
+          yaml,
+          contains('cp build/converters/$asset converters/'),
+          reason: 'the deploy must stage the page asset $asset',
+        );
+      }
+      expect(
+        yaml,
+        isNot(contains('cp -a build/converters/. converters/')),
+        reason: 'staging the whole build directory publishes converter.js.deps',
+      );
+      expect(
+        yaml,
+        isNot(contains('cp build/converters/converter.js.deps')),
+        reason: 'the compile dependency manifest is not a page asset',
+      );
       _expectWipeOnlyInBootstrap(yaml);
       final landing = yaml.indexOf(r'cp "$RUNNER_TEMP/landing/index.html"');
       expect(

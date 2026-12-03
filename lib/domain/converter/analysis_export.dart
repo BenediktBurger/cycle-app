@@ -186,7 +186,7 @@ AnalysisExport buildAnalysisExport(String raw) {
       entriesDuplicate++;
       continue;
     }
-    entryRows.add(_entryRow(entry));
+    entryRows.add(_entryRow(day, entry));
     for (final category in entry.customMarks.entries) {
       if (category.value.isEmpty) {
         customMarkRows.add([day, category.key, '']);
@@ -266,11 +266,11 @@ AnalysisExport buildAnalysisExport(String raw) {
   );
 }
 
-List<String> _entryRow(DailyEntry entry) {
+List<String> _entryRow(String day, DailyEntry entry) {
   final mask = entry.tempDisturbances;
   final timings = entry.sexTimings;
   return [
-    formatIsoDay(entry.date),
+    day,
     entry.bbtC?.toString() ?? '',
     _formatTime(entry.measuredAtMinutes),
     entry.bleeding.level.toString(),
@@ -352,8 +352,9 @@ String _readme(AnalysisExportStats stats) {
     ..writeln()
     ..writeln(
       'Rows are decoded through the app\'s own export reader. Invalid rows '
-      'are skipped and counted; a duplicate day key (and a duplicate mark '
-      'day/type key) keeps the first occurrence (first occurrence wins).',
+      'are skipped and counted. For duplicate keys, first occurrence wins: '
+      'a duplicate day key for entries and methods, or a duplicate day/type '
+      'key for marks.',
     )
     ..writeln()
     ..writeln(

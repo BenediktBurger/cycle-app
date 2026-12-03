@@ -13,6 +13,7 @@ on:
     paths:
       - lib/domain/**
       - tool/converters/**
+      - tool/build_converters.dart
       - pages/converters/**
       - pubspec.yaml
       - pubspec.lock
@@ -122,7 +123,10 @@ jobs:
           esac
           rm -rf converters
           mkdir -p converters
-          cp -a build/converters/. converters/
+          # Only the page assets: dart compile js also leaves converter.js.deps.
+          cp build/converters/index.html converters/
+          cp build/converters/styles.css converters/
+          cp build/converters/converter.js converters/
           git add -A -- converters
           if [ -n "${bootstrap:-}" ]; then
             cp "$RUNNER_TEMP/landing/index.html" index.html

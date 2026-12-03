@@ -121,6 +121,19 @@ void main() {
       }
     });
 
+    test(
+      'the technical disclosure scopes connect-src to script connections',
+      () {
+        expect(html, contains('connect-src'));
+        expect(html, contains('skriptgesteuerte Netzwerkverbindungen'));
+        expect(
+          html,
+          isNot(contains('verbietet jeden Netzwerkzugriff')),
+          reason: 'anchor navigation is not a connect-src network request',
+        );
+      },
+    );
+
     test('the stylesheet has no external imports or resources', () {
       expect(RegExp(r'@import', caseSensitive: false).hasMatch(css), isFalse);
       expect(RegExp(r'url\s*\(', caseSensitive: false).hasMatch(css), isFalse);
@@ -144,19 +157,30 @@ void main() {
       }
     });
 
-    test('the page offers both directions and their downloads', () {
-      for (final id in [
-        'tab-onboarding',
-        'tab-offboarding',
-        'onboarding-file',
-        'offboarding-file',
-        'onboarding-summary',
-        'offboarding-summary',
-        'onboarding-error',
-        'offboarding-error',
-        'onboarding-download',
-        'offboarding-download',
-      ]) {
+    test('the page offers both directions, their regions and downloads', () {
+      final entrypoint = File('tool/converters/main.dart').readAsStringSync();
+      final prefixes = RegExp(
+        r"_Panel\('([^']+)'\)",
+      ).allMatches(entrypoint).map((match) => match.group(1)!).toSet();
+      expect(prefixes, isNotEmpty, reason: 'no panel prefixes found');
+
+      final ids = <String>{
+        for (final match in RegExp(
+          r"_(?:typedElement<[^>]+>|element)\(\s*'([^']+)'",
+        ).allMatches(entrypoint))
+          if (!match.group(1)!.contains(r'$')) match.group(1)!,
+        for (final prefix in prefixes)
+          for (final suffix in RegExp(
+            r'\$(?:\{idPrefix\}|idPrefix)-([a-z0-9-]+)',
+          ).allMatches(entrypoint).map((match) => match.group(1)!))
+            '$prefix-$suffix',
+        // The summary regions' accessible names are part of the page contract.
+        'onboarding-summary-heading',
+        'offboarding-summary-heading',
+      };
+
+      expect(ids, isNotEmpty, reason: 'the lookup scan must not be vacuous');
+      for (final id in ids) {
         expect(html, contains('id="$id"'), reason: 'missing #$id');
       }
       expect(html, contains('Mehr erfahren'));

@@ -116,7 +116,16 @@ OnboardingConversion convertForeignExport(
 }) {
   // Resolve before touching the file: an old app must see the floor error
   // instead of a parsing error from a file it should never process.
-  resolveEmitSchemaVersion(maxSchemaHint);
+  final emitSchema = resolveEmitSchemaVersion(maxSchemaHint);
+  // The writer always emits exportSchemaVersion. With ceiling == writer this
+  // cannot fire; if the two ever drift, fail before sending a newer document
+  // to an app that declared an older maxSchema.
+  if (exportSchemaVersion > emitSchema) {
+    throw StateError(
+      'converter would emit schema $exportSchemaVersion for an app that '
+      'reads at most $emitSchema',
+    );
+  }
 
   final mapped = converter.mapper(raw);
   final parsed = parseExportJson(mapped.json);

@@ -513,6 +513,11 @@ void main() {
       }
       expect(readme, contains('rows written: 1'));
       expect(readme, contains('first occurrence wins'));
+      expect(
+        readme,
+        isNot(contains('first occurrence (first occurrence wins)')),
+        reason: 'the row-handling sentence must not repeat its own rule',
+      );
     });
   });
 

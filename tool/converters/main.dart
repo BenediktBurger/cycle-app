@@ -11,6 +11,7 @@ import 'package:cycle_app/domain/converter/analysis_export.dart';
 import 'package:cycle_app/domain/converter/onboarding.dart';
 import 'package:cycle_app/domain/converter/schema_contract.dart';
 import 'package:cycle_app/domain/converter/zip_writer.dart';
+import 'package:cycle_app/domain/export_import.dart';
 import 'package:web/web.dart' as web;
 
 void main() {
@@ -177,9 +178,7 @@ final class _OffboardingPanel {
         'hochgeladen.',
       );
     } on FormatException catch (error) {
-      _showError(
-        'Die Datei ist kein lesbarer App-JSON-Export. ${error.message}',
-      );
+      _showError(_offboardingFormatMessage(error));
     } catch (_) {
       _showError(
         'Die Datei konnte nicht verarbeitet werden. Bitte prüfen Sie, ob es '
@@ -233,6 +232,23 @@ String _updateAppMessage(SchemaFloorViolation violation) =>
     'Ihre App kann App-Exporte nur bis Schema ${violation.maxSchema} lesen. '
     'Bitte aktualisieren Sie die App, um diese Datei zu importieren '
     '(mindestens Schema $converterSchemaFloor nötig).';
+
+final RegExp _unsupportedSchemaVersion = RegExp(
+  r'^unsupported schema_version: (\d+)$',
+);
+
+String _offboardingFormatMessage(FormatException error) {
+  final version = int.tryParse(
+    _unsupportedSchemaVersion.firstMatch(error.message)?.group(1) ?? '',
+  );
+  if (version != null && version > exportSchemaVersion) {
+    return 'Diese Datei stammt aus einer neueren Version der App '
+        '(Schema $version). Bitte aktualisieren Sie die App und laden Sie '
+        'diese Seite neu. / This file comes from a newer app version '
+        '(schema $version); please update the app and reload this page.';
+  }
+  return 'Die Datei ist kein lesbarer App-JSON-Export. ${error.message}';
+}
 
 void _wireTabs() {
   final onboardingTab = _typedElement<web.HTMLButtonElement>('tab-onboarding');

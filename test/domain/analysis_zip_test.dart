@@ -65,6 +65,20 @@ int uint32(Uint8List bytes, int offset) =>
     (bytes[offset + 2] << 16) |
     (bytes[offset + 3] << 24);
 
+int byteOffset(List<int> haystack, List<int> needle) {
+  for (var start = 0; start + needle.length <= haystack.length; start++) {
+    var matches = true;
+    for (var index = 0; index < needle.length; index++) {
+      if (haystack[start + index] != needle[index]) {
+        matches = false;
+        break;
+      }
+    }
+    if (matches) return start;
+  }
+  return -1;
+}
+
 /// Walks the local headers and the central directory, returning each entry's
 /// general-purpose flag so the UTF-8 bit can be asserted on both records.
 ({List<int> local, List<int> central}) entryFlags(Uint8List bytes) {
@@ -145,11 +159,19 @@ void main() {
 
       expect(textOf(archive, 'entries.csv'), contains('Grüße für dich'));
       expect(textOf(archive, 'custom-marks.csv'), contains('Sport'));
+
+      final utf8Text = utf8.encode('Grüße für dich');
       expect(
-        fileNamed(archive, 'entries.csv').content,
-        containsAllInOrder(utf8.encode('Grüße für dich')),
+        byteOffset(fileNamed(archive, 'entries.csv').content, utf8Text),
+        isNonNegative,
+        reason: 'the stored entry must carry the contiguous UTF-8 bytes',
       );
-      expect(bytes, containsAllInOrder(utf8.encode('Grüße für dich')));
+      expect(byteOffset(bytes, utf8Text), isNonNegative);
+      expect(
+        byteOffset(bytes, latin1.encode('Grüße für dich')),
+        -1,
+        reason: 'the archive must not carry Latin-1 umlaut bytes',
+      );
     });
 
     test('marks local headers and central records as UTF-8', () {
@@ -171,6 +193,15 @@ void main() {
       final second = buildAnalysisZip(result, modifiedAt: fixedTimestamp);
 
       expect(second, first);
+    });
+
+    test('writes the fixed timestamp into the local DOS header fields', () {
+      final bytes = fixedZip(buildAnalysisExport(sampleDocument()));
+      final expectedTime = 7 << 11;
+      final expectedDate = ((2026 - 1980) << 9) | (3 << 5) | 2;
+
+      expect(uint16(bytes, 10), expectedTime);
+      expect(uint16(bytes, 12), expectedDate);
     });
 
     test('the default timestamp is fixed as well', () {

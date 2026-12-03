@@ -32,6 +32,11 @@ Future<void> main() async {
     return;
   }
 
+  // dart compile js also writes a build dependency manifest; only the three
+  // page assets are served.
+  final dependencies = File('$_outputDirectory/converter.js.deps');
+  if (dependencies.existsSync()) dependencies.deleteSync();
+
   for (final asset in _assets) {
     File('$_pageDirectory/$asset').copySync('$_outputDirectory/$asset');
   }

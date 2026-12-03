@@ -9,13 +9,13 @@ import 'analysis_export.dart';
 
 /// Timestamp used when [buildAnalysisZip] gets no explicit one: the earliest
 /// DOS timestamp, so repeated builds stay byte-identical.
-final DateTime analysisZipTimestamp = DateTime.utc(1980, 1, 1);
+final DateTime _analysisZipTimestamp = DateTime.utc(1980, 1, 1);
 
 /// Packages the four analysis tables and their README into one store-only ZIP
 /// archive. Entry names and text are UTF-8; [modifiedAt] is written as the DOS
 /// timestamp and nothing else varies between calls.
 Uint8List buildAnalysisZip(AnalysisExport export, {DateTime? modifiedAt}) {
-  final timestamp = modifiedAt ?? analysisZipTimestamp;
+  final timestamp = modifiedAt ?? _analysisZipTimestamp;
   return _writeZip([
     _ZipEntry('entries.csv', export.entriesCsv),
     _ZipEntry('marks.csv', export.marksCsv),
