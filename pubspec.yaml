@@ -161,7 +161,7 @@ dev_dependencies:
   build_runner: ^2.4.0
   # Toolbox-only deps for tool/sqlite3mc.dart; declared explicitly so they
   # don't ride on transitive resolution.
-  archive: ^4.3.0
+  archive: ^4.6.0
   crypto: ^3.0.7
   # Generates lib/providers/*.g.dart from the riverpod_annotation providers
   # (same dev-dependency + committed-output pattern as drift_dev below).

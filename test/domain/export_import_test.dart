@@ -1,9 +1,9 @@
 // Tests for the JSON export/import domain logic (export document assembly,
 // parsing/validation, and the day-keyed overwrite merge plan).
 // Pure Dart — no DB instances, runs on the host VM / CI. The writer-parity
-// group additionally pins the row converter of lib/db/export_adapter.dart,
-// which is a pure row-map function exercising the domain vocabulary helpers
-// (still no database needed).
+// group additionally pins the shared export-row decoder
+// (lib/domain/export_row.dart), a pure row-map function exercising the domain
+// vocabulary helpers (still no database needed).
 //
 // v5 document shape: the document root is exactly
 // schema_version / exported_at / entries / marks — no `profiles` list, no
@@ -13,10 +13,10 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:cycle_app/db/export_adapter.dart';
 import 'package:cycle_app/domain/cervix.dart';
 import 'package:cycle_app/domain/custom_categories.dart';
 import 'package:cycle_app/domain/export_import.dart';
+import 'package:cycle_app/domain/export_row.dart';
 import 'package:cycle_app/domain/measurement_method.dart';
 import 'package:cycle_app/domain/models.dart';
 import 'package:cycle_app/domain/mucus.dart';

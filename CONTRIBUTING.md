@@ -238,6 +238,7 @@ gate decided in [ADR-0006](docs/adr/0006-ci.md).
 ```sh
 flutter pub get    # prerequisite of test runs (also runs gen-l10n)
 flutter analyze
+dart run tool/build_converters.dart
 dart format --output=none --set-exit-if-changed .   # check-only
 flutter test --no-pub -r expanded
 flutter build web
@@ -245,7 +246,7 @@ flutter build web
 
 Local runs keep package:test's default worker count so the machine stays
 usable, while CI passes `-j "$(nproc)"` deliberately to use all cores.
-All four checks must pass before you push. To fix formatting instead of
+All five checks must pass before you push. To fix formatting instead of
 merely checking it, run a plain `dart format .` (only the check variant is
 part of the gate).
 
@@ -268,6 +269,24 @@ failures):
 ```sh
 ~/flutter/bin/dart run tool/db_smoke.dart            # schema/DAO/domain
 ~/flutter/bin/dart run tool/smoke_export_import.dart # export/import round trip
+```
+
+### Converter page preview
+
+The hosted converter page is static; its Dart entrypoint compiles separately
+from the app:
+
+```sh
+dart run tool/build_converters.dart
+python3 -m http.server 8080 --directory build/converters
+```
+
+Open `http://localhost:8080/`. The build writes `index.html`, `styles.css`,
+and `converter.js` to `build/converters/` (not committed). The page's static
+contract runs with the normal suite; to check it alone:
+
+```sh
+flutter test test/tool/converters_page_test.dart
 ```
 
 ### Test layers

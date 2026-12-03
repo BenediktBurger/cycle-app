@@ -146,6 +146,24 @@ bleeding exclude flags) fold into the day's note instead. The full
 per-day mapping, the merge policy, and the open expert-review items are in
 [docs/drip-import.md](docs/drip-import.md).
 
+## Converters (web)
+
+The hosted [converter](https://BenediktBurger.github.io/cycle-app/converters/)
+runs entirely in your browser and covers two directions:
+
+- **Onboarding:** foreign tracker exports (currently drip) become an app
+  export document for import into the app.
+- **Offboarding:** an app export document becomes a zip of CSV tables for
+  spreadsheet or notebook analysis. This is a convenience view, **not a
+  backup** — the JSON export remains the only restorable format.
+
+The page is static, uploads nothing, and loads no third-party scripts or
+fonts. It is served from the same GitHub Pages origin as the web app and
+states the privacy details there. The app itself stays network-free; there is
+no in-app link yet, and the drip importer in Settings remains the offline
+path. Details: [docs/converters.md](docs/converters.md) and
+[ADR-0014](docs/adr/0014-hosted-converters-github-pages.md).
+
 ## Backup, migration & recovery
 
 Backup, data migration to another device, and data recovery all happen
@@ -228,6 +246,17 @@ Signaturschlüssel gleich bleibt, wird die App an Ort und Stelle
 aktualisiert und Ihre Daten bleiben erhalten — aber: exportieren Sie
 vorher (siehe Beta-Hinweis oben).
 
+**Konverter (Web):** Der
+[Konverter](https://BenediktBurger.github.io/cycle-app/converters/) läuft in
+Ihrem Browser und wandelt Exporte anderer Zyklus-Apps (derzeit drip) in eine
+Datei für diese App um; außerdem erzeugt er aus einem App-Export CSV-Tabellen
+zur Auswertung. Er ist **kein Backup** — der JSON-Export bleibt der einzige
+Sicherungsweg. Die Seite lädt nichts hoch und bindet keine
+Drittanbieter-Skripte ein;
+Einzelheiten stehen auf der Seite und in
+[docs/converters.md](docs/converters.md). Der Drip-Import in den Einstellungen
+bleibt offline verfügbar; einen Link in der App gibt es noch nicht.
+
 Fehler gefunden oder Verbesserungsvorschlag? Bitte öffnen Sie ein Issue auf
 [GitHub](https://github.com/BenediktBurger/cycle-app/issues).
 
@@ -261,7 +290,7 @@ scaffolding, and the analyze/test/build commands — notably
 - [docs/product/vision.md](docs/product/vision.md) — product vision and
   requirements.
 - [docs/adr/README.md](docs/adr/README.md) — architecture decision records
-  (ADR-0001 … ADR-0007 — 0007 is the language policy).
+  (ADR-0001 … ADR-0014).
 - [docs/dev-notes.md](docs/dev-notes.md) — operational lessons and how-tos.
 - [docs/NER/rules.md](docs/NER/rules.md) — condensed book rule-set (German)
   with a source line per rule.

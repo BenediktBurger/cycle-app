@@ -219,3 +219,11 @@ encryption, sync, raw database-file copy, and background notifications.
   card — user agent, installed state, persistence, drift's storage backend,
   missing features, and the storage estimate — so a report from a real
   iPhone can be checked against this ADR.
+
+## Update 2026-12-03: a first-party converter page joins the origin
+
+[ADR-0014](0014-hosted-converters-github-pages.md) adds a static,
+client-side converter page at `/cycle-app/converters/`. It is first-party
+code inside the same-origin trust boundary described above, written without
+storage or network APIs, and disclosed as such. No app version links to it
+yet.

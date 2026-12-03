@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:cycle_app/db/cycle_database.dart';
 import 'package:cycle_app/db/mappers.dart';
+import 'package:cycle_app/domain/custom_marks.dart';
 import 'package:cycle_app/domain/models.dart';
 
 void main() {

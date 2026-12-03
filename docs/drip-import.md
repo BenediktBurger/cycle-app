@@ -4,6 +4,11 @@ The settings screen can import a **CSV export of the drip cycle tracker**
 (a sibling project). Paste the CSV anywhere (a file picker is offered on
 the web).
 
+The same mapper is available as a browser-based
+[onboarding converter](converters.md) at
+`/cycle-app/converters/`; it reuses `dripCsvToExportJson`. The in-app path
+stays the offline one, and the converter page has no in-app link yet.
+
 ## What is mapped
 
 Per day, drip's bleeding (heaviness carries over level by level, spotting
