@@ -1,4 +1,5 @@
-// Offboarding analysis export: a validated app export document becomes four RFC-4180 CSV tables plus a README.
+// Offboarding analysis export: a validated app export document becomes four
+// RFC-4180 CSV tables plus a README.
 
 import '../export_import.dart';
 import '../export_row.dart';

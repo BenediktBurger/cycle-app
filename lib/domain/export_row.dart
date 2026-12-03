@@ -1,4 +1,5 @@
-// Decodes one export-document entry row into the domain model shared by the JSON import path and the offboarding converters.
+// Decodes one export-document entry row into the domain model shared by the
+// JSON import path and the offboarding converters.
 
 import 'cervix.dart';
 import 'custom_marks.dart';

@@ -253,6 +253,23 @@ part of the gate).
 Android toolchain is green (§3 above, "Android toolchain") — the web build
 remains the primary correctness gate until then.
 
+**Linux note (database tests):** the drift tests under `test/db/` open the
+real SQLite engine on the host. The `hooks: user_defines: sqlite3`
+block in `pubspec.yaml` supplies that engine: the sqlite3 build hook
+compiles the SQLite3MultipleCiphers amalgamation vendored under
+`native/sqlite3mc/` (provenance and refresh steps in
+`native/sqlite3mc/README.md`; no network needed — nothing is fetched
+from a GitHub release at build time), so no `libsqlite3-dev` install is
+needed — the system SQLite (which has no cipher support) is not used
+for these runs. Two host-VM smoke scripts
+execute core assertions without the test runner (useful when hunting
+failures):
+
+```sh
+~/flutter/bin/dart run tool/db_smoke.dart            # schema/DAO/domain
+~/flutter/bin/dart run tool/smoke_export_import.dart # export/import round trip
+```
+
 ### Converter page preview
 
 The hosted converter page is static; its Dart entrypoint compiles separately
@@ -269,23 +286,6 @@ contract runs with the normal suite; to check it alone:
 
 ```sh
 flutter test test/tool/converters_page_test.dart
-```
-
-**Linux note (database tests):** the drift tests under `test/db/` open the
-real SQLite engine on the host. The `hooks: user_defines: sqlite3`
-block in `pubspec.yaml` supplies that engine: the sqlite3 build hook
-compiles the SQLite3MultipleCiphers amalgamation vendored under
-`native/sqlite3mc/` (provenance and refresh steps in
-`native/sqlite3mc/README.md`; no network needed — nothing is fetched
-from a GitHub release at build time), so no `libsqlite3-dev` install is
-needed — the system SQLite (which has no cipher support) is not used
-for these runs. Two host-VM smoke scripts
-execute core assertions without the test runner (useful when hunting
-failures):
-
-```sh
-~/flutter/bin/dart run tool/db_smoke.dart            # schema/DAO/domain
-~/flutter/bin/dart run tool/smoke_export_import.dart # export/import round trip
 ```
 
 ### Test layers

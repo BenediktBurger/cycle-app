@@ -203,10 +203,23 @@ void main() {
       expect(uint16(bytes, 12), expectedDate);
     });
 
-    test('the default timestamp is fixed as well', () {
+    test('the default timestamp decodes to the earliest DOS date', () {
       final result = buildAnalysisExport(sampleDocument());
+      final bytes = buildAnalysisZip(result);
+      final expectedTime = 0;
+      final expectedDate = (1 << 5) | 1;
+      final expectedDos = (expectedDate << 16) | expectedTime;
 
-      expect(buildAnalysisZip(result), buildAnalysisZip(result));
+      for (final file in decodeZip(bytes).files) {
+        expect(
+          file.lastModDosTime,
+          expectedDos,
+          reason: 'DOS date 1980-01-01, time 00:00:00',
+        );
+      }
+      expect(uint16(bytes, 10), expectedTime);
+      expect(uint16(bytes, 12), expectedDate);
+      expect(buildAnalysisZip(result), bytes);
     });
   });
 }

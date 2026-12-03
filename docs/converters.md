@@ -1,14 +1,16 @@
 # Hosted converters
 
-**Status:** implemented and deployed at
-`https://BenediktBurger.github.io/cycle-app/converters/`; the decision is
-recorded in [ADR-0014](adr/0014-hosted-converters-github-pages.md).
+**Status:** implemented; `pages-converters.yml` publishes it at
+`/cycle-app/converters/` on the Pages site. The decision is recorded in
+[ADR-0014](adr/0014-hosted-converters-github-pages.md).
 
 The converter page is the browser-based home for data entering and leaving
-the app in formats other than the app's own JSON. It is served at
-`/cycle-app/converters/` and is linked from the landing page, the README,
-and these docs — but not from inside the app (the in-app link is deferred;
-see [ADR-0014](adr/0014-hosted-converters-github-pages.md)). The deployed
+the app in formats other than the app's own JSON. `pages-converters.yml`
+publishes it at `/cycle-app/converters/`. It is linked from the README and
+these docs, and from the landing page once the root site deploy (`pages.yml`,
+release- or dispatch-driven) publishes that link. It is not linked from
+inside the app (the in-app link is deferred;
+see [ADR-0014](adr/0014-hosted-converters-github-pages.md)). The published
 directory holds `index.html`, `styles.css`, and `converter.js`.
 
 The page is static and client-side. It has no server, no upload, no
@@ -127,8 +129,9 @@ navigation. The page adds no third-party scripts, styles, fonts, or images.
 
 ## Deployment and verification
 
-- The page is published at `/cycle-app/converters/` on the existing Pages
-  site.
+- The page is published by `pages-converters.yml` at `/cycle-app/converters/`
+  on the existing Pages site. The root landing page is refreshed separately
+  by `pages.yml` on release or dispatch.
 - `pages-converters.yml` runs on pushes to `main` that touch converter
   sources and on `workflow_dispatch`; it shares the `pages-deploy`
   concurrency group and writes only `converters/`. Its path filter covers
@@ -139,9 +142,9 @@ navigation. The page adds no third-party scripts, styles, fonts, or images.
   committed.
 - Conversion logic is domain-tested: foreign export → document, document →
   tables, `maxSchema` behavior, version rejection.
-- The thin web UI (file input, tabs, download) is smoke-tested manually on
-  desktop Chrome and iOS Safari. The iOS download/share path is the part no
-  unit test covers.
+- The thin web UI (file input, tabs, download) must be smoke-tested manually
+  on desktop Chrome and iOS Safari before release; the checklist below is
+  still open. The iOS download/share path is the part no unit test covers.
 
 ## Local preview
 
@@ -163,7 +166,7 @@ The static page contract is part of the normal test gate
 ## Manual smoke checklist (pending)
 
 The static tests cover the page source and the workflows, but the browser
-UI is still checked by hand on desktop Chrome and iOS Safari:
+UI still has to be checked by hand on desktop Chrome and iOS Safari:
 
 - [ ] Drip onboarding: summary, JSON download, and import into the app.
 - [ ] `example-cycle.json` offboarding: ZIP download and unzip.

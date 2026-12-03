@@ -1,4 +1,5 @@
-// Browser entrypoint: wires the static page to the pure domain converters and hands the bytes to a local download.
+// Browser entrypoint: wires the static page to the pure domain converters and
+// hands the bytes to a local download.
 
 import 'dart:async';
 import 'dart:convert';
@@ -241,9 +242,10 @@ String _offboardingFormatMessage(FormatException error) {
   );
   if (version != null && version > exportSchemaVersion) {
     return 'Diese Datei stammt aus einer neueren Version der App '
-        '(Schema $version). Bitte aktualisieren Sie die App und laden Sie '
-        'diese Seite neu. / This file comes from a newer app version '
-        '(schema $version); please update the app and reload this page.';
+        '(Schema $version); diese Konverterseite ist noch nicht auf dem '
+        'neuesten Stand. Bitte laden Sie diese Seite neu. / This file '
+        'comes from a newer app version (schema $version); this converter '
+        'page is not up to date yet. Please reload this page.';
   }
   return 'Die Datei ist kein lesbarer App-JSON-Export. ${error.message}';
 }

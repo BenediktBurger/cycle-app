@@ -135,7 +135,8 @@ writer version is 6.
   `docs/drip-import.md`), not in this ADR. The ADR records the shared
   contracts; a new tracker adds a mapper and its fixtures without reopening
   the origin or schema decision.
-- **Implemented 2026-12-03.** The page is deployed at
-  `/cycle-app/converters/` and `pages-converters.yml` publishes it; the
-  landing page, README, and docs links resolve. The in-app link stays
-  deferred as decided above.
+- **Implemented 2026-12-03.** `pages-converters.yml` publishes the page at
+  `/cycle-app/converters/`. The landing-page link ships with the root site,
+  which `pages.yml` refreshes on release or dispatch; the README and docs
+  links are in the repository. The in-app link stays deferred as decided
+  above.
