@@ -211,3 +211,11 @@ encryption, sync, raw database-file copy, and background notifications.
 - **No migration and no schema change** accompany this amendment: no new
   drift columns, no schema-version bump, and existing browser databases are
   read as they are.
+
+## Update 2026-12-03: the analysis export is not a backup
+
+[ADR-0014](0014-hosted-converters-github-pages.md) adds an offboarding
+converter that turns an app export document into CSV tables for analysis.
+The JSON export remains the only restorable backup; the CSV/Markdown
+analysis view is a convenience format, is not restorable, and carries no
+new encryption guarantee.
