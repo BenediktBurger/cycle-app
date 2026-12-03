@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="NER Cycle App — Konverter: Fremdexporte in die App übernehmen und App-Exporte als CSV-Tabellen auswerten. Die Datei wird im Browser verarbeitet und nicht hochgeladen.">
+  <title>NER Cycle App — Konverter</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="converter.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Konverter — Daten übernehmen und auswerten</h1>
+
+    <p class="lead">Dieser Konverter läuft vollständig in Ihrem Browser. Er
+    wandelt den Export einer anderen Zyklus-App in eine Datei für die NER
+    Cycle App um und erzeugt aus einem App-Export CSV-Tabellen zur
+    Auswertung.</p>
+
+    <section class="disclosure" aria-labelledby="privacy-heading">
+      <h2 id="privacy-heading">Was mit Ihrer Datei passiert</h2>
+      <ul>
+        <li><strong>Die Datei bleibt auf Ihrem Gerät:</strong> Sie wird hier
+        im Browser verarbeitet und <strong>nicht hochgeladen</strong>.</li>
+        <li><strong>GitHub Pages sieht die Verbindung, nicht die Datei:</strong>
+        Der Dienst, der diese Seite ausliefert, sieht technische
+        Verbindungsdaten wie Ihre IP-Adresse, aber nicht den Inhalt Ihrer
+        Datei.</li>
+        <li><strong>Diese Seite gehört zur selben Website wie die Web-App.</strong>
+        Sie ist trotzdem so geschrieben, dass sie den Browserspeicher der App
+        <strong>nicht liest</strong>: Sie verwendet keine Speicher- und keine
+        Netzwerk-Schnittstellen.</li>
+        <li><strong>Der JSON-Export bleibt die einzige Sicherung.</strong> Die
+        umgewandelte Datei und die Auswertungstabellen sind kein Backup.</li>
+      </ul>
+    </section>
+
+    <div class="tabs" role="tablist" aria-label="Richtung der Umwandlung">
+      <button type="button" role="tab" id="tab-onboarding"
+              aria-controls="panel-onboarding" aria-selected="true"
+              class="tab is-active">Daten übernehmen</button>
+      <button type="button" role="tab" id="tab-offboarding"
+              aria-controls="panel-offboarding" aria-selected="false"
+              class="tab">Daten auswerten</button>
+    </div>
+
+    <section id="panel-onboarding" role="tabpanel"
+             aria-labelledby="tab-onboarding">
+      <h2>Daten aus einer anderen App übernehmen</h2>
+      <p>Wählen Sie den CSV-Export Ihres bisherigen Trackers. Der Konverter
+      erzeugt daraus eine JSON-Datei, die Sie in den Einstellungen der App
+      importieren. Unterstützt wird derzeit <strong>Drip</strong>.</p>
+
+      <label for="onboarding-file">Drip-CSV-Datei auswählen</label>
+      <input id="onboarding-file" type="file" accept=".csv,text/csv">
+
+      <p id="onboarding-status" class="status" role="status"></p>
+      <p id="onboarding-error" class="error" role="alert" hidden></p>
+
+      <div id="onboarding-summary" class="summary" aria-labelledby="onboarding-summary-heading" hidden>
+        <h3 id="onboarding-summary-heading">Zusammenfassung</h3>
+        <p id="onboarding-summary-text"></p>
+      </div>
+
+      <button type="button" id="onboarding-download" class="download" disabled>
+        JSON-Datei herunterladen
+      </button>
+    </section>
+
+    <section id="panel-offboarding" role="tabpanel"
+             aria-labelledby="tab-offboarding" hidden>
+      <h2>Daten für die Auswertung exportieren</h2>
+      <p>Wählen Sie einen JSON-Export der App. Der Konverter erzeugt eine
+      ZIP-Datei mit den Tabellen <code>entries.csv</code>,
+      <code>marks.csv</code>, <code>custom-marks.csv</code>,
+      <code>methods.csv</code> und einer <code>README.md</code> mit den
+      Spalten und Verlusthinweisen.</p>
+
+      <label for="offboarding-file">App-JSON-Export auswählen</label>
+      <input id="offboarding-file" type="file" accept=".json,application/json">
+
+      <p id="offboarding-status" class="status" role="status"></p>
+      <p id="offboarding-error" class="error" role="alert" hidden></p>
+
+      <div id="offboarding-summary" class="summary" aria-labelledby="offboarding-summary-heading" hidden>
+        <h3 id="offboarding-summary-heading">Zusammenfassung</h3>
+        <p id="offboarding-summary-text"></p>
+      </div>
+
+      <button type="button" id="offboarding-download" class="download" disabled>
+        ZIP-Datei herunterladen
+      </button>
+
+      <p class="note"><strong>Kein Backup:</strong> Die ZIP-Datei ist eine
+      Auswertungsansicht, kein wiederherstellbares Format. Für Sicherungen
+      bleibt der JSON-Export der App zuständig.</p>
+    </section>
+
+    <details class="technical">
+      <summary>Mehr erfahren: Technik, Grenzen und Speicherorte</summary>
+      <p>Die Seite ist statisch und besteht nur aus dieser HTML-Datei, dem
+      lokalen Stylesheet und <code>converter.js</code>. Es gibt keinen Server,
+      keine Analyse und keine Ressourcen von Dritten. Die
+      Content-Security-Policy erlaubt nur eigene Skripte und Stile, verbietet
+      skriptgesteuerte Netzwerkverbindungen (<code>connect-src 'none'</code>)
+      und lädt keine externen Schriftarten. Normale Links bleiben davon
+      unberührt.</p>
+      <p>GitHub Pages kann keine HTTP-Header setzen. Die CSP steht deshalb als
+      Meta-Tag in der Seite; die Direktive <code>frame-ancestors</code> lässt
+      sich damit nicht durchsetzen und wird hier nicht als Schutz
+      beansprucht.</p>
+      <p>Der Konverter liegt auf derselben Origin wie die Web-App
+      (<code>BenediktBurger.github.io</code>). Browser trennen Speicher nach
+      Origin, nicht nach Pfad: Theoretisch könnte gleichursprüngliches
+      JavaScript den unverschlüsselten Browserspeicher der App lesen. Diese
+      Seite ist so geschrieben, dass sie das nicht tut, und der Quelltext wird
+      mit einem statischen Test darauf geprüft. Das ist eine Code-Eigenschaft,
+      keine Isolation durch den Browser.</p>
+      <p>Das Ausgabeschema folgt dem <code>maxSchema</code>-Hinweis der App:
+      Eine App unter Schema 6 wird gebeten, sich zu aktualisieren; ältere
+      Exportdokumente (Schema 1 bis 6) lassen sich weiterhin auswerten.
+      Einzelheiten stehen in
+      <a href="https://github.com/BenediktBurger/cycle-app/blob/main/docs/converters.md">docs/converters.md</a>.</p>
+    </details>
+
+    <nav class="back" aria-label="Zurück zur App">
+      <a href="../">Zur Startseite</a> ·
+      <a href="../app/">Zur App-Demo</a> ·
+      <a href="../branches/main/">Zur Entwicklungs-Demo</a> ·
+      <a href="https://github.com/BenediktBurger/cycle-app#readme">README (englisch)</a>
+    </nav>
+
+    <section lang="en" class="english">
+      <h2>English</h2>
+      <p>This converter runs entirely in your browser. The file you choose is
+      processed locally and is <strong>not uploaded</strong>. GitHub Pages,
+      which serves this page, sees technical connection data such as your IP
+      address but not the file. The converter shares the web app's site but is
+      written not to read its browser storage. The app's JSON export remains
+      the only backup; the analysis ZIP is not restorable.</p>
+    </section>
+  </main>
+</body>
+</html>
