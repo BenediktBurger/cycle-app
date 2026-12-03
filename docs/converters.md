@@ -129,6 +129,20 @@ Loss notes that belong in the README:
   desktop Chrome and iOS Safari. The iOS download/share path is the part no
   unit test covers.
 
+## Local preview
+
+```sh
+dart run tool/build_converters.dart
+python3 -m http.server 8080 --directory build/converters
+```
+
+Open `http://localhost:8080/`. The build compiles
+`tool/converters/main.dart` to `build/converters/converter.js` and copies
+`index.html` and `styles.css`; `build/` is not committed. Locally the page
+is served from the site root, so the links back to the app and the landing
+page resolve only on the deployed site. Rebuild after changing the page,
+the styles, or the entrypoint.
+
 ## Deferred: in-app link
 
 The app does not launch the converter. The drip importer in Settings remains
