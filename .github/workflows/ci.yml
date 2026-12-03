@@ -126,6 +126,11 @@ jobs:
       - name: Analyze
         run: flutter analyze
 
+      # The converter page compiles separately from the app bundle; a broken
+      # web entry point or exported domain helper must fail before merge.
+      - name: Build converters
+        run: dart run tool/build_converters.dart
+
       # Mirrors the local doc gate (see CONTRIBUTING.md): CI fails on
       # unformatted files, no leniency.
       - name: Format

@@ -1,0 +1,139 @@
+name: Pages converters
+
+# ADR-0014: publishes the browser converter under /cycle-app/converters/ on
+# the same gh-pages branch as the app. Normal deploys replace only the
+# converters/ subtree on the fetched tree; app/, branches/, .nojekyll, and
+# the landing page stay owned by pages.yml and pages-branches.yml. When
+# gh-pages is absent the deploy creates the whole site in one commit —
+# landing page, .nojekyll, and converters/ — so the first converter push
+# does not depend on another workflow having run first.
+on:
+  push:
+    branches: [main]
+    paths:
+      - lib/domain/**
+      - tool/converters/**
+      - pages/converters/**
+      - pubspec.yaml
+      - pubspec.lock
+      - .github/workflows/pages-converters.yml
+  workflow_dispatch:
+
+# Shared with pages.yml and pages-branches.yml: all write commits to
+# gh-pages, so runs must serialize instead of cancelling each other
+# mid-write.
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: false
+  queue: max
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      # The publish step below authenticates its gh-pages git calls
+      # explicitly, after the build has run.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Same key as in ci.yml (restore-key semantics commented there):
+      # one shared cache entry — an identical-key save here is skipped,
+      # not merged.
+      - name: Restore pub cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ hashFiles('tool/flutter-version') }}-${{ hashFiles('pubspec.lock') }}
+          restore-keys: pub-${{ runner.os }}-${{ hashFiles('tool/flutter-version') }}-
+
+      # The pinned Flutter version lives in tool/flutter-version (one bare
+      # version line under comments) and is read directly — the same file the
+      # F-Droid build recipe parses from each built commit, with the same
+      # parse. Shell expansion IS possible here: it runs in this run step,
+      # then is rendered into the action input below via ${{ }}; the literal
+      # flutter-version input is gone, so a Flutter bump edits
+      # tool/flutter-version ONLY. (Deliberately no `set -o pipefail`: a
+      # comment-only pin file must fail in the guards below, not abort
+      # silently inside the pipeline.)
+      - name: Resolve the pinned Flutter version (same parse as the F-Droid recipe)
+        id: flutter-pin
+        run: |
+          pinned="$(grep -v '^#' tool/flutter-version | tail -n 1)"
+          [ -n "$pinned" ] || { echo "tool/flutter-version has no non-comment version line"; exit 1; }
+          [[ "$pinned" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "tool/flutter-version pins '$pinned', expected a bare X.Y.Z version (inline-comment contamination or whitespace/CRLF?)"; exit 1; }
+          echo "Resolved Flutter pin: $pinned"   # informational, not a gate
+          echo "pinned=$pinned" >> "$GITHUB_OUTPUT"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ steps.flutter-pin.outputs.pinned }}
+          # SDK cache keyed on version+channel: the same pin restores one
+          # shared download across the workflows.
+          cache: true
+          # Same 'false' pub-cache semantics as in ci.yml.
+          pub-cache: 'false'
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # Compiles tool/converters/main.dart and assembles build/converters/;
+      # build/ is untracked, so the fetch below leaves the bundle in place.
+      - name: Build converters
+        run: dart run tool/build_converters.dart
+
+      - name: Publish the converters to gh-pages
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          auth_git() {
+            git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)" "$@"
+          }
+          # pages/ is tracked in the build checkout but absent from the
+          # gh-pages tree: both arms below (detaching onto it, or the
+          # orphan wipe) remove it from the worktree, so the landing page
+          # travels through a copy outside the repo.
+          cp -a pages "$RUNNER_TEMP/landing"
+          rc=0
+          git ls-remote --exit-code origin refs/heads/gh-pages >/dev/null || rc=$?
+          case $rc in
+            0)
+              auth_git fetch --depth 1 origin gh-pages
+              # -f discards build-side edits to tracked files (pub get rewrites
+              # pubspec.lock); untracked build/ is not in the site tree.
+              git checkout -q -f --detach FETCH_HEAD
+              ;;
+            2)
+              # gh-pages is absent: create the site in this commit. The
+              # landing page and .nojekyll are staged here only; pushing a
+              # new gh-pages needs no --force.
+              bootstrap=1
+              git checkout -q --orphan gh-pages-deploy
+              git rm -rqf .
+              ;;
+            *)
+              echo "Could not read refs/heads/gh-pages on the remote (git exit $rc)" >&2
+              exit "$rc"
+              ;;
+          esac
+          rm -rf converters
+          mkdir -p converters
+          cp -a build/converters/. converters/
+          git add -A -- converters
+          if [ -n "${bootstrap:-}" ]; then
+            cp "$RUNNER_TEMP/landing/index.html" index.html
+            # Branch-source publishing runs Jekyll processing unless this
+            # marker exists at the root; the site must be served verbatim.
+            touch .nojekyll
+            git add -A -- index.html .nojekyll
+          fi
+          if git diff --cached --quiet; then
+            echo "converters/ already matches the served build — nothing to publish"
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Publish converters ($GITHUB_SHA)"
+          auth_git push -q origin HEAD:refs/heads/gh-pages
