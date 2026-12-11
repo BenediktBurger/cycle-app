@@ -84,8 +84,16 @@ every rule detail of the book has been audited page by page.
   warning on that day, recomputed at render time.
 - **Statistics earliest first higher**: one sense — the first circled
   candidate (`firstCircledCandidateDay`), the book's „umrandete höhere
-  Messung“. A cycle without a circle renders „—“ and feeds no metric card;
-  the „Temperaturanstieg“ mark is not a statistic. See “Statistics ruling”
+  Messung“. A cycle without a circle renders „—“ on the first-higher
+  surfaces and feeds no first-higher metric card; a rise-only cycle still
+  feeds the duration card. The „Temperaturanstieg“ mark is not this
+  statistic — it anchors the duration, while the circled measurement is the
+  first-higher figure (the two can share a day). See “Statistics ruling”
+  below.
+- **Statistics high-phase duration**: the days from the cycle's latest
+  „Temperaturanstieg“ mark up to, but not including, the next mark-driven
+  start (through the last tracked day for the trailing cycle), the marked
+  day included; a rise-only cycle feeds this card. See “Statistics ruling”
   below.
 
 ## Implementation map
@@ -105,6 +113,8 @@ every rule detail of the book has been audited page by page.
 | rise consistency check                      | `riseMarkConsistent`                                                                                        |
 | computed „sicher unfruchtbare Zeit“ trigger | `suzBegins` / `cycleSheetSuzSuggestion*`                                                                    |
 | statistics earliest first higher            | `earliestFirstHigherCycleDay` / `firstCircledCandidateDay`                                                  |
+| statistics high-phase duration              | `cycleFacts` / `CycleEvaluation.riseDay` / `riseMarkUntilCycleEnd*`                                         |
+| paper-history statistics fold               | `minRecordedFact`                                                                                           |
 
 ## Settled interpretations
 
@@ -155,6 +165,16 @@ Owner decision on measurement-method curve breaks (2026-11-16):
   Thermometer und eine beständige Messart“ (S. 18 f.): a thermometer or
   route change starts a different measurement series.
 
+INER-expert ruling on the „Hochlage“ start (2026-12-11):
+
+- The „Hochlage“ begins with the user-placed „Temperaturanstieg“ — the
+  cycle's latest rise mark — independently of the „Höhepunkt ●“, and the
+  „Dauer der Hochlage“ card starts there, running to the cycle's observed
+  end. This is an expert ruling, not book text; the mark is
+  user-authored and the app computes from it without interpreting it (Mode M,
+  ADR-0001). The circled first-higher statistic is a different quantity; see
+  “Statistics ruling”.
+
 ### Book-verified, kept as app conventions
 
 - **Low-window numbering**: the book's printed tables show continuous
@@ -197,10 +217,6 @@ Owner decision on measurement-method curve breaks (2026-11-16):
   or after a connectedness break render as ordinary temperature dots. The
   domain lists exactly the marked candidates; there is no automatic
   continuation — the user re-marks the rise.
-- „Hochlage“ start: whether the higher phase begins at the
-  „Temperaturanstieg“ (the placed mark) or only at the first circled higher
-  measurement. The app counts „Dauer der Hochlage“ from the circled day; an
-  INER-expert question, not a settled rule.
 - Persisted `CycleMarkTypes.suzEvening` / `suzMorning`: the two chips, their
   DB tokens, labels and chart placement (column start vs. column middle)
   predate this audit. The morning rule semantics are settled by the owner
@@ -217,10 +233,12 @@ cycles' first circled candidate — `firstCircledCandidateDay()`, the book's
 circle definition, the cycle's evaluated candidate sequence
 (`CycleEvaluation.candidateMeasurements`) filtered to `MarkKind.circle`; the
 statistics layer and the PDF per-cycle header line run the helper over their
-cycles and truncated record prefixes, so screen statistics and PDF statistics
-share one evaluated candidate sequence. There is no `any` variant and no mark
-fallback: a cycle without a circle renders „—“ on the statistics surfaces and
-feeds no metric card.
+cycles and truncated record prefixes, so the earliest summary card, the
+per-cycle metric card, the cycle table and the PDF header share one evaluated
+candidate sequence. There is no `any` variant and no mark fallback: a cycle
+without a circle renders „—“ on the first-higher surfaces and feeds no
+first-higher metric card, while a rise-only cycle still feeds the duration
+card.
 
 The NER analysis rules are the official ones; the first circled line is a
 consequence of them, and that measured day is the first higher measurement
@@ -228,9 +246,40 @@ the statistics analyze. The term is book-anchored: the modifizierte
 Döring-Regel searches all cycles for „der Tag der frühesten eingetretenen
 ersten umrandeten höheren Messung“ (rules.md, S. 37).
 
+The rise mark and the circle answer different questions, and the app keeps
+them apart. The „Temperaturanstieg“ starts the evaluation and the high-phase
+length; the first circled measurement after the peak is the first-higher
+statistic — the owner's 2026-12-11 reason for keeping the circled day is
+that the fertility assessment at the cycle's beginning builds on it. The
+anchors may differ (a rise at/before the peak circles only on a later day),
+so neither figure substitutes for the other.
+
+The „Dauer der Hochlage“ counts the days from the cycle's latest rise mark up
+to, but not including, the next mark-driven start (through the last tracked
+day for the trailing cycle), the marked day included; a data-less trailing
+cycle observes no end. It is the only statistic anchored on the rise mark. A
+cycle contributes no value when it carries no rise mark, observes no end,
+pairs with no evaluation, or has its rise at/after that observed end, so no
+measured high-phase day remains; the card renders „—“ only when no cycle
+contributes a value. Re-marking supersedes (see “Latest-mark anchor”), and a
+rise on an “ignore temperature” day still counts its own day even though that
+day yields no candidate. The cycle table shows the per-cycle first-higher
+day, the high-phase duration of the interval above and the cycle length, each
+in the units its header names, rendering „—“ for a value the cycle lacks; the
+duration there is the cycle's own, not the card's aggregate.
+
+The PDF header labels the circled figure „Früheste erste höhere Messung“
+while the screen says „Früheste umrandete höhere Messung“: the PDF keeps the
+paper form's wording, matching the settings field the transcribed paper
+figure is entered under, and both labels denote the same circled quantity —
+the PDF folds that paper figure with the in-app value through
+`minRecordedFact`. The divergence is deliberate, not a stale label.
+
+Day statistic:
+
 | Situation                                                 | Outcome                                                |
 |-----------------------------------------------------------|--------------------------------------------------------|
-| a marked „Temperaturanstieg“ without a measured circle    | no statistic — the cycle renders „—“                   |
+| a marked „Temperaturanstieg“ without a measured circle    | no day figure — the cycle renders „—“                  |
 | rise strictly after peak, measured above the baseline     | first circle = rise day                                |
 | rise at/before peak, peak + 1 measured above the baseline | first circle = peak + 1                                |
 | rise at/before peak, peak + 1 unmeasured or ≤ baseline    | first circle later, or the cycle does not qualify      |

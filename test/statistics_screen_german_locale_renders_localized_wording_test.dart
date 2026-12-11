@@ -22,18 +22,37 @@ void main() {
       'Blutungsdauer (Tage)',
       'Dauer der Hochlage (Tage)',
       'Erste umrandete höhere Messung (Zyklustag)',
-      'Umrandete höhere Messung',
       'Standardabweichung',
       'Früheste umrandete höhere Messung',
       'Zyklustag 14',
     ]) {
       expect(find.textContaining(label), findsWidgets, reason: 'de: "$label"');
     }
-    // The unit lives only in the card headers; the table header spells the
-    // circled measurement out, so that title is not asserted here.
+
+    final table = find.byKey(const ValueKey('statisticsCycleTable'));
+    for (final header in [
+      'Zyklusbeginn',
+      'Blutungstage',
+      'Erste umrandete höhere Messung (Zyklustag)',
+      'Dauer der Hochlage (Tage)',
+      'Länge (Tage)',
+    ]) {
+      expect(
+        find.descendant(of: table, matching: find.text(header)),
+        findsOneWidget,
+        reason: 'de: the cycle table header "$header"',
+      );
+    }
+    // The three length/duration titles carry their "(Tage)" unit; the bare
+    // form appears nowhere.
     expect(find.text('Zykluslänge'), findsNothing);
     expect(find.text('Blutungsdauer'), findsNothing);
     expect(find.text('Dauer der Hochlage'), findsNothing);
+    expect(
+      tester.widget<Text>(cycleTableCell('HighPhaseDuration', 0)).data,
+      '15',
+      reason: 'de: the first cycle renders its rise-to-end span',
+    );
     // The count captions in German: the singular wording on the three
     // single-fact metric cards, the plural on the two-bleeding-cycle card.
     expect(find.text('aus 1 Zyklus'), findsNWidgets(3));

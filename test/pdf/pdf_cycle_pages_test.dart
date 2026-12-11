@@ -448,7 +448,7 @@ void main() {
       expect(valueOf(facts, 'Geburtsdatum'), '24.12.1980');
       // The count-up can never be empty: it IS the cycle's ordinal (≥ 1).
       expect(valueOf(facts, 'Beobachtete Zyklen'), '1');
-      // A first cycle has no completed earlier cycle and no earlier rise:
+      // A first cycle has no completed earlier cycle and no earlier circle:
       // the "—" convention on both statistics.
       expect(valueOf(facts, 'Kürzester Zyklus'), '—');
       expect(valueOf(facts, 'Früheste erste höhere Messung'), '—');
@@ -487,7 +487,7 @@ void main() {
     });
 
     test('the earliest header fact prints "—" when the record fact has no '
-        'umrandete value', () {
+        'circled day', () {
       final model = PdfExportModel(
         cycles: const [],
         markOpenedIndexes: const [0],
@@ -506,7 +506,7 @@ void main() {
       expect(valueOf(facts, 'Früheste erste höhere Messung'), '—');
     });
 
-    test('the earliest header fact prints the record\'s umrandete figure '
+    test('the earliest header fact prints the record\'s circled figure '
         'as is — the header never derives a figure of its own', () {
       final model = PdfExportModel(
         cycles: const [],

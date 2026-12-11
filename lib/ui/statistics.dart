@@ -180,7 +180,7 @@ class StatistikScreen extends ConsumerWidget {
         _MetricCard(
           key: const ValueKey('statisticsMetric-firstHigherUntilEnd'),
           title: l10n.statisticsMetricFirstHigherUntilEnd,
-          detail: _descriptiveDetail(stats.firstHigherUntilCycleEnd),
+          detail: _descriptiveDetail(stats.riseMarkUntilCycleEnd),
         ),
         const SizedBox(height: 8),
         if (stats.facts.isNotEmpty)
@@ -425,9 +425,9 @@ DescriptiveSummary _descriptiveDetail(MetricSummary summary) =>
       count: summary.count,
     );
 
-/// The per-cycle table card: a bordered table of equal-width columns
-/// (headers wrap) with the four columns: cycle start, bleeding days,
-/// circled higher measurement, length.
+/// The per-cycle table card: a bordered table of five columns (headers wrap,
+/// data cells stay on one line) with cycle start, bleeding days, circled
+/// higher measurement, duration of the higher phase and length.
 final class _CycleTableCard extends StatelessWidget {
   const _CycleTableCard({super.key, required this.facts, required this.day});
 
@@ -445,97 +445,83 @@ final class _CycleTableCard extends StatelessWidget {
           color: Theme.of(context).colorScheme.outlineVariant,
         ),
         columnWidths: const {
-          0: FlexColumnWidth(),
+          // The date column takes its unwrapped width, so the locale date can
+          // never wrap; the four numeric columns share the remainder.
+          0: IntrinsicColumnWidth(),
           1: FlexColumnWidth(),
           2: FlexColumnWidth(),
           3: FlexColumnWidth(),
+          4: FlexColumnWidth(),
         },
         children: [
           TableRow(
             children: [
-              _cell(
-                context,
-                Text(
-                  l10n.termCycleStart,
-                  style: Theme.of(context).textTheme.labelMedium,
-                ),
-              ),
-              _cell(
-                context,
-                Text(
-                  l10n.statisticsBleedingDays,
-                  style: Theme.of(context).textTheme.labelMedium,
-                ),
-              ),
-              _cell(
-                context,
-                Text(
-                  l10n.statisticsTableCircledHigher,
-                  style: Theme.of(context).textTheme.labelMedium,
-                ),
-              ),
-              _cell(
-                context,
-                Text(
-                  l10n.statisticsTableLength,
-                  style: Theme.of(context).textTheme.labelMedium,
-                ),
-              ),
+              _headerCell(context, l10n.termCycleStart),
+              _headerCell(context, l10n.statisticsBleedingDays),
+              _headerCell(context, l10n.statisticsTableCircledHigher),
+              _headerCell(context, l10n.statisticsTableHighPhaseDuration),
+              _headerCell(context, l10n.statisticsTableLength),
             ],
           ),
           for (final (index, fact) in facts.indexed)
-            TableRow(
-              children: [
-                _cell(
-                  context,
-                  KeyedSubtree(
-                    key: ValueKey('statisticsRowStart-$index'),
-                    child: Text(day(fact.cycleStart)),
-                  ),
-                ),
-                _cell(
-                  context,
-                  Text(
-                    '${fact.bleedingDays}',
-                    key: ValueKey('statisticsRowBleeding-$index'),
-                  ),
-                ),
-                _cell(
-                  context,
-                  KeyedSubtree(
-                    key: ValueKey('statisticsRowFirstHigher-$index'),
-                    child: Text(
-                      fact.firstHigherDay == null
-                          ? _missing
-                          : l10n.statisticsFirstHigherDayOfCycle(
-                              DateOnly.daysBetween(
-                                    fact.firstHigherDay!,
-                                    fact.cycleStart,
-                                  ) +
-                                  1,
-                            ),
-                    ),
-                  ),
-                ),
-                _cell(
-                  context,
-                  KeyedSubtree(
-                    key: ValueKey('statisticsRowLength-$index'),
-                    child: Text(
-                      fact.lengthDays == null
-                          ? _missing
-                          : l10n.termCycleDays(fact.lengthDays!),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            _dataRow(context, index, fact),
         ],
       ),
     );
   }
 
-  Widget _cell(BuildContext context, Widget child) =>
+  TableRow _dataRow(BuildContext context, int index, CycleFact fact) {
+    final l10n = AppLocalizations.of(context);
+    final start = day(fact.cycleStart);
+    final bleeding = '${fact.bleedingDays}';
+    final firstHigher = fact.firstHigherDay == null
+        ? _missing
+        : '${DateOnly.daysBetween(fact.firstHigherDay!, fact.cycleStart) + 1}';
+    final highPhase = fact.riseMarkUntilCycleEndDays?.toString() ?? _missing;
+    final length = fact.lengthDays?.toString() ?? _missing;
+    return TableRow(
+      children: [
+        _dataCell(
+          key: ValueKey('statisticsRowStart-$index'),
+          header: l10n.termCycleStart,
+          value: start,
+        ),
+        _dataCell(
+          key: ValueKey('statisticsRowBleeding-$index'),
+          header: l10n.statisticsBleedingDays,
+          value: bleeding,
+        ),
+        _dataCell(
+          key: ValueKey('statisticsRowFirstHigher-$index'),
+          header: l10n.statisticsTableCircledHigher,
+          value: firstHigher,
+        ),
+        _dataCell(
+          key: ValueKey('statisticsRowHighPhaseDuration-$index'),
+          header: l10n.statisticsTableHighPhaseDuration,
+          value: highPhase,
+        ),
+        _dataCell(
+          key: ValueKey('statisticsRowLength-$index'),
+          header: l10n.statisticsTableLength,
+          value: length,
+        ),
+      ],
+    );
+  }
+
+  Widget _headerCell(BuildContext context, String text) =>
+      _cell(Text(text, style: Theme.of(context).textTheme.labelMedium));
+
+  /// A data cell is announced as its column header plus its value, because the
+  /// bare number alone would reach a screen reader without its column.
+  Widget _dataCell({
+    required Key key,
+    required String header,
+    required String value,
+  }) => _cell(Text(value, key: key, semanticsLabel: '$header, $value'));
+
+  Widget _cell(Widget child) =>
       Padding(padding: const EdgeInsets.all(4), child: child);
 }
 

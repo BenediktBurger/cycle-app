@@ -453,7 +453,7 @@ void main() {
       expect(
         beforeEarliest,
         14,
-        reason: 'its own rise is part of its own observation',
+        reason: 'its own circle is part of its own observation',
       );
 
       // Later print: cycles 2 and 3 exist in the record now; the SAME
@@ -483,7 +483,7 @@ void main() {
         after.earliestFirstHigherCycleDays.single,
         beforeEarliest,
         reason:
-            'later cycles carry no earlier rise here, and even if one '
+            'later cycles carry no earlier circle here, and even if one '
             'did, the truncation at cycle 1 would keep them out',
       );
     });
@@ -571,39 +571,39 @@ void main() {
   });
 
   group('earliest first higher cycle day', () {
-    /// Marks fixture: cycle 2 (start Mar 29) carries a peak AND a
-    /// temperature-rise mark on the SAME day (its marked rise is cycle day 1).
-    /// Cycle 2 produces no measured circle of its own — a rise inside a
-    /// cycle's first six days has its six-low window truncated at the
-    /// cycle's own tracked days, so no baseline and no candidate exist
-    /// there — and its model fact can only come from cycle 1's first
-    /// circle (cycle day 14).
+    /// The record plus cycle-2 lows (Mar 30/31) and the Apr 1 high.
+    List<DailyEntry> divergentEntries() => [
+      ...modelEntries(),
+      DailyEntry(date: d(3, 30), bbtC: 36.4),
+      DailyEntry(date: d(3, 31), bbtC: 36.4),
+      DailyEntry(date: d(4, 1), bbtC: 36.7),
+    ];
+
+    /// [modelMarks] plus cycle-2's peak (Mar 31) and a rise (Mar 30) at/before
+    /// the peak, not above the baseline. First circle: Apr 1, cycle day 4.
     List<CycleMark> divergentMarks() => [
       ...modelMarks(),
-      CycleMark(date: d(3, 29), type: CycleMarkTypes.mucusPeakDay),
-      CycleMark(date: d(3, 29), type: CycleMarkTypes.temperatureRise),
+      CycleMark(date: d(3, 31), type: CycleMarkTypes.mucusPeakDay),
+      CycleMark(date: d(3, 30), type: CycleMarkTypes.temperatureRise),
     ];
 
     test('computed per cycle over the record prefix truncated AT the '
-        'printed cycle (its own rise included)', () {
+        'printed cycle (its own circle included)', () {
       final model = buildPdfExportModel(
-        entries: modelEntries(),
+        entries: divergentEntries(),
         marks: divergentMarks(),
         exportStartsUpTo: d(3, 29),
       );
-      // Cycle 1: rise marked Mar 14, start Mar 1 -> the first circle sits
-      // on the marked day (measured above the baseline, after the peak
-      // Mar 12) -> the umrandete fact is cycle day 14.
+      // Cycle 1's first circle Mar 14 (start Mar 1) -> cycle day 14;
+      // cycle 2's first circle Apr 1 (start Mar 29) -> cycle day 4.
       expect(model.earliestFirstHigherCycleDays.length, 2);
       expect(model.earliestFirstHigherCycleDays[0], 14);
       expect(
         model.earliestFirstHigherCycleDays[1],
-        14,
+        4,
         reason:
-            'cycle 2 qualifies nowhere on its own: its rise on its start '
-            'day sits beside the peak and its truncated six-low window '
-            'yields no measurable circle candidate, so it '
-            "keeps cycle 1's first circle",
+            'cycle 2 circles on Apr 1 — cycle day 4 is the smallest '
+            'first circled day in the prefix',
       );
     });
 
@@ -611,27 +611,26 @@ void main() {
         'earliest stays its own 14 with the divergent cycles 2 and 3 '
         'present in the record', () {
       final model = buildPdfExportModel(
-        entries: modelEntries(),
+        entries: divergentEntries(),
         marks: divergentMarks(),
       );
       expect(
         model.earliestFirstHigherCycleDays,
-        [14, 14, 14],
+        [14, 4, 4],
         reason:
             'the statistic is truncated at the printed cycle, so '
             'later data never leaks into earlier pages',
       );
     });
 
-    test('delegates to the documented helper — the umrandete variant per '
-        'cycle over the record prefix, so the PDF header and statistics '
-        'cannot drift', () {
+    test('delegates to the documented helper over the record prefix, so '
+        'header and statistics cannot drift', () {
       final evaluations = evaluateCycles(
-        modelEntries(),
+        divergentEntries(),
         divergentMarks(),
       ).where((e) => e.cycle.startsAtMark).toList();
       final model = buildPdfExportModel(
-        entries: modelEntries(),
+        entries: divergentEntries(),
         marks: divergentMarks(),
         exportStartsUpTo: d(3, 29),
       );
@@ -649,8 +648,7 @@ void main() {
 
     test('a cycle with rise marks but no circle contributes no fact', () {
       // The same record with only the rise marks: no mucus peak means the
-      // candidate walk yields arrows, so no cycle carries a circle and
-      // every page stays at "—".
+      // walk yields arrows, so no circle exists and every page stays at "—".
       final marks = [
         CycleMark(date: d(3, 1), type: CycleMarkTypes.cycleStart),
         CycleMark(date: d(3, 14), type: CycleMarkTypes.temperatureRise),
@@ -668,16 +666,6 @@ void main() {
   });
 
   group('the paper-history constants fold into every exported page', () {
-    /// Marks variant: cycle 2's rise sits on its own start day, on the
-    /// SAME day as its peak (not a measured circle's day — cycle 2
-    /// produces no circle because its six-low window is truncated at its
-    /// start) — same shape as the earliest-first-higher group's fixture.
-    List<CycleMark> divergentMarks() => [
-      ...modelMarks(),
-      CycleMark(date: d(3, 29), type: CycleMarkTypes.mucusPeakDay),
-      CycleMark(date: d(3, 29), type: CycleMarkTypes.temperatureRise),
-    ];
-
     test('the paper shortest is the every-page minimum against the prefix '
         'minimum (first page: it replaces the "—")', () {
       // Paper 21 beats the in-app 28-day minimum on every page, including
@@ -707,25 +695,37 @@ void main() {
     });
 
     test('the paper earliest first higher min-combines into every page', () {
-      // divergentMarks: cycle 2's rise on its own start day, exactly on
-      // the SAME day as its peak, with no measurable candidate in cycle
-      // 2 (its six-low window is truncated at its start).
-      // Paper 10 undercuts the in-app 14 on every page; paper 16 is beaten
-      // everywhere by cycle 1's first circle (cycle day 14) and never
-      // inflates a page.
+      // modelMarks: cycle 1's first circle sits on Mar 14 (cycle day 14);
+      // cycles 2 and 3 carry no circle, so the in-app prefix minimum stays
+      // 14. Paper 10 undercuts it on every page; paper 16 is beaten
+      // everywhere and never inflates a page.
       final paper10 = buildPdfExportModel(
         entries: modelEntries(),
-        marks: divergentMarks(),
+        marks: modelMarks(),
         earliestFirstHigherCycleDayOutsideApp: 10,
       );
       expect(paper10.earliestFirstHigherCycleDays, [10, 10, 10]);
 
       final paper16 = buildPdfExportModel(
         entries: modelEntries(),
-        marks: divergentMarks(),
+        marks: modelMarks(),
         earliestFirstHigherCycleDayOutsideApp: 16,
       );
       expect(paper16.earliestFirstHigherCycleDays, [14, 14, 14]);
+    });
+
+    test('a rise-only cycle adds no circled fact to its page or the later '
+        'prefixes', () {
+      // The added cycle-2 rise has no peak and no measured candidate: it
+      // carries no circle, so every prefix keeps cycle 1's cycle day 14.
+      final model = buildPdfExportModel(
+        entries: modelEntries(),
+        marks: [
+          ...modelMarks(),
+          CycleMark(date: d(3, 29), type: CycleMarkTypes.temperatureRise),
+        ],
+      );
+      expect(model.earliestFirstHigherCycleDays, [14, 14, 14]);
     });
 
     test('the paper constants add no later-cycle dependence: printing an '
@@ -773,7 +773,7 @@ void main() {
       );
       expect(before.earliestFirstHigherCycleDays, [
         10,
-      ], reason: 'the paper rise on cycle day 10 beats cycle 1\'s own 14');
+      ], reason: 'the paper circled day 10 beats cycle 1\'s own 14');
 
       final after = buildPdfExportModel(
         entries: [...earlyEntries, ...laterEntries],

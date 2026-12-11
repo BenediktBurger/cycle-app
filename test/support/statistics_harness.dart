@@ -36,8 +36,9 @@ List<CycleMark> screenMarks() => [
   CycleMark(date: m(3, 14), type: CycleMarkTypes.temperatureRise),
 ];
 
-/// [screenMarks] plus a cycle-2 rise on its peak day: a rise inside the
-/// cycle's first six days has no six-low baseline, so it never circles.
+/// [screenMarks] plus a cycle-2 rise on its start day (the same day as its
+/// peak): the six-low window has no measured low there, so cycle 2 yields
+/// no circle and cycle 1's circled day stays the figure.
 List<CycleMark> divergentMarks() => [
   ...screenMarks(),
   CycleMark(date: m(3, 29), type: CycleMarkTypes.mucusPeakDay),
@@ -46,9 +47,16 @@ List<CycleMark> divergentMarks() => [
 
 Finder countCard() => find.byKey(const ValueKey('statisticsCard-cyclesCount'));
 Finder metricCard(String id) => find.byKey(ValueKey('statisticsCard-$id'));
-Finder earliestFirstHigherCard() =>
-    find.byKey(const ValueKey('statisticsCard-earliestFirstHigher'));
 Finder helpSheet() => find.byKey(const ValueKey('statisticsHelpSheet'));
+
+/// The cycle table's cell for [column] (`Start`, `Bleeding`, `FirstHigher`,
+/// `HighPhaseDuration`, `Length`) in the fact row [index]; `matchRoot` lets
+/// the cell's own keyed `Text` match as the root.
+Finder cycleTableCell(String column, int index) => find.descendant(
+  of: find.byKey(ValueKey('statisticsRow$column-$index')),
+  matching: find.byType(Text),
+  matchRoot: true,
+);
 
 /// Every title/body pair the sheet renders, in sheet order.
 List<(String, String)> helpEntries(AppLocalizations l10n) => [
@@ -103,8 +111,9 @@ Widget harness({
   ),
 );
 
-/// Pumps [harness] over the 800×1800 surface the cards lay out at and
-/// settles it; the surface reset rides [addTearDown].
+/// Pumps [harness] over the 800×1800 surface the cards lay out at — or over
+/// [surfaceSize] when a scenario pins its own width — and settles it; the
+/// surface reset rides [addTearDown].
 Future<void> pumpStats(
   WidgetTester tester, {
   List<DailyEntry> entries = const [],
@@ -115,8 +124,9 @@ Future<void> pumpStats(
   Locale locale = const Locale('en'),
   Stream<List<DailyEntry>> Function()? entriesStreamFactory,
   Stream<List<CycleMark>> Function()? marksStreamFactory,
+  Size? surfaceSize,
 }) async {
-  await tester.binding.setSurfaceSize(const Size(800, 1800));
+  await tester.binding.setSurfaceSize(surfaceSize ?? const Size(800, 1800));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(
     harness(

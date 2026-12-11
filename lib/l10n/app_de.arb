@@ -240,33 +240,28 @@
   "statisticsNoData": "Sobald ein erster Zyklusbeginn erfasst ist, erscheinen hier Statistiken.",
   "statisticsMetricCycleLength": "Zykluslänge (Tage)",
   "statisticsBleedingDays": "Blutungstage",
-  "statisticsTableCircledHigher": "Umrandete höhere Messung",
+  "statisticsTableCircledHigher": "Erste umrandete höhere Messung (Zyklustag)",
   "@statisticsTableCircledHigher": {
-    "description": "Column header of the cycle table's circled-measurement column."
+    "description": "Column header of the cycle table's circled-measurement column: the header names the cycle-day unit, the cells carry the bare cycle-day number."
+  },
+  "statisticsTableHighPhaseDuration": "Dauer der Hochlage (Tage)",
+  "@statisticsTableHighPhaseDuration": {
+    "description": "Column header of the cycle table's high-phase-duration column: the header names the day unit, the cells carry the bare number of days from the cycle's temperature-rise mark to the cycle's end, or the missing-value dash for a cycle without one."
   },
   "statisticsMetricFirstHigherDay": "Erste umrandete höhere Messung (Zyklustag)",
   "@statisticsMetricFirstHigherDay": {
-    "description": "Card title of the first-higher metric card: the per-cycle first circled higher measurements shown as their cycle-day numbers (the cycle's marked start day is day 1)."
+    "description": "Card title of the first-higher metric card: each cycle's first circled higher measurement after the mucus peak as its cycle-day number (the cycle's marked start day is day 1). The temperature-rise mark is only where the evaluation starts, not this measurement."
   },
   "statisticsMetricFirstHigherUntilEnd": "Dauer der Hochlage (Tage)",
   "@statisticsMetricFirstHigherUntilEnd": {
-    "description": "Card title of the metric card for the duration of the higher phase: the days from a cycle's first circled higher measurement to the cycle's end (that day counts as one)."
+    "description": "Card title of the metric card for the duration of the higher phase: the days from the cycle's temperature-rise mark to the cycle's end (the mark's day counts as one), independently of the mucus peak."
   },
   "statisticsMinimum": "Minimum",
   "statisticsAverage": "Durchschnitt",
   "statisticsMaximum": "Maximum",
   "statisticsEarliestFirstHigher": "Früheste umrandete höhere Messung",
-  "statisticsFirstHigherDayOfCycle": "Zyklustag {n}",
-  "@statisticsFirstHigherDayOfCycle": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    },
-    "description": "Die Zyklustag-Nummer der ersten umrandeten höheren Messung eines Zyklus: der früheste Eintrag unter allen Zyklen im Metrik-Kasten und die umrandete Spalte in der Zyklentabelle."
-  },
   "statisticsCycleTable": "Zyklen-Tabelle",
-  "statisticsTableLength": "Länge",
+  "statisticsTableLength": "Länge (Tage)",
   "statisticsDistribution": "Verteilung",
   "statisticsObservedCyclesTitle": "Beobachtete Zyklen",
   "@statisticsObservedCyclesTitle": {
@@ -311,7 +306,7 @@
         "type": "int"
       }
     },
-    "description": "The cycle-day number of a circled higher measurement (the cycle's marked start day is day 1)."
+    "description": "The cycle-day number of the earliest circled higher measurement — the single figure of the earliest summary card (the cycle's marked start day is day 1)."
   },
   "statisticsShortestOutsideApp": "außerhalb: {n}",
   "@statisticsShortestOutsideApp": {
@@ -329,7 +324,7 @@
         "type": "int"
       }
     },
-    "description": "Earliest-card caption line naming the earliest first-higher cycle day across ALL paper cycles (the settings value), shown when it has a value. Capitalization matches statisticsCycleDay."
+    "description": "Earliest-card caption line naming the cycle day entered in the settings for the records kept before the app (the paper figure) — the transcribed value of the same circled higher measurement — shown when it has a value. Capitalization matches statisticsCycleDay."
   },
   "statisticsHelpShow": "Statistik-Hilfe anzeigen",
   "@statisticsHelpShow": {
@@ -363,7 +358,7 @@
   "@statisticsHelpShortest": {
     "description": "Body under the `statisticsShortest` entry; the title comes from that key."
   },
-  "statisticsHelpEarliestFirstHigher": "Der kleinste Zyklustag, an dem in einem Zyklus die erste umrandete höhere Messung liegt. Der Zyklusbeginn ist Zyklustag 1. Die Zeile „außerhalb“ nennt getrennt den Wert aus der vor der App geführten Aufzeichnung.",
+  "statisticsHelpEarliestFirstHigher": "Der kleinste Zyklustag, an dem die erste umrandete höhere Messung eines Zyklus nach dem Höhepunkt ● liegt. Der Zyklusbeginn ist Zyklustag 1. Der Temperaturanstieg ist nur der Ausgangspunkt der Auswertung, nicht diese Messung. Die Zeile „außerhalb“ nennt den übertragenen Wert derselben umrandeten Messung aus der vor der App geführten Aufzeichnung.",
   "@statisticsHelpEarliestFirstHigher": {
     "description": "Body under the `statisticsEarliestFirstHigher` entry; the title comes from that key."
   },
@@ -375,11 +370,11 @@
   "@statisticsHelpBleedingDuration": {
     "description": "Body under the `statisticsMetricBleedingDuration` entry; the title comes from that key."
   },
-  "statisticsHelpFirstHigherDay": "Der Zyklustag der ersten umrandeten höheren Messung dieses Zyklus.",
+  "statisticsHelpFirstHigherDay": "Der Zyklustag der ersten umrandeten höheren Messung dieses Zyklus nach dem Höhepunkt ●. Der Temperaturanstieg ist nur der Ausgangspunkt der Auswertung, nicht diese Messung.",
   "@statisticsHelpFirstHigherDay": {
     "description": "Body under the `statisticsMetricFirstHigherDay` entry; the title comes from that key."
   },
-  "statisticsHelpFirstHigherUntilEnd": "Von der ersten umrandeten höheren Messung bis zum Zyklusende; der erste Tag zählt mit.",
+  "statisticsHelpFirstHigherUntilEnd": "Die Hochlage beginnt mit dem Temperaturanstieg, unabhängig vom Höhepunkt ●. Gezählt wird vom Tag der Markierung bis zum Zyklusende; der markierte Tag zählt mit. Bei mehreren Temperaturanstiegen zählt der späteste.",
   "@statisticsHelpFirstHigherUntilEnd": {
     "description": "Body under the `statisticsMetricFirstHigherUntilEnd` entry; the title comes from that key."
   },
@@ -407,7 +402,7 @@
   "@statisticsHelpMetricCount": {
     "description": "Body-only paragraph in the statistics help sheet explaining the `statisticsMetricFromCycles` caption; that key carries a plural placeholder and serves as no entry title."
   },
-  "statisticsHelpCycleTable": "Je Zyklus eine Zeile mit Beginn, Blutungstagen, umrandeter höherer Messung und Länge — so lassen sich die Zahlen der Karten nachvollziehen.",
+  "statisticsHelpCycleTable": "Je Zyklus eine Zeile mit Beginn, Blutungstagen, erster umrandeter höherer Messung (Zyklustag), Dauer der Hochlage (Tage) und Länge (Tage) — so lassen sich die Zahlen der Karten nachvollziehen.",
   "@statisticsHelpCycleTable": {
     "description": "Body under the `statisticsCycleTable` entry; the title comes from that key."
   },

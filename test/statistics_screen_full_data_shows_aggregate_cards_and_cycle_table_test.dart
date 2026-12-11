@@ -42,7 +42,7 @@ void main() {
   });
 
   testWidgets('per-metric min/max/average/std-dev cards for cycle length, '
-      'bleeding duration and the first-higher cycle day', (tester) async {
+      'bleeding duration and the circled higher measurement', (tester) async {
     await pumpStats(tester, entries: screenEntries(), marks: screenMarks());
 
     // Cycle length: one counted length (28 days, the open cycle 2 has
@@ -190,14 +190,14 @@ void main() {
     );
 
     // The when-card keyed statisticsCard-firstHigher: cycle-day numbers,
-    // not durations, so the header unit is the cycle-day one — pinned
-    // case-insensitive, the parenthetical's capitalization is l10n's.
+    // not durations, so the header carries the cycle-day unit; the exact
+    // text pins the circled wording.
     expect(metricCard('riseSpan'), findsNothing);
-    final firstHigherDay = metricCard('firstHigher');
-    expect(firstHigherDay, findsOneWidget);
+    final firstHigherCard = metricCard('firstHigher');
+    expect(firstHigherCard, findsOneWidget);
     expect(
       find.descendant(
-        of: firstHigherDay,
+        of: firstHigherCard,
         matching: find.textContaining(
           RegExp(r'\(cycle day\)', caseSensitive: false),
         ),
@@ -205,73 +205,79 @@ void main() {
       findsOneWidget,
       reason: 'the header carries the cycle-day unit',
     );
-    // Cycle 1's rise Mar 14 (measured 36.7 above the 36.4 low, after the
-    // Mar 12 peak) resolves the when-figure — cycle day 14; cycle 2
-    // carries no mark. Single value: min and max duplicate it, no spread.
     expect(
-      find.descendant(of: firstHigherDay, matching: find.text('14')),
+      find.descendant(
+        of: firstHigherCard,
+        matching: find.text('First circled higher measurement (cycle day)'),
+      ),
+      findsOneWidget,
+      reason: 'the header names the circled measurement',
+    );
+    // Cycle 1's first circle Mar 14 (measured 36.7 above the 36.4 low,
+    // after the Mar 12 peak) resolves the when-figure — cycle day 14;
+    // cycle 2 carries no circle. Single value: min and max duplicate it,
+    // no spread.
+    expect(
+      find.descendant(of: firstHigherCard, matching: find.text('14')),
       findsNWidgets(2),
     );
     expect(
-      find.descendant(of: firstHigherDay, matching: find.text('14.0')),
+      find.descendant(of: firstHigherCard, matching: find.text('14.0')),
       findsOneWidget,
     );
     expect(
-      find.descendant(of: firstHigherDay, matching: find.text('0.0')),
+      find.descendant(of: firstHigherCard, matching: find.text('0.0')),
       findsOneWidget,
     );
     expect(
       find.descendant(
-        of: firstHigherDay,
+        of: firstHigherCard,
         matching: find.text(enL10n.statisticsMetricFromCycles(1)),
       ),
       findsOneWidget,
-      reason: 'only cycle 1 carries a resolved first higher',
+      reason: 'only cycle 1 carries a circle',
     );
   });
 
-  testWidgets(
-    'the shared first-higher-until-cycle-end metric keeps the upstream '
-    'counting rule on the shared card shape',
-    (tester) async {
-      await pumpStats(tester, entries: screenEntries(), marks: screenMarks());
+  testWidgets('the shared rise-mark-until-end metric keeps the upstream '
+      'counting rule on the shared card shape', (tester) async {
+    await pumpStats(tester, entries: screenEntries(), marks: screenMarks());
 
-      // The upstream metric: cycle 1's first higher (Mar 14) counts to the
-      // NEXT marked start (Mar 29) -> 15 — the same inclusive rule the
-      // cycle table's column uses, so the metric and the table cannot
-      // disagree. The trailing cycle has no known end here -> no value.
-      final untilEnd = find.byKey(
-        const ValueKey('statisticsMetric-firstHigherUntilEnd'),
-      );
-      expect(untilEnd, findsOneWidget);
-      expect(
-        find.descendant(of: untilEnd, matching: find.textContaining('(days)')),
-        findsOneWidget,
-        reason: 'the unit sits once in the card header',
-      );
-      expect(
-        find.descendant(of: untilEnd, matching: find.text('15')),
-        findsNWidgets(2),
-        reason: 'min and max duplicate the single span, bare',
-      );
-      expect(
-        find.descendant(of: untilEnd, matching: find.text('15.0')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: untilEnd, matching: find.text('0.0')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: untilEnd,
-          matching: find.text(enL10n.statisticsMetricFromCycles(1)),
-        ),
-        findsOneWidget,
-        reason: 'the one qualified span feeds the card',
-      );
-    },
-  );
+    // The upstream metric: cycle 1's rise mark (Mar 14) counts to the
+    // NEXT marked start (Mar 29) -> 15 — the same inclusive rule the
+    // cycle table's column uses, so the metric and the table cannot
+    // disagree. The trailing cycle has no known end here -> no value.
+    final untilEnd = find.byKey(
+      const ValueKey('statisticsMetric-firstHigherUntilEnd'),
+    );
+    expect(untilEnd, findsOneWidget);
+    expect(
+      find.descendant(of: untilEnd, matching: find.textContaining('(days)')),
+      findsOneWidget,
+      reason: 'the unit sits once in the card header',
+    );
+    expect(
+      find.descendant(of: untilEnd, matching: find.text('15')),
+      findsNWidgets(2),
+      reason: 'min and max duplicate the single span, bare',
+    );
+    expect(
+      find.descendant(of: untilEnd, matching: find.text('15.0')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: untilEnd, matching: find.text('0.0')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: untilEnd,
+        matching: find.text(enL10n.statisticsMetricFromCycles(1)),
+      ),
+      findsOneWidget,
+      reason: 'the one qualified span feeds the card',
+    );
+  });
 
   testWidgets('the per-cycle table renders below all other statistics', (
     tester,
@@ -288,8 +294,9 @@ void main() {
     for (final header in [
       'Cycle start',
       'Bleeding days',
-      'Circled higher measurement',
-      'Length',
+      'First circled higher measurement (cycle day)',
+      'Duration of the higher phase (days)',
+      'Length (days)',
     ]) {
       expect(
         find.descendant(of: table, matching: find.text(header)),
@@ -298,70 +305,45 @@ void main() {
     }
 
     // Row 0 (cycle Mar 1..Mar 28): bleeding days 3 (Mar 1-3), first
-    // higher on day 14 of the cycle, length 28 days.
+    // higher on day 14 of the cycle, a 15-day higher phase from the Mar 14
+    // rise to the Mar 29 cycle end, length 28 days.
     expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('statisticsRowStart-0')),
-        matching: find.text('3/1/2026'),
-      ),
-      findsOneWidget,
+      tester.widget<Text>(cycleTableCell('Start', 0)).data,
+      '3/1/2026',
       reason: 'the start column carries the cycle start date',
     );
+    expect(tester.widget<Text>(cycleTableCell('Bleeding', 0)).data, '3');
+    expect(tester.widget<Text>(cycleTableCell('FirstHigher', 0)).data, '14');
     expect(
-      tester
-          .widget<Text>(find.byKey(const ValueKey('statisticsRowBleeding-0')))
-          .data,
-      '3',
+      tester.widget<Text>(cycleTableCell('HighPhaseDuration', 0)).data,
+      '15',
+      reason: 'the row carries its own rise-to-end span',
     );
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('statisticsRowFirstHigher-0')),
-        matching: find.text('Cycle day 14'),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('statisticsRowLength-0')),
-        matching: find.text('28 days'),
-      ),
-      findsOneWidget,
-    );
+    expect(tester.widget<Text>(cycleTableCell('Length', 0)).data, '28');
 
-    // Row 1 (the trailing cycle): no length, no first higher yet. The
-    // other cells carry their values (bleeding days 2, start date).
+    // Row 1 (the trailing cycle): no length, no circle yet, and no rise of
+    // its own, so no higher phase either. The other cells carry their
+    // values (bleeding days 2, start date).
+    expect(tester.widget<Text>(cycleTableCell('Start', 1)).data, '3/29/2026');
+    expect(tester.widget<Text>(cycleTableCell('Bleeding', 1)).data, '2');
     expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('statisticsRowStart-1')),
-        matching: find.text('3/29/2026'),
-      ),
-      findsOneWidget,
+      tester.widget<Text>(cycleTableCell('FirstHigher', 1)).data,
+      '—',
+      reason: 'the trailing cycle carries no circle yet',
     );
     expect(
-      tester
-          .widget<Text>(find.byKey(const ValueKey('statisticsRowBleeding-1')))
-          .data,
-      '2',
+      tester.widget<Text>(cycleTableCell('HighPhaseDuration', 1)).data,
+      '—',
+      reason: 'the trailing cycle carries no rise of its own',
     );
     expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('statisticsRowFirstHigher-1')),
-        matching: find.text('—'),
-      ),
-      findsOneWidget,
-      reason: 'the trailing cycle carries no first higher yet',
-    );
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('statisticsRowLength-1')),
-        matching: find.text('—'),
-      ),
-      findsOneWidget,
+      tester.widget<Text>(cycleTableCell('Length', 1)).data,
+      '—',
       reason: 'the trailing cycle carries no length yet',
     );
 
     // Below ALL other statistics: the table sits lower than the count
-    // card and lower than the first-higher-until-end metric card.
+    // card and lower than the rise-mark-until-end metric card.
     final countCardTop = tester.getTopLeft(
       find.byKey(const ValueKey('statisticsCard-cyclesCount')),
     );
@@ -373,27 +355,22 @@ void main() {
   });
 
   testWidgets('the earliest summary card shows ONE figure: the earliest '
-      'true (umrandete) first higher measurement', (tester) async {
+      'circled higher measurement', (tester) async {
     await pumpStats(tester, entries: screenEntries(), marks: screenMarks());
 
-    expect(
-      earliestFirstHigherCard(),
-      findsNothing,
-      reason: 'the summary card is the single earliest surface',
-    );
     final summaryEarliest = find.byKey(
       const ValueKey('statisticsCard-earliest'),
     );
     expect(summaryEarliest, findsOneWidget);
-    // Cycle 1's rise Mar 14 lies after its Mar 12 peak, start Mar 1: the
-    // true (umrandete) figure is cycle day 14, the card's single figure.
+    // Cycle 1's first circle Mar 14 lies after its Mar 12 peak, start
+    // Mar 1: cycle day 14, the card's single figure.
     expect(
       find.descendant(
         of: summaryEarliest,
         matching: find.textContaining('cycle day 14'),
       ),
       findsOneWidget,
-      reason: 'exactly one figure: the verified in-app day',
+      reason: 'exactly one figure: the in-app circled day',
     );
   });
 
@@ -405,8 +382,8 @@ void main() {
       const ValueKey('statisticsCard-earliest'),
     );
     expect(summaryEarliest, findsOneWidget);
-    // Cycle 1's first circle is the true (umrandete) figure — cycle day
-    // 14 — and cycle 2 adds none: its rise has no measurable circle.
+    // Cycle 1's first circle is cycle day 14 and cycle 2 adds none: its
+    // rise has no measurable circle.
     final figures = tester
         .widgetList<Text>(
           find.descendant(
@@ -418,20 +395,25 @@ void main() {
         .toList();
     expect(figures, [
       'cycle day 14',
-    ], reason: 'the single figure is the true one alone');
+    ], reason: 'the single figure is the circled day alone');
   });
 
   testWidgets('a rise without a measurable circle dashes in the table and '
-      'feeds no metric value', (tester) async {
+      'the circle-less cycle feeds no metric value', (tester) async {
     await pumpStats(tester, entries: screenEntries(), marks: divergentMarks());
 
     expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('statisticsRowFirstHigher-1')),
-        matching: find.text('—'),
-      ),
-      findsOneWidget,
+      tester.widget<Text>(cycleTableCell('FirstHigher', 1)).data,
+      '—',
       reason: 'cycle 2 marks a peak and a rise on one day — no circle exists',
+    );
+    // The duration column is anchored on the rise mark, so the same cycle
+    // still reports its own two-day span (Mar 29 rise to the Mar 31
+    // observed end) — the two columns are not the same fact.
+    expect(
+      tester.widget<Text>(cycleTableCell('HighPhaseDuration', 1)).data,
+      '2',
+      reason: 'cycle 2 owns a rise even though it has no circle',
     );
     expect(
       find.descendant(
@@ -440,6 +422,26 @@ void main() {
       ),
       findsOneWidget,
       reason: 'only cycle 1 contributes a circled cycle day',
+    );
+    // The single value 14: min and max duplicate it, mean 14.0, std-dev
+    // 0.0.
+    expect(
+      find.descendant(of: metricCard('firstHigher'), matching: find.text('14')),
+      findsNWidgets(2),
+    );
+    expect(
+      find.descendant(
+        of: metricCard('firstHigher'),
+        matching: find.text('14.0'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: metricCard('firstHigher'),
+        matching: find.text('0.0'),
+      ),
+      findsOneWidget,
     );
   });
 }
