@@ -464,59 +464,54 @@ final class _CycleTableCard extends StatelessWidget {
             ],
           ),
           for (final (index, fact) in facts.indexed)
-            TableRow(
-              children: [
-                _cell(
-                  context,
-                  KeyedSubtree(
-                    key: ValueKey('statisticsRowStart-$index'),
-                    child: Text(day(fact.cycleStart)),
-                  ),
-                ),
-                _cell(
-                  context,
-                  Text(
-                    '${fact.bleedingDays}',
-                    key: ValueKey('statisticsRowBleeding-$index'),
-                  ),
-                ),
-                _cell(
-                  context,
-                  KeyedSubtree(
-                    key: ValueKey('statisticsRowFirstHigher-$index'),
-                    child: Text(
-                      fact.firstHigherDay == null
-                          ? _missing
-                          : '${DateOnly.daysBetween(fact.firstHigherDay!, fact.cycleStart) + 1}',
-                    ),
-                  ),
-                ),
-                _cell(
-                  context,
-                  KeyedSubtree(
-                    key: ValueKey('statisticsRowHighPhaseDuration-$index'),
-                    child: Text(
-                      fact.riseMarkUntilCycleEndDays == null
-                          ? _missing
-                          : '${fact.riseMarkUntilCycleEndDays!}',
-                    ),
-                  ),
-                ),
-                _cell(
-                  context,
-                  KeyedSubtree(
-                    key: ValueKey('statisticsRowLength-$index'),
-                    child: Text(
-                      fact.lengthDays == null
-                          ? _missing
-                          : '${fact.lengthDays!}',
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            _dataRow(context, index, fact),
         ],
       ),
+    );
+  }
+
+  TableRow _dataRow(BuildContext context, int index, CycleFact fact) {
+    final l10n = AppLocalizations.of(context);
+    final start = day(fact.cycleStart);
+    final bleeding = '${fact.bleedingDays}';
+    final firstHigher = fact.firstHigherDay == null
+        ? _missing
+        : '${DateOnly.daysBetween(fact.firstHigherDay!, fact.cycleStart) + 1}';
+    final highPhase = fact.riseMarkUntilCycleEndDays?.toString() ?? _missing;
+    final length = fact.lengthDays?.toString() ?? _missing;
+    return TableRow(
+      children: [
+        _dataCell(
+          context,
+          key: ValueKey('statisticsRowStart-$index'),
+          header: l10n.termCycleStart,
+          value: start,
+        ),
+        _dataCell(
+          context,
+          key: ValueKey('statisticsRowBleeding-$index'),
+          header: l10n.statisticsBleedingDays,
+          value: bleeding,
+        ),
+        _dataCell(
+          context,
+          key: ValueKey('statisticsRowFirstHigher-$index'),
+          header: l10n.statisticsTableCircledHigher,
+          value: firstHigher,
+        ),
+        _dataCell(
+          context,
+          key: ValueKey('statisticsRowHighPhaseDuration-$index'),
+          header: l10n.statisticsTableHighPhaseDuration,
+          value: highPhase,
+        ),
+        _dataCell(
+          context,
+          key: ValueKey('statisticsRowLength-$index'),
+          header: l10n.statisticsTableLength,
+          value: length,
+        ),
+      ],
     );
   }
 
@@ -524,6 +519,16 @@ final class _CycleTableCard extends StatelessWidget {
     context,
     Text(text, style: Theme.of(context).textTheme.labelMedium),
   );
+
+  /// A data cell is announced as its column header plus its value, because the
+  /// bare number alone would reach a screen reader without its column.
+  Widget _dataCell(
+    BuildContext context, {
+    required Key key,
+    required String header,
+    required String value,
+  }) =>
+      _cell(context, Text(value, key: key, semanticsLabel: '$header, $value'));
 
   Widget _cell(BuildContext context, Widget child) =>
       Padding(padding: const EdgeInsets.all(4), child: child);

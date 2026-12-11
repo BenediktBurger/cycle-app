@@ -50,9 +50,8 @@ Finder metricCard(String id) => find.byKey(ValueKey('statisticsCard-$id'));
 Finder helpSheet() => find.byKey(const ValueKey('statisticsHelpSheet'));
 
 /// The cycle table's cell for [column] (`Start`, `Bleeding`, `FirstHigher`,
-/// `HighPhaseDuration`, `Length`) in the fact row [index]. `matchRoot`
-/// covers the bleeding cell, which keys its `Text` directly while the other
-/// columns key a wrapper.
+/// `HighPhaseDuration`, `Length`) in the fact row [index]; `matchRoot` lets
+/// the cell's own keyed `Text` match as the root.
 Finder cycleTableCell(String column, int index) => find.descendant(
   of: find.byKey(ValueKey('statisticsRow$column-$index')),
   matching: find.byType(Text),
