@@ -28,6 +28,15 @@ the sections above track planned work, git history keeps the record (see
 
 ### Necessary
 
+- **Files touched by the statistics work sit at their size limits**:
+  `test/domain/statistics_test.dart` sits exactly at the 1200-line hard cap,
+  and `test/domain/evaluation_test.dart` (2299),
+  `test/domain/pdf_export_model_test.dart` (1258),
+  `test/pdf/pdf_cycle_pages_test.dart` (2160) and `lib/pdf/cycle_pdf.dart`
+  (1379) sit exactly at their allowlisted counts, so the next edit that
+  would grow them needs a split-by-seam decision first; shrink-only edits
+  are allowed. Needs discussion; not startable.
+
 ### Convenience
 
 ### Deferred for later
