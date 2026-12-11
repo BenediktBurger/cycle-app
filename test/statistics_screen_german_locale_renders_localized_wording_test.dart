@@ -29,8 +29,17 @@ void main() {
     ]) {
       expect(find.textContaining(label), findsWidgets, reason: 'de: "$label"');
     }
-    // The unit lives only in the card headers; the table header spells the
-    // circled measurement out, so that title is not asserted here.
+
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('statisticsCycleTable')),
+        matching: find.text('Umrandete höhere Messung'),
+      ),
+      findsOneWidget,
+      reason: 'de: the cycle table header',
+    );
+    // The three length/duration titles carry their "(Tage)" unit; the bare
+    // form appears nowhere.
     expect(find.text('Zykluslänge'), findsNothing);
     expect(find.text('Blutungsdauer'), findsNothing);
     expect(find.text('Dauer der Hochlage'), findsNothing);

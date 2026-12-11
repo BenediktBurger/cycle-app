@@ -273,36 +273,91 @@ void main() {
       expect(facts.first.cycleStart, DateTime.utc(2026, 3, 2));
     });
 
-    test('first higher facts are null without temperature-rise marks', () {
+    test('both per-cycle facts are null without a rise mark', () {
       final facts = cycleFacts(threeCycleData(), threeCycleStarts());
       for (final fact in facts) {
         expect(fact.firstHigherDay, isNull);
-        expect(fact.firstHigherUntilCycleEndDays, isNull);
+        expect(fact.riseMarkUntilCycleEndDays, isNull);
       }
     });
 
     test('a marked temperature rise without a circled measurement leaves '
-        'the first-higher facts null', () {
-      // No mucus peak and no measured temperatures: no candidate can exist,
-      // so the user-placed rise mark is not a statistic.
+        'the day null and keeps its duration', () {
+      // No mucus peak and no measured temperatures: no candidate can
+      // exist, so the day statistic dashes while the rise mark still
+      // anchors the high-phase duration.
       final facts = cycleFacts(threeCycleData(), [
         ...threeCycleStarts(),
         riseMark(2026, 3, 20),
       ]);
       expect(facts[0].firstHigherDay, isNull);
-      expect(facts[0].firstHigherUntilCycleEndDays, isNull);
-      // The other cycles are untouched.
+      // The cycle runs to the next marked start (Mar 30): Mar 20..29
+      // inclusive = 10 days.
+      expect(facts[0].riseMarkUntilCycleEndDays, 10);
       expect(facts[1].firstHigherDay, isNull);
       expect(facts[3].firstHigherDay, isNull);
     });
 
-    test('the earliest candidate strictly after the mucus peak wins over '
-        'the marked day', () {
-      // The shared evaluation scenario (test/support/fixtures.dart),
-      // September 2026, with a cycle-start mark on its first tracked day:
-      // the temperature-rise mark sits on Sep 14 BEFORE the peak on Sep 15, so
-      // the first candidate is an arrow; the earliest CIRCLE (a candidate
-      // strictly after the peak) is Sep 16 — the resolved first higher.
+    test('several rise marks in one cycle: the latest anchors the '
+        'duration', () {
+      // Re-marking supersedes: the earlier Mar 10 mark stays stored but
+      // does not anchor; Mar 20 anchors the duration. Neither mark carries
+      // a measured candidate, so the day statistic dashes.
+      final facts = cycleFacts(threeCycleData(), [
+        ...threeCycleStarts(),
+        riseMark(2026, 3, 10),
+        riseMark(2026, 3, 20),
+      ]);
+      expect(facts[0].firstHigherDay, isNull);
+      expect(facts[0].riseMarkUntilCycleEndDays, 10);
+    });
+
+    test('a rise mark on an ignored day still anchors the duration', () {
+      // The ignoreTemperature mark excludes Mar 20 from the baseline, the
+      // numbered lows and the candidate walk; it is not a mark deletion,
+      // so the user's rise anchor stands verbatim. With no measured
+      // candidate the day statistic dashes.
+      final facts = cycleFacts(threeCycleData(), [
+        ...threeCycleStarts(),
+        excludedDay(2026, 3, 20),
+        riseMark(2026, 3, 20),
+      ]);
+      expect(facts[0].firstHigherDay, isNull);
+      expect(facts[0].riseMarkUntilCycleEndDays, 10);
+    });
+
+    test('a rise mark on the cycle start day counts its duration, not a '
+        'cycle day', () {
+      final facts = cycleFacts(threeCycleData(), [
+        ...threeCycleStarts(),
+        riseMark(2026, 3, 2),
+      ]);
+      expect(facts[0].firstHigherDay, isNull);
+      // Mar 2..Mar 29 inclusive: 28 days.
+      expect(facts[0].riseMarkUntilCycleEndDays, 28);
+    });
+
+    test('a rise mark at/after the trailing cycle\'s observed end observes '
+        'no duration', () {
+      // Tracked days end on Mar 3: a rise on the observed-end day Mar 4 or a
+      // later untracked span day Mar 5 leaves no high-phase day.
+      final entries = [d(2026, 3, 2, bleeding: Bleeding.medium), d(2026, 3, 3)];
+      for (final riseDay in [4, 5]) {
+        final facts = cycleFacts(entries, [
+          start(2026, 3, 2),
+          riseMark(2026, 3, riseDay),
+        ]);
+        expect(facts.single.firstHigherDay, isNull);
+        expect(facts.single.riseMarkUntilCycleEndDays, isNull);
+      }
+    });
+
+    test('a rise at/before the mucus peak keeps the first circle as the day '
+        'fact and the rise as the duration anchor', () {
+      // The shared September scenario with a cycle-start mark on its first
+      // tracked day: the rise mark sits on Sep 14 BEFORE the peak on Sep 15,
+      // so the candidate walk starts with arrows — the day fact is the first
+      // circle Sep 16, while the duration starts at the rise mark.
       final facts = cycleFacts(evaluationScenarioEntries(), [
         start(2026, 9, 6),
         mucusPeak(2026, 9, 15),
@@ -312,17 +367,17 @@ void main() {
       expect(facts.single.cycleStart, DateTime.utc(2026, 9, 6));
       expect(facts.single.firstHigherDay, DateTime.utc(2026, 9, 16));
       // Trailing cycle: end exclusive is one day past the last tracked
-      // day (Sep 16), so the first higher until the cycle end is 1 day
-      // (Sep 16 itself, inclusively counted).
-      expect(facts.single.firstHigherUntilCycleEndDays, 1);
+      // day (Sep 16), so the rise until the cycle end is 3 days
+      // (Sep 14..Sep 16, inclusively counted).
+      expect(facts.single.riseMarkUntilCycleEndDays, 3);
       // The scenario carries no bleeding: zero bleeding days.
       expect(facts.single.bleedingDays, 0);
     });
 
-    test('a data-less trailing cycle observes no end — the fact row keeps '
-        'its start, the span facts stay null', () {
+    test('a data-less trailing cycle observes no end — its day and duration '
+        'stay null', () {
       // The fresh May 10 mark opens a cycle with no tracked day after it:
-      // nothing to measure against and no observed end.
+      // nothing is measured and no observed end exists.
       final entries = [d(2026, 3, 2, bleeding: Bleeding.medium), d(2026, 3, 3)];
       final facts = cycleFacts(entries, [
         start(2026, 3, 2),
@@ -333,7 +388,7 @@ void main() {
       expect(facts[1].cycleStart, DateTime.utc(2026, 5, 10));
       expect(facts[1].firstHigherDay, isNull);
       expect(facts[1].lengthDays, isNull);
-      expect(facts[1].firstHigherUntilCycleEndDays, isNull);
+      expect(facts[1].riseMarkUntilCycleEndDays, isNull);
       expect(facts[1].bleedingDays, 0);
     });
 
@@ -354,13 +409,56 @@ void main() {
       ];
       final facts = cycleFacts(entries, marks);
       // Cycle 2: Mar 30 is its measured low and its peak, Mar 31 the rise
-      // above it — a circle on Mar 31; the fresh May 10 start is its
-      // observed cycle end exclusive -> Mar 31..May 9 inclusive = 40 days.
+      // above it — the first circle on Mar 31; the fresh May 10 start is
+      // its observed cycle end exclusive -> Mar 31..May 9 inclusive = 40
+      // days from the rise mark.
       expect(facts[1].firstHigherDay, DateTime.utc(2026, 3, 31));
-      expect(facts[1].firstHigherUntilCycleEndDays, 40);
+      expect(facts[1].riseMarkUntilCycleEndDays, 40);
       // The fresh data-less cycle itself: no circle, no span.
       expect(facts[2].firstHigherDay, isNull);
-      expect(facts[2].firstHigherUntilCycleEndDays, isNull);
+      expect(facts[2].riseMarkUntilCycleEndDays, isNull);
+    });
+
+    test('an unmeasured rise day reports the later circle as the day fact', () {
+      // The unmeasured rise Mar 5 is followed by the peak Mar 6 and the
+      // measured Mar 8 — the first circle; the duration starts at the rise.
+      final entries = [
+        d(2026, 3, 1, bleeding: Bleeding.medium),
+        d(2026, 3, 2, bbtC: 36.4),
+        d(2026, 3, 3, bbtC: 36.4),
+        d(2026, 3, 4, bbtC: 36.4),
+        d(2026, 3, 8, bbtC: 36.7),
+        d(2026, 3, 29, bleeding: Bleeding.medium),
+      ];
+      final facts = cycleFacts(entries, [
+        start(2026, 3, 1),
+        start(2026, 3, 29),
+        mucusPeak(2026, 3, 6),
+        riseMark(2026, 3, 5),
+      ]);
+      expect(facts[0].firstHigherDay, DateTime.utc(2026, 3, 8));
+      // Rise Mar 5 to the next start Mar 29: Mar 5..28 = 24 days.
+      expect(facts[0].riseMarkUntilCycleEndDays, 24);
+    });
+
+    test('a measured rise day after the peak is the circle and the duration '
+        'anchor alike', () {
+      final entries = [
+        d(2026, 3, 1, bleeding: Bleeding.medium),
+        d(2026, 3, 2, bbtC: 36.4),
+        d(2026, 3, 3, bbtC: 36.4),
+        d(2026, 3, 4, bbtC: 36.4),
+        d(2026, 3, 5, bbtC: 36.7),
+        d(2026, 3, 29, bleeding: Bleeding.medium),
+      ];
+      final facts = cycleFacts(entries, [
+        start(2026, 3, 1),
+        start(2026, 3, 29),
+        mucusPeak(2026, 3, 4),
+        riseMark(2026, 3, 5),
+      ]);
+      expect(facts[0].firstHigherDay, DateTime.utc(2026, 3, 5));
+      expect(facts[0].riseMarkUntilCycleEndDays, 24);
     });
   });
 
@@ -374,14 +472,14 @@ void main() {
       expect(stats.cycleLengths.average, isNull);
       expect(stats.cycleLengths.stdDev, isNull);
       expect(stats.bleedingDays.average, isNull);
-      expect(stats.firstHigherUntilCycleEnd.average, isNull);
+      expect(stats.riseMarkUntilCycleEnd.average, isNull);
       expect(stats.firstHigherCycleDays.min, isNull);
       expect(stats.firstHigherCycleDays.max, isNull);
       expect(stats.firstHigherCycleDays.average, isNull);
       expect(stats.firstHigherCycleDays.stdDev, isNull);
       expect(stats.cycleLengths.count, 0);
       expect(stats.bleedingDays.count, 0);
-      expect(stats.firstHigherUntilCycleEnd.count, 0);
+      expect(stats.riseMarkUntilCycleEnd.count, 0);
       expect(stats.firstHigherCycleDays.count, 0);
     });
 
@@ -395,10 +493,10 @@ void main() {
 
       // The per-metric counts are the input lists' lengths — lengths
       // without the open trailing cycle, bleeding across every fact row,
-      // the first-higher metrics on their qualifying facts.
+      // the circled-day and duration metrics on their qualifying facts.
       expect(stats.cycleLengths.count, 3);
       expect(stats.bleedingDays.count, 4);
-      expect(stats.firstHigherUntilCycleEnd.count, 1);
+      expect(stats.riseMarkUntilCycleEnd.count, 1);
       expect(stats.firstHigherCycleDays.count, 1);
 
       // Lengths [28, 28, 28] (the trailing cycle contributes none).
@@ -413,15 +511,16 @@ void main() {
       expect(stats.bleedingDays.average, closeTo(1.75, 0.0001));
       expect(stats.bleedingDays.stdDev, closeTo(0.4330127, 0.0001));
 
-      // First higher until cycle end: only cycle 1 carries a circle
-      // (Mar 20 to the next start Mar 30 = 10 days).
-      expect(stats.firstHigherUntilCycleEnd.min, 10);
-      expect(stats.firstHigherUntilCycleEnd.max, 10);
-      expect(stats.firstHigherUntilCycleEnd.average, closeTo(10.0, 0.0001));
-      expect(stats.firstHigherUntilCycleEnd.stdDev, closeTo(0.0, 0.0001));
+      // High-phase duration: only cycle 1 carries a rise mark (Mar 20 to
+      // the next start Mar 30 = 10 days).
+      expect(stats.riseMarkUntilCycleEnd.min, 10);
+      expect(stats.riseMarkUntilCycleEnd.max, 10);
+      expect(stats.riseMarkUntilCycleEnd.average, closeTo(10.0, 0.0001));
+      expect(stats.riseMarkUntilCycleEnd.stdDev, closeTo(0.0, 0.0001));
     });
 
-    test('earliest first higher prefers the smallest day-of-cycle offset', () {
+    test('earliest circled measurement prefers the smallest day-of-cycle '
+        'offset', () {
       // Cycle 1: circle Mar 20, start Mar 2 -> cycle day 19; cycle 3
       // (Apr 27..): circle May 1 -> cycle day 5 — the fifth day wins.
       final stats = cycleStatistics(circledThreeCycleData(), [
@@ -437,8 +536,7 @@ void main() {
       expect(stats.firstHigherCycleDays.stdDev, closeTo(7.0, 0.0001));
     });
 
-    test('a three-cycle first-higher day distribution: min, max, mean, '
-        'std', () {
+    test('a three-cycle circled-day distribution: min, max, mean, std', () {
       // Cycle 1 (start Mar 2): circle Mar 20 -> day 19; cycle 2 (start
       // Mar 30): circle Apr 6 -> day 8; cycle 3 (start Apr 27): circle
       // May 1 -> day 5. Mean 32/3; population std = sqrt(36.2222...).
@@ -469,17 +567,37 @@ void main() {
       expect(stats.facts, hasLength(4));
       expect(stats.firstHigherCycleDays.min, isNull);
     });
+
+    test('rise-only cycles feed the duration metric only', () {
+      // Two mark-driven cycles without any measured temperature: their
+      // rise marks anchor the duration, while no circled candidate exists,
+      // so the day metric stays empty.
+      final stats = cycleStatistics(threeCycleData(), [
+        ...threeCycleStarts(),
+        riseMark(2026, 3, 20),
+        riseMark(2026, 4, 6),
+      ]);
+      // Cycle 1: Mar 20 to Mar 30 = 10 days. Cycle 2: Apr 6 to Apr 27 =
+      // 21 days.
+      expect(stats.riseMarkUntilCycleEnd.count, 2);
+      expect(stats.riseMarkUntilCycleEnd.min, 10);
+      expect(stats.riseMarkUntilCycleEnd.max, 21);
+      expect(stats.firstHigherCycleDays.count, 0);
+      expect(stats.firstHigherCycleDays.min, isNull);
+      expect(stats.firstHigherCycleDays.max, isNull);
+      expect(stats.firstHigherCycleDays.average, isNull);
+      expect(stats.firstHigherCycleDays.stdDev, isNull);
+    });
   });
 
   // The per-cycle statistics scenario: three marked cycles
   //   cycle 1: start Mar 1 — bleeding Mar 1-4 with an interruption on Mar 3
   //            (4 bleeding-window days, interruption counts through), rise
   //            mark Mar 14, mucus peak Mar 12; six measured lows Mar 8-13
-  //            at 36.4 and the rise day Mar 14 at 36.7 — a circle on the
-  //            rise day
+  //            at 36.4 and the rise day Mar 14 at 36.7
   //   cycle 2: start Mar 29 — no bleeding day, rise mark Mar 31, mucus
   //            peak Mar 30; one measured low Mar 29 (36.4) and the rise day
-  //            Mar 31 at 36.7 — a circle on the rise day
+  //            Mar 31 at 36.7
   //   cycle 3: start Apr 27 — bleeding Apr 27-28, no temperature-rise mark
   // (Mar 3 clear: shows the interruption counting through the span.)
   List<DailyEntry> perCycleEntries() => [
@@ -646,23 +764,18 @@ void main() {
 
   group('earliestFirstHigherCycleDay', () {
     test('cycle-day minimum over the first circled candidates', () {
-      // Cycle 1: the rise mark Mar 14 IS the first circle (measured 36.7
-      // above the 36.4 low baseline, after the peak Mar 12) — cycle day
-      // 14. Cycle 2: the rise mark Mar 31 IS the first circle (measured
-      // 36.7 above the 36.4 low, after the peak Mar 30) — cycle day 3.
-      final earliest = earliestFirstHigherCycleDay(perCycleEvaluations());
-      expect(earliest, 3, reason: 'the minimum over the first circles');
+      // Cycle 1's first circle Mar 14 (after the peak Mar 12) is cycle day
+      // 14; cycle 2's Mar 31 circle is cycle day 3 — the minimum wins.
+      final day = earliestFirstHigherCycleDay(perCycleEvaluations());
+      expect(day, 3, reason: 'the minimum over the first circles');
     });
 
     test('a rise at/before the mucus peak qualifies at the first measured '
-        'above-baseline day after it (umrandete Messung)', () {
-      // Cycle 1: rise mark Mar 4 (cycle day 4), peak Mar 6 — the first
-      // measured above-baseline day after the peak is Mar 7 (36.8 above
-      // the 36.4 low), so the first circle is cycle day 7 while the mark
-      // sits on day 4.
-      // Cycle 2: rise Apr 6 (cycle day 9; start Mar 29 = day 1), peak
-      // Apr 2 — the rise day is itself measured (36.7) and lies after the
-      // peak, so the first circle is the rise day.
+        'above-baseline day after it', () {
+      // Cycle 1: rise Mar 4, peak Mar 6 — the first measured
+      // above-baseline day after the peak is Mar 7 (cycle day 7), while the
+      // mark sits on day 4. Cycle 2's measured rise Apr 6 circles on its
+      // rise day (cycle day 9).
       final entries = [
         d(2026, 3, 1, bbtC: 36.4),
         d(2026, 3, 2, bbtC: 36.4),
@@ -680,11 +793,9 @@ void main() {
         mucusPeak(2026, 4, 2),
         riseMark(2026, 4, 6),
       ];
-      final earliest = earliestFirstHigherCycleDay(
-        evaluateCycles(entries, marks),
-      );
+      final day = earliestFirstHigherCycleDay(evaluateCycles(entries, marks));
       expect(
-        earliest,
+        day,
         7,
         reason:
             'the minimum over the first circled candidates: Mar 7 '
@@ -695,8 +806,8 @@ void main() {
 
     test('on-peak, after-peak and gap-stopped rises follow the '
         "evaluation's circles", () {
-      // The arrow/circle rule matrix lives in the evaluation tests; this
-      // guard only pins the three rule outcomes on the statistics side.
+      // The arrow/circle rule matrix lives in the evaluation tests; only
+      // the three rule outcomes are pinned here.
       var earliest = earliestFirstHigherCycleDay(
         evaluateCycles(
           [
@@ -706,11 +817,9 @@ void main() {
           [start(2026, 3, 1), mucusPeak(2026, 3, 6), riseMark(2026, 3, 6)],
         ),
       );
-      // The rise mark sits ON the peak day: the marked day itself is
-      // unmeasured, so the first circle is the measured day after the
-      // peak (Mar 7, cycle day 7).
+      // The rise mark sits ON the peak day and is unmeasured: the first
+      // circle is the measured day after the peak (Mar 7, cycle day 7).
       expect(earliest, 7);
-
       // Rise fully after the peak with its marked day measured: the rise
       // day is itself the first circle.
       earliest = earliestFirstHigherCycleDay(
@@ -724,8 +833,8 @@ void main() {
       );
       expect(earliest, 8);
 
-      // App convention "gap tolerance" gap-stopped evaluation: no candidate
-      // after the peak exists, so the cycle carries no circle.
+      // App convention "gap tolerance" gap-stopped evaluation: the
+      // candidates stay at/before the peak, so the cycle carries no circle.
       final stopped = evaluateCycles(
         [
           for (var day = 1; day <= 4; day++) d(2026, 3, day, bbtC: 36.4),
@@ -744,12 +853,9 @@ void main() {
     });
 
     test('a qualifying day can never collide with the next cycle start', () {
-      // A circle candidate comes from the evaluation walk, which stops at
-      // the cycle's own end = the day before the next mark-driven start:
-      // cycle 1 (Mar 1..Mar 5, cycle 2 opens Mar 6) peaks on Mar 4 and
-      // its last day Mar 5 measures 36.9 above the baseline — the first
-      // circle qualifies at cycle day 5. Peak + 1 (Mar 6) is cycle 2's
-      // start and is never counted for cycle 1.
+      // Cycle 1 (Mar 1..Mar 5) peaks on Mar 4; its last day Mar 5 measures
+      // 36.9 above the baseline, so the first circle is cycle day 5. Peak + 1
+      // (Mar 6) is cycle 2's start and is never counted for cycle 1.
       final entries = [
         d(2026, 3, 1, bbtC: 36.4),
         d(2026, 3, 2, bbtC: 36.4),
@@ -763,11 +869,9 @@ void main() {
         mucusPeak(2026, 3, 4),
         riseMark(2026, 3, 3),
       ];
-      final earliest = earliestFirstHigherCycleDay(
-        evaluateCycles(entries, marks),
-      );
+      final day = earliestFirstHigherCycleDay(evaluateCycles(entries, marks));
       expect(
-        earliest,
+        day,
         5,
         reason:
             "the day before the next cycle's start is still this "
@@ -789,16 +893,13 @@ void main() {
         mucusPeak(2026, 3, 6),
         riseMark(2026, 3, 5),
       ];
-      final earliest = earliestFirstHigherCycleDay(
-        evaluateCycles(entries, marks),
-      );
-      expect(earliest, 8);
+      final day = earliestFirstHigherCycleDay(evaluateCycles(entries, marks));
+      expect(day, 8);
     });
 
     test('no measured above-baseline day after the peak: no circle', () {
-      // The same mark shape as the fixture above, but nothing is ever
-      // measured above the baseline after the peak: the cycle carries no
-      // circle.
+      // Nothing is ever measured above the baseline after the peak, so the
+      // cycle carries no circle.
       final entries = [
         for (var day = 1; day <= 4; day++) d(2026, 3, day, bbtC: 36.4),
       ];
@@ -807,17 +908,14 @@ void main() {
         mucusPeak(2026, 3, 6),
         riseMark(2026, 3, 5),
       ];
-      final earliest = earliestFirstHigherCycleDay(
-        evaluateCycles(entries, marks),
-      );
-      expect(earliest, isNull);
+      final day = earliestFirstHigherCycleDay(evaluateCycles(entries, marks));
+      expect(day, isNull);
     });
 
     test('a rise after the peak whose marked day carries no above-baseline '
         'temperature qualifies at the first circle, not at the mark', () {
-      // The rise mark (Mar 8) is after the peak (Mar 6) but unmeasured;
-      // the first measured above-baseline day is Mar 9 — the first
-      // circle, cycle day 9, not the marked day 8.
+      // The rise mark (Mar 8) is after the peak (Mar 6) but unmeasured:
+      // the first circle is the later Mar 9, cycle day 9, not the mark.
       final entries = [
         for (var day = 2; day <= 7; day++) d(2026, 3, day, bbtC: 36.4),
         d(2026, 3, 9, bbtC: 36.7),
@@ -829,8 +927,8 @@ void main() {
       ];
       final evaluations = evaluateCycles(entries, marks);
       expect(evaluations.single.riseMarkConsistent, isFalse);
-      final earliest = earliestFirstHigherCycleDay(evaluations);
-      expect(earliest, 9);
+      final day = earliestFirstHigherCycleDay(evaluations);
+      expect(day, 9);
     });
 
     test('null when nothing qualifies', () {
@@ -850,6 +948,27 @@ void main() {
       expect(earliest, isNull);
     });
 
+    test('several rise marks in one cycle: the latest mark anchors the '
+        'walk', () {
+      // The latest rise Mar 12 opens the six-low window Mar 6-11
+      // (measured 36.4) and the candidate walk; Mar 14 is the first
+      // measured day above that baseline after the peak — cycle day 14.
+      // The superseded Mar 5 mark would find no baseline at all.
+      final entries = [
+        DailyEntry(date: DateTime(2026, 3, 1)),
+        for (var day = 6; day <= 11; day++) d(2026, 3, day, bbtC: 36.4),
+        d(2026, 3, 14, bbtC: 36.8),
+      ];
+      final marks = [
+        start(2026, 3, 1),
+        mucusPeak(2026, 3, 12),
+        riseMark(2026, 3, 5),
+        riseMark(2026, 3, 12),
+      ];
+      final day = earliestFirstHigherCycleDay(evaluateCycles(entries, marks));
+      expect(day, 14);
+    });
+
     test('the leading pre-mark group is ignored', () {
       final entries = [d(2026, 2, 20), d(2026, 3, 1)];
       final marks = [
@@ -859,10 +978,8 @@ void main() {
         riseMark(2026, 2, 25),
         start(2026, 3, 1),
       ];
-      final earliest = earliestFirstHigherCycleDay(
-        evaluateCycles(entries, marks),
-      );
-      expect(earliest, isNull);
+      final day = earliestFirstHigherCycleDay(evaluateCycles(entries, marks));
+      expect(day, isNull);
     });
   });
 
@@ -880,7 +997,7 @@ void main() {
         int bleedingDays,
         DateTime? firstHigherDay,
         int? lengthDays,
-        int? firstHigherUntilCycleEndDays,
+        int? riseMarkUntilCycleEndDays,
       })
     >
     factRecords(List<CycleFact> facts) => [
@@ -890,7 +1007,7 @@ void main() {
           bleedingDays: fact.bleedingDays,
           firstHigherDay: fact.firstHigherDay,
           lengthDays: fact.lengthDays,
-          firstHigherUntilCycleEndDays: fact.firstHigherUntilCycleEndDays,
+          riseMarkUntilCycleEndDays: fact.riseMarkUntilCycleEndDays,
         ),
     ];
 
@@ -980,20 +1097,20 @@ void main() {
         );
         expect(
           (
-            fromPass.firstHigherUntilCycleEnd.min,
-            fromPass.firstHigherUntilCycleEnd.max,
-            fromPass.firstHigherUntilCycleEnd.average,
-            fromPass.firstHigherUntilCycleEnd.stdDev,
-            fromPass.firstHigherUntilCycleEnd.count,
+            fromPass.riseMarkUntilCycleEnd.min,
+            fromPass.riseMarkUntilCycleEnd.max,
+            fromPass.riseMarkUntilCycleEnd.average,
+            fromPass.riseMarkUntilCycleEnd.stdDev,
+            fromPass.riseMarkUntilCycleEnd.count,
           ),
           (
-            whole.firstHigherUntilCycleEnd.min,
-            whole.firstHigherUntilCycleEnd.max,
-            whole.firstHigherUntilCycleEnd.average,
-            whole.firstHigherUntilCycleEnd.stdDev,
-            whole.firstHigherUntilCycleEnd.count,
+            whole.riseMarkUntilCycleEnd.min,
+            whole.riseMarkUntilCycleEnd.max,
+            whole.riseMarkUntilCycleEnd.average,
+            whole.riseMarkUntilCycleEnd.stdDev,
+            whole.riseMarkUntilCycleEnd.count,
           ),
-          reason: 'the first-higher-until-end aggregates',
+          reason: 'the rise-mark-until-end aggregates',
         );
         expect(
           (
@@ -1010,7 +1127,7 @@ void main() {
             whole.firstHigherCycleDays.stdDev,
             whole.firstHigherCycleDays.count,
           ),
-          reason: 'the first-higher-day aggregates',
+          reason: 'the circled-day aggregates',
         );
       }
     });
@@ -1041,7 +1158,7 @@ void main() {
       expect(facts[2].bleedingDays, 1);
       expect(facts[2].lengthDays, 28);
       expect(facts[2].firstHigherDay, isNull);
-      expect(facts[2].firstHigherUntilCycleEndDays, isNull);
+      expect(facts[2].riseMarkUntilCycleEndDays, isNull);
       expect(facts[3].cycleStart, DateTime.utc(2026, 5, 25));
       expect(facts[3].bleedingDays, 2);
       expect(facts[3].lengthDays, isNull);

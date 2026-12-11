@@ -6,10 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/statistics_harness.dart';
 
 void main() {
-  testWidgets('the earliest summary card shows the one true in-app figure '
+  testWidgets('the earliest summary card shows the one in-app figure '
       'and one outside line for the paper figure', (tester) async {
-    // In-app the true (umrandete) figure is cycle day 14; the paper rise
-    // on cycle day 5 shows only on the outside line.
+    // In-app the circled figure is cycle day 14; the paper figure on
+    // cycle day 5 shows only on the outside line.
     await pumpStats(
       tester,
       entries: screenEntries(),
@@ -48,9 +48,7 @@ void main() {
   });
 
   testWidgets('the earliest summary card without a paper value: the one '
-      'true in-app figure and neither hint line nor outside line', (
-    tester,
-  ) async {
+      'in-app figure and neither hint line nor outside line', (tester) async {
     await pumpStats(tester, entries: screenEntries(), marks: screenMarks());
     final summaryEarliest = find.byKey(
       const ValueKey('statisticsCard-earliest'),
@@ -96,8 +94,8 @@ void main() {
 
   testWidgets('a paper earliest first higher surfaces on the summary '
       'card only', (tester) async {
-    // In-app the true (umrandete) figure is cycle day 14; a paper rise
-    // on cycle day 5 exists only as the summary row's outside line.
+    // In-app the circled figure is cycle day 14; a paper figure of cycle
+    // day 5 exists only as the summary row's outside line.
     await pumpStats(
       tester,
       entries: screenEntries(),
@@ -130,10 +128,10 @@ void main() {
 
   testWidgets('a divergent record with a paper earliest keeps the one true '
       'figure on the summary card plus the outside line', (tester) async {
-    // The divergent in-app record (marked rise = 1, true figure = 14 —
-    // cycle 2 carries no measurable circle) with paper 5 pinned: the card
-    // keeps its single true figure, the paper figure shows on the one
-    // outside line.
+    // The divergent in-app record (cycle 2's rise on cycle day 1, circled
+    // figure = 14 — cycle 2 carries no measurable circle) with paper 5
+    // pinned: the card keeps its single circled figure, the paper figure
+    // shows on the one outside line.
     await pumpStats(
       tester,
       entries: screenEntries(),
@@ -147,7 +145,7 @@ void main() {
     expect(
       find.descendant(of: summaryEarliest, matching: find.text('cycle day 14')),
       findsOneWidget,
-      reason: 'the single figure: the true in-app day',
+      reason: 'the single figure: the circled in-app day',
     );
     expect(
       find.descendant(
@@ -159,13 +157,13 @@ void main() {
     );
   });
 
-  testWidgets('a paper earliest cannot qualify the true figure in-app: '
+  testWidgets('a paper earliest cannot qualify the circled figure in-app: '
       'the summary card shows the dash plus the outside line', (tester) async {
     // The narrow combination: the in-app cycle has a rise but NO marked
-    // mucus peak, so no true (umrandete) figure qualifies in-app. The
-    // follow-up start (Mar 29) gives the cycle a countable length so the
-    // summary row renders; the paper earliest value is pinned and
-    // surfaces as the card's outside line.
+    // mucus peak, so no circled figure qualifies in-app. The follow-up
+    // start (Mar 29) gives the cycle a countable length so the summary row
+    // renders; the paper earliest value is pinned and surfaces as the
+    // card's outside line.
     await pumpStats(
       tester,
       entries: [
@@ -188,7 +186,7 @@ void main() {
       findsOneWidget,
       reason:
           'the single figure dashes — the rise has no marked peak, so it '
-          'is never an umrandete Messung in-app',
+          'is never a circled measurement in-app',
     );
     expect(
       find.descendant(
@@ -200,11 +198,11 @@ void main() {
     );
   });
 
-  testWidgets('without data the true figure alone dashes on the summary '
-      'card (no figure from the marked rise, no outside line)', (tester) async {
-    // The in-app cycle again has a rise but NO marked peak: no true
-    // (umrandete) figure qualifies in-app. The follow-up start (Mar 29)
-    // gives the cycle a countable length so the summary row renders.
+  testWidgets('a rise without a marked peak dashes on the summary card '
+      '(no outside line)', (tester) async {
+    // The in-app cycle carries a rise mark but no mucus peak, so no circled
+    // figure qualifies in-app. The follow-up start (Mar 29) gives the cycle
+    // a countable length so the summary row renders.
     await pumpStats(
       tester,
       entries: [
@@ -224,9 +222,7 @@ void main() {
     expect(
       find.descendant(of: summaryEarliest, matching: find.text('—')),
       findsOneWidget,
-      reason:
-          'the single figure dashes — the rise has no marked peak, so it '
-          'is never an umrandete Messung in-app',
+      reason: 'the rise has no marked peak — no circle, no in-app figure',
     );
     expect(
       find.descendant(

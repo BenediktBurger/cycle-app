@@ -180,7 +180,7 @@ class StatistikScreen extends ConsumerWidget {
         _MetricCard(
           key: const ValueKey('statisticsMetric-firstHigherUntilEnd'),
           title: l10n.statisticsMetricFirstHigherUntilEnd,
-          detail: _descriptiveDetail(stats.firstHigherUntilCycleEnd),
+          detail: _descriptiveDetail(stats.riseMarkUntilCycleEnd),
         ),
         const SizedBox(height: 8),
         if (stats.facts.isNotEmpty)

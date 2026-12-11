@@ -36,8 +36,9 @@ List<CycleMark> screenMarks() => [
   CycleMark(date: m(3, 14), type: CycleMarkTypes.temperatureRise),
 ];
 
-/// [screenMarks] plus a cycle-2 rise on its peak day: a rise inside the
-/// cycle's first six days has no six-low baseline, so it never circles.
+/// [screenMarks] plus a cycle-2 rise on its start day (the same day as its
+/// peak): the six-low window has no measured low there, so cycle 2 yields
+/// no circle and cycle 1's circled day stays the figure.
 List<CycleMark> divergentMarks() => [
   ...screenMarks(),
   CycleMark(date: m(3, 29), type: CycleMarkTypes.mucusPeakDay),
@@ -46,8 +47,6 @@ List<CycleMark> divergentMarks() => [
 
 Finder countCard() => find.byKey(const ValueKey('statisticsCard-cyclesCount'));
 Finder metricCard(String id) => find.byKey(ValueKey('statisticsCard-$id'));
-Finder earliestFirstHigherCard() =>
-    find.byKey(const ValueKey('statisticsCard-earliestFirstHigher'));
 Finder helpSheet() => find.byKey(const ValueKey('statisticsHelpSheet'));
 
 /// Every title/body pair the sheet renders, in sheet order.

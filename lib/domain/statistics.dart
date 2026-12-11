@@ -17,10 +17,12 @@
 // not a settled rule. No cap, no exclusion is applied in this layer.
 //
 // The per-cycle facts below REUSE [evaluateCycles]
-// (lib/domain/evaluation.dart) for the first circled candidate: the
-// evaluated candidates are arithmetic render-time artifacts, and walking
-// them to the first circle is a selection, not a statement — the file
-// stays free of any fertility claim.
+// (lib/domain/evaluation.dart) for two selections: the cycle's first
+// circled candidate ([CycleEvaluation.candidateMeasurements] filtered to
+// [MarkKind.circle]) for the day statistic, and its latest temperature-rise
+// mark ([CycleEvaluation.riseDay]) for the high-phase duration. Both are
+// render-time selections, not statements — the file stays free of any
+// fertility claim.
 
 import 'dart:math' as math;
 
@@ -217,8 +219,7 @@ List<int?> cycleBleedingDurationsInDays(List<CycleEvaluation> evaluations) => [
 ];
 
 /// The earliest (minimum) cycle-day number of the first circled higher
-/// measurement ([firstCircledCandidateDay] — the book's „umrandete höhere
-/// Messung“, app convention "statistics earliest first higher": a measured
+/// measurement (the book's „umrandete höhere Messung“: a measured
 /// temperature strictly above the baseline, from the marked rise onward,
 /// strictly after the marked mucus peak day) across all mark-driven cycles.
 /// A cycle qualifies only when its candidate sequence carries such a
@@ -230,10 +231,11 @@ List<int?> cycleBleedingDurationsInDays(List<CycleEvaluation> evaluations) => [
 /// attach within [Cycle.startDate, next cycle start), and the candidate
 /// walk stops at the cycle's own end. The cycle-day number is
 /// `(day - cycleStart) + 1` (the cycle's marked start day is day 1 —
-/// DST-free via [DateOnly]). A rise mark inside the LEADING pre-mark group
-/// has no cycle start to count from and is ignored. Pure arithmetic over
-/// [evaluateCycles] output (the [CycleEvaluation] marks plus its evaluated
-/// candidates; ADR-0001: render-time computation, nothing persisted).
+/// DST-free via [DateOnly]). A cycle in the LEADING pre-mark group has no
+/// cycle start to count from and is ignored. Pure arithmetic over
+/// [evaluateCycles] output (the [CycleEvaluation] candidates plus its
+/// marked cycle windows; ADR-0001: render-time computation, nothing
+/// persisted).
 int? earliestFirstHigherCycleDay(List<CycleEvaluation> evaluations) {
   int? earliest;
   for (final evaluation in evaluations) {
@@ -252,9 +254,9 @@ int? earliestFirstHigherCycleDay(List<CycleEvaluation> evaluations) {
 /// side's value stands alone) and a minimum of observed facts never flips
 /// upward. The paper-history fold of the PDF model (the settings pane's
 /// figures recorded before this app existed — the outside-app shortest
-/// cycle and earliest first higher, lib/domain/pdf_export_model.dart);
-/// the statistics screen shows those paper figures as plain "outside"
-/// lines instead, without a fold.
+/// cycle and earliest circled higher measurement,
+/// lib/domain/pdf_export_model.dart); the statistics screen shows those
+/// paper figures as plain "outside" lines instead, without a fold.
 int? minRecordedFact(int? first, int? second) {
   if (first == null) return second;
   if (second == null) return first;
@@ -378,7 +380,7 @@ List<CycleLengthBucket> cycleLengthDistribution(List<int> lengths) {
 // ═══════════ Per-cycle fact rows ═══════════
 // One row per mark-opened cycle (see groupIntoCycles); the leading pre-mark
 // group produces no row. Everything is arithmetic over tracked days, marks,
-// and the evaluated candidate sequence.
+// and the cycle's evaluated candidates.
 
 /// One per-cycle fact row of the statistics screen's table: start date,
 /// bleeding-day count, first circled higher measurement, cycle length.
@@ -388,7 +390,7 @@ final class CycleFact {
     required this.bleedingDays,
     required this.firstHigherDay,
     required this.lengthDays,
-    required this.firstHigherUntilCycleEndDays,
+    required this.riseMarkUntilCycleEndDays,
   });
 
   /// The cycle's mark-driven start, normalized to UTC midnight (see
@@ -403,11 +405,13 @@ final class CycleFact {
   /// presentation arithmetic).
   final int bleedingDays;
 
-  /// The cycle's first circled higher measurement
-  /// ([firstCircledCandidateDay]), or null when the cycle carries no
-  /// circle: no marked peak (arrows only), no measurable candidate, or a
-  /// gap-stopped sequence. The chosen day is a fact picked from the
-  /// evaluated data; nothing here claims anything about fertility.
+  /// The cycle's first circled higher measurement (the first
+  /// [CandidateMeasurement] with [MarkKind.circle]), or null when the cycle
+  /// carries no circle: no marked peak (arrows only), no measurable
+  /// candidate, or a gap-stopped sequence (app convention "gap tolerance").
+  /// The duration fact below is anchored on the rise mark instead; the two
+  /// anchors may differ. The chosen day is a fact picked from the evaluated
+  /// data; nothing here claims anything about fertility.
   final DateTime? firstHigherDay;
 
   /// Days from the cycle start until the NEXT mark-opened start. Null for
@@ -416,12 +420,14 @@ final class CycleFact {
   /// marked start.
   final int? lengthDays;
 
-  /// Days from the cycle's first circled measurement to the cycle's END,
-  /// inclusively counted (the first-higher day itself counts as one): the
-  /// cycle end exclusive is the NEXT marked start, or — for the trailing
-  /// cycle, whose end is merely observed — one day past the last tracked
-  /// day. Null when the cycle carries no circle.
-  final int? firstHigherUntilCycleEndDays;
+  /// Days from the cycle's temperature-rise day to the cycle's END,
+  /// inclusively counted (the rise day itself counts as one): the cycle
+  /// end exclusive is the NEXT marked start, or — for the trailing cycle,
+  /// whose end is merely observed — one day past the last tracked day.
+  /// Null when the cycle carries no rise, when it observes no end at all,
+  /// or when its rise lies at/after that observed end (no measured
+  /// high-phase day remains).
+  final int? riseMarkUntilCycleEndDays;
 }
 
 /// One fact row per mark-opened cycle (the leading pre-mark group is
@@ -466,11 +472,15 @@ List<CycleFact> cycleFactsFromCycles(
     }
 
     // The evaluation the row pairs with; a row beyond the evaluation list
-    // keeps its data-only facts (no first-higher fact without its
+    // keeps its data-only facts (no circle and no rise fact without its
     // evaluation).
-    final firstHigher = i < evaluations.length
-        ? firstCircledCandidateDay(evaluations[i])
-        : null;
+    final evaluation = i < evaluations.length ? evaluations[i] : null;
+    final circledDay = evaluation == null
+        ? null
+        : firstCircledCandidateDay(evaluation);
+    // The duration fact below reads the rise mark instead — the two anchors
+    // may differ (a rise before the peak circles only on a later day).
+    final riseMark = evaluation?.riseDay;
     // Two end notions share this spot, both anchored in their owner rules:
     // a cycle WITH a follow-up start ends at that start (the mark-driven
     // length rule); the trailing cycle's observed end is one day past its
@@ -485,18 +495,23 @@ List<CycleFact> cycleFactsFromCycles(
             ? null
             : DateOnly.addDays(DateOnly.normalize(cycle.days.last.date), 1));
 
+    // A rise at/after the observed end leaves no measured high-phase day:
+    // a 0 or negative count would claim a duration, so the fact dashes.
+    final riseSpan = riseMark == null || observedEndExclusive == null
+        ? null
+        : DateOnly.daysBetween(observedEndExclusive, riseMark);
+
     facts.add(
       CycleFact(
         cycleStart: start,
         bleedingDays: bleedingDays,
-        firstHigherDay: firstHigher,
+        firstHigherDay: circledDay,
         lengthDays: nextStart == null
             ? null
             : DateOnly.daysBetween(nextStart, start),
-        firstHigherUntilCycleEndDays:
-            firstHigher == null || observedEndExclusive == null
+        riseMarkUntilCycleEndDays: riseSpan == null || riseSpan <= 0
             ? null
-            : DateOnly.daysBetween(observedEndExclusive, firstHigher),
+            : riseSpan,
       ),
     );
   }
@@ -557,7 +572,7 @@ final class CycleStatistic {
     required this.cycleCount,
     required this.cycleLengths,
     required this.bleedingDays,
-    required this.firstHigherUntilCycleEnd,
+    required this.riseMarkUntilCycleEnd,
     required this.firstHigherCycleDays,
   });
 
@@ -569,19 +584,20 @@ final class CycleStatistic {
 
   final MetricSummary cycleLengths;
   final MetricSummary bleedingDays;
-  final MetricSummary firstHigherUntilCycleEnd;
+  final MetricSummary riseMarkUntilCycleEnd;
 
-  /// The per-cycle first circled measurements as 1-based day-of-cycle
-  /// numbers (daysBetween(firstHigherDay, cycleStart) + 1, like the
-  /// chart), one value per cycle that carries a circle; this summary's
-  /// `min` is THE earliest circled cycle day.
+  /// The per-cycle first circled higher measurements as 1-based
+  /// day-of-cycle numbers (like the chart), one value per cycle that
+  /// carries a circle; this summary's `min` is THE earliest circled cycle
+  /// day.
   final MetricSummary firstHigherCycleDays;
 }
 
 /// Aggregates the per-cycle facts of [cycleFacts] into the screen's
 /// numbers. Pure arithmetic over the facts — the aggregates SKIP
-/// facts whose metric is absent (trailing cycle length, missing circle)
-/// rather than treating them as zeros.
+/// facts whose metric is absent (trailing cycle length, no circle for the
+/// day metric, no rise for the duration) rather than treating them as
+/// zeros.
 CycleStatistic cycleStatistics(
   List<DailyEntry> entries,
   List<CycleMark> marks,
@@ -603,10 +619,10 @@ CycleStatistic cycleStatisticsFromCycles(
       if (fact.lengthDays != null) fact.lengthDays!,
   ];
   final bleedings = [for (final fact in facts) fact.bleedingDays];
-  final firstHigherSpans = [
+  final riseMarkSpans = [
     for (final fact in facts)
-      if (fact.firstHigherUntilCycleEndDays != null)
-        fact.firstHigherUntilCycleEndDays!,
+      if (fact.riseMarkUntilCycleEndDays != null)
+        fact.riseMarkUntilCycleEndDays!,
   ];
   final firstHigherDayNumbers = [
     for (final fact in facts)
@@ -619,7 +635,7 @@ CycleStatistic cycleStatisticsFromCycles(
     cycleCount: facts.length,
     cycleLengths: _summarize(lengths),
     bleedingDays: _summarize(bleedings),
-    firstHigherUntilCycleEnd: _summarize(firstHigherSpans),
+    riseMarkUntilCycleEnd: _summarize(riseMarkSpans),
     firstHigherCycleDays: _summarize(firstHigherDayNumbers),
   );
 }

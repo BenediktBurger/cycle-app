@@ -197,17 +197,15 @@ final class PdfExportModel {
 
   /// The per-cycle earliest-first-higher fact, PARALLEL to [cycles]: the
   /// cycle-day number of the earliest circled higher measurement (the
-  /// umrandete Messung, [earliestFirstHigherCycleDay] in
+  /// book's „umrandete höhere Messung“, [earliestFirstHigherCycleDay] in
   /// lib/domain/statistics.dart) computed over the evaluation list
-  /// truncated AT `cycles[i]` (its own rise INCLUDED — from that cycle's
-  /// point of view its rise is part of its own observation, and its marks
-  /// exist in the record whenever it is printed); null when no cycle in the
-  /// prefix carries a qualifying (circled) candidate.
+  /// truncated AT `cycles[i]` (its own circle INCLUDED — from that cycle's
+  /// point of view its circle is part of its own observation); null when
+  /// no cycle in the prefix carries a circle.
   ///
-  /// The paper-history earliest first higher (the paper form saw the rise
-  /// but did not record its mucus-peak relation as data) min-combines into
-  /// every page's fact for the same constant-before-the-first-cycle
-  /// reason as [shortestCycleLengths].
+  /// The paper-history earliest first higher (the paper form recorded the
+  /// same circled quantity) min-combines into every page's fact for the
+  /// same constant-before-the-first-cycle reason as [shortestCycleLengths].
   final List<int?> earliestFirstHigherCycleDays;
 
   /// The per-cycle measurement-method fact, PARALLEL to [cycles]: the
@@ -259,8 +257,8 @@ final class PdfExportModel {
 /// at the printed cycle, from the paper form's point of view — an
 /// exported page is identical however late it is printed (print
 /// idempotency). In the same view the per-cycle shortest-cycle fact and
-/// earliest-higher fact stay truthful regardless of the subset: they read
-/// the whole record up to the printed cycle (see
+/// earliest-first-higher fact stay truthful regardless of the subset: they
+/// read the whole record up to the printed cycle (see
 /// [PdfExportModel.shortestCycleLengths] and
 /// [PdfExportModel.earliestFirstHigherCycleDays]), never the exported
 /// pages alone.
@@ -384,13 +382,14 @@ PdfExportModel buildPdfExportModel({
   //   completed earlier cycle and carries null (the renderer's "—").
   //
   // - Earliest first higher (INCLUSIVE of the running cycle): the
-  //   umrandete figure ([earliestFirstHigherCycleDay]) over the evaluation
-  //   PREFIX — `all` truncated at the cycle's own position (a slice of the
-  //   already-built list, so the per-cycle anchored fields are the
-  //   identical objects). The helper's own rules (skip non-mark-opened,
+  //   circled-measurement figure ([earliestFirstHigherCycleDay]) over the
+  //   evaluation PREFIX — `all` truncated at the cycle's own position (a
+  //   slice of the already-built list, so the per-cycle anchored fields are
+  //   the identical objects). The helper's own rules (skip non-mark-opened,
   //   ignore the leading pre-mark group) keep applying on the slice;
   //   unexported earlier cycles count too — the paper form counted them.
-  //   The paper constant folds in through [minRecordedFact].
+  //   The paper constant folds in through [minRecordedFact]; it records the
+  //   same circled quantity, so the label and the value agree.
   final shortestCycleLengths = <int?>[];
   final earliestFirstHigherCycleDays = <int?>[];
   final measurementMethods =
