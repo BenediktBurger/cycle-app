@@ -147,11 +147,10 @@
 // `sex_contraception_timings` sibling mask (0..7, the same SexTiming bits,
 // overlap with `sex_timings` allowed) rides ADDITIVELY without a schema
 // bump: the writer emits it only when non-zero, the reader treats the
-// missing key as 0, and older readers ignore it. `custom_marks` rides as
-// the label-keyed object
-// `{"Kategorie": ["Eintrag", …]}`; the reader also accepts the raw
-// stored-column JSON text of that object, and any malformed value collapses
-// to the empty map on import, never a row killer.
+// missing key as 0, and older readers ignore it. `custom_marks` rides as the
+// label-keyed object `{"Kategorie": ["Eintrag", …]}`; the reader also
+// accepts the raw stored-column JSON text of that object, and any malformed
+// value collapses to the empty map on import, never a row killer.
 //
 // The document builds from GENERIC row maps so this layer stays decoupled
 // from drift data classes; the drift <-> map conversion lives in

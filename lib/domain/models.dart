@@ -95,8 +95,9 @@ int? tryParseMeasuredAtMinutes(Object? raw) {
 }
 
 /// One time-of-day of sexual intercourse on a tracked day, as a single-bit flag. A day
-/// stores the OR of the observed times in [DailyEntry.sexTimings] — multiple
-/// bits mean multiple times on the same day.
+/// stores the OR of the observed times in [DailyEntry.sexTimings] or
+/// [DailyEntry.sexContraceptionTimings] — multiple bits mean multiple times
+/// on the same day.
 ///
 /// Stored as INTEGER (the bitmask itself, not a numbered scale like
 /// Bleeding.level) in the db and the export document; the db mapping MUST go

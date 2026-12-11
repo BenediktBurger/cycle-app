@@ -170,7 +170,7 @@
   "sexTimingEvening": "evening",
   "sexContraceptionRowLabel": "with contraception",
   "@sexContraceptionRowLabel": {
-    "description": "Beschriftung der zweiten Zeitpunkt-Zeile im Geschlechtsverkehr-Abschnitt des Tagebuchs: die Zeitpunkte, an denen mit Verhütung (O) Geschlechtsverkehr stattfand."
+    "description": "Label of the second timing row in the diary's sex section: the times of day at which intercourse with contraception (O) took place."
   },
   "cycleGroupLeading": "Before the first cycle start (until {day})",
   "@cycleGroupLeading": {
@@ -294,7 +294,7 @@
   "cycleLegendSex": "Sexual intercourse (X per time of day)",
   "cycleLegendSexContraception": "Sexual intercourse with contraception (O per time of day)",
   "@cycleLegendSexContraception": {
-    "description": "Eintrag der Zeichenerklärung für die Verhütungs-Zeile im Temperaturdiagramm: O je Zeitpunkt, wenn Geschlechtsverkehr mit Verhütung (beliebige Methode) aufgezeichnet wurde."
+    "description": "Glossary entry for the contraception row in the temperature chart: O per time of day when intercourse with contraception (any method) was recorded."
   },
   "cycleLegendDisturbance": "Disturbed measurement (sp late to bed, a frequent night awakening, alk alcohol, kr illness)",
   "@cycleLegendDisturbance": {
@@ -495,7 +495,7 @@
   "settingsTrackSex": "Sexual intercourse",
   "settingsTrackSexContraception": "Contraception",
   "@settingsTrackSexContraception": {
-    "description": "Untergeordneter Schalter unter „Geschlechtsverkehr“ auf der Karte „Was aufzeichnen“: blendet die zusätzliche Verhütungs-Zeile (O) im Geschlechtsverkehr-Abschnitt des Tagebuchs ein."
+    "description": "Sub-option under \"Sexual intercourse\" on the \"What to track\" card: shows the additional contraception (O) row in the diary's sex section."
   },
   "settingsTrackPain": "Pain",
   "settingsCustomCategoriesTitle": "Custom categories",
