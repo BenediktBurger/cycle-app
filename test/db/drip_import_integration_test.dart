@@ -155,15 +155,23 @@ void main() {
       expect(breastDay.painMittelschmerz, isFalse);
       expect(breastDay.notes, '[pain] tender in the evening');
 
-      // 2026-07-17: partner sex WITH a condom — the sex timings mask stays
-      // 0 (only partner sex without contraception maps); the desire value
-      // and the free sex note ride into the [desire]/[sex] note lines.
+      // 2026-07-17: partner sex WITH a condom — the condom sets the sibling
+      // contraception mask and stays in the Sex details category; the desire
+      // value and the free sex note ride into the [desire]/[sex] note lines.
       final condomDay = await dayRow('2026-07-17');
       expect(
         condomDay.sexTimings,
         0,
-        reason: 'partner sex with contraception is not the mapped variant',
+        reason: 'partner sex with contraception is not full intercourse',
       );
+      expect(
+        condomDay.sexContraceptionTimings,
+        SexTiming.midday.bit,
+        reason: 'the condom maps to the contraception mask',
+      );
+      expect(condomDay.customMarks, {
+        'Sex details': ['partner', 'condom'],
+      }, reason: 'the activity and method stay in the generated category');
       expect(condomDay.notes, '[desire] 2\n[sex] with condom, quite good');
 
       // 2026-08-20 (desire + mood flags only): the rescued data makes it a

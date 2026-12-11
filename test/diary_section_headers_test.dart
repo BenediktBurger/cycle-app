@@ -155,7 +155,43 @@ void main() {
         findsOneWidget,
         reason: 'the sheet body shows the sex guidance text',
       );
+      expect(
+        find.textContaining('in den Einstellungen aktivieren'),
+        findsOneWidget,
+        reason: 'the default text points to enabling contraception',
+      );
     });
+
+    testWidgets(
+      'with the contraception track on the sheet explains O in full',
+      (tester) async {
+        _harness.tallSurface(tester);
+        await tester.pumpWidget(
+          _harness.scope(diaryTrack: const DiaryTrack(sexContraception: true)),
+        );
+        await tester.pumpAndSettle();
+
+        final button = _infoButton(_sexHeader);
+        await tester.ensureVisible(button);
+        await tester.pumpAndSettle();
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.textContaining('O steht für Verhütung'),
+          findsOneWidget,
+          reason: 'the enabled track shows the full O explanation',
+        );
+        expect(
+          find.textContaining(
+            'nicht, ob eine Schwangerschaft verhindert wurde',
+          ),
+          findsOneWidget,
+          reason: 'the enabled text carries the O scope statement',
+        );
+        expect(find.textContaining('Samenerguss'), findsOneWidget);
+      },
+    );
   });
 
   group('untracked sections hide with their headers', () {
@@ -211,7 +247,9 @@ void main() {
       }
       useNarrowPhoneViewport(tester);
       await tester.pumpWidget(
-        _harness.scope(diaryTrack: const DiaryTrack(cervix: true)),
+        _harness.scope(
+          diaryTrack: const DiaryTrack(cervix: true, sexContraception: true),
+        ),
       );
       await tester.pumpAndSettle();
     }

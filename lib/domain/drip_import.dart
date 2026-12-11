@@ -245,14 +245,17 @@ DripCsvImport dripCsvToExportJson(String raw) {
     );
     final desireCell = cell(dataRow, 'desire.value');
     // Partner sex without contraception is the native sexual-intercourse
-    // observation at midday; an unfilled method column counts as no
+    // observation at midday; partner sex with any method sets the sibling
+    // contraception mask instead. An unfilled method column counts as no
     // contraception (owner decision 2026-09-17: drip is a non-authoritative
-    // import source).
+    // import source); the activity and method detail ride in the generated
+    // custom categories.
     final sexPartner = boolCell(dataRow, 'sex.partner');
     final hasContraception = dripSexHasContraception(
       (column) => boolCell(dataRow, column),
     );
     final sex = sexPartner && !hasContraception;
+    final sexContraception = sexPartner && hasContraception;
     final sexNote = cell(dataRow, 'sex.note');
 
     final dayNote = cell(dataRow, 'note.value');
@@ -315,6 +318,7 @@ DripCsvImport dripCsvToExportJson(String raw) {
         mucus != null ||
         cervixObservation != null ||
         sex ||
+        sexContraception ||
         painBreast ||
         painMittelschmerz ||
         customMarks.isNotEmpty ||
@@ -350,6 +354,7 @@ DripCsvImport dripCsvToExportJson(String raw) {
       'pain_breast': painBreast,
       'pain_mittelschmerz': painMittelschmerz,
       'sex_timings': sex ? SexTiming.midday.bit : 0,
+      'sex_contraception_timings': sexContraception ? SexTiming.midday.bit : 0,
       'notes': notes.isEmpty ? null : notes,
       if (customMarks.isNotEmpty) 'custom_marks': customMarks,
     };

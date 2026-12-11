@@ -1,4 +1,4 @@
-// The app's drift database (schema version 16, profile-free).
+// The app's drift database (schema version 17, profile-free).
 //
 // File organization: the DAO files (entries_dao.dart, marks_dao.dart,
 // measurement_methods_dao.dart, infertile_start_entries_dao.dart,
@@ -80,7 +80,7 @@ class CycleDatabase extends _$CycleDatabase {
   }
 
   @override
-  int get schemaVersion => 16;
+  int get schemaVersion => 17;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -111,15 +111,21 @@ class CycleDatabase extends _$CycleDatabase {
         // The `bleeding` column joins the engine-CHECK-guarded columns:
         // SQLite cannot add a CHECK to a column in place, so drift
         // recreates the table from the new definition and copies the rows
-        // (the unique index is re-established with the table). The v14
-        // `custom_marks` column (see the v14 block below) does not exist
-        // in a pre-v12 file yet, so it is listed as new to keep the row
-        // copy off it; a pre-existing out-of-range bleeding row
-        // makes the copy fail loudly — no clamping, no dropped row: the
-        // fail-loud reading of such corrupt data is the settled posture
-        // (ADR-0005, update 2026-09-25).
+        // (the unique index is re-established with the table). The
+        // `custom_marks` (v14) and `sex_contraception_timings` (v17)
+        // columns do not exist in a pre-v12 file yet, so they are listed
+        // as new to keep the row copy off them; a pre-existing
+        // out-of-range bleeding row makes the copy fail loudly — no
+        // clamping, no dropped row: the fail-loud reading of such corrupt
+        // data is the settled posture (ADR-0005, update 2026-09-25).
         await m.alterTable(
-          TableMigration(cycleEntries, newColumns: [cycleEntries.customMarks]),
+          TableMigration(
+            cycleEntries,
+            newColumns: [
+              cycleEntries.customMarks,
+              cycleEntries.sexContraceptionTimings,
+            ],
+          ),
         );
       }
 
@@ -180,6 +186,13 @@ class CycleDatabase extends _$CycleDatabase {
           'infertile_start_entries_effective_from_unique '
           'ON infertile_start_entries (effective_from)',
         );
+      }
+
+      // Schema versions 12–16 gain the column here; a pre-v12 file receives
+      // it during the table recreation above. The column is NOT NULL with its
+      // own default, so the ADD COLUMN needs no data copy.
+      if (from >= 12 && from < 17) {
+        await m.addColumn(cycleEntries, cycleEntries.sexContraceptionTimings);
       }
     },
     // SQLite only enforces FOREIGN KEY constraints when the pragma is

@@ -95,3 +95,20 @@ The detailed mapping and re-import behavior live in
 - Intentional omissions: `sex.none` renders nothing, `partner` is omitted
   from custom marks when the native `sex_timings` bit represents it, and the
   numeric `desire.value` stays in notes.
+
+## Amendment 2026-12-19: ADR-0016 adds the native contraception mask
+
+**Status: Accepted (amends the "Per-day sex rule" in the Decision and the
+earlier "no native contraception mask"/"excluded from custom marks"
+statements; the rest of this ADR is unchanged).** The original text above is
+kept for the record; where it conflicts with this amendment, the amendment
+governs.
+
+Since this ADR was written, [ADR-0016](0016-contraception-timing-mask.md)
+introduced the native per-slot `sex_contraception_timings` mask. The per-day
+sex rule now sets that mask's midday bit for partner sex with a method, while
+the `partner` and method labels still rescue into `Sex details` alongside the
+mask: the mask records only that contraception happened, and the category
+keeps the method detail editable. The earlier statements that the app has "no
+native contraception mask" and that such columns would be "excluded from
+custom marks" no longer apply.

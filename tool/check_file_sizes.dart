@@ -25,7 +25,7 @@ const _allowance = <String, int>{
   'lib/ui/cycle_chart.dart': 1085,
   'test/cycle_mark_sheet_test.dart': 2152,
   'test/db/export_adapter_test.dart': 1603,
-  'test/domain/drip_import_test.dart': 2174,
+  'test/domain/drip_import_test.dart': 2050,
   'test/domain/evaluation_test.dart': 2299,
   'test/domain/export_import_test.dart': 1986,
   'test/domain/pdf_export_model_test.dart': 1258,
