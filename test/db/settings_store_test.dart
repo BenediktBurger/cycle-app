@@ -387,11 +387,17 @@ void main() {
     });
 
     test('the track map round-trips under its key', () async {
-      const tracked = DiaryTrack(mucus: false, cervix: true, sex: false);
+      const tracked = DiaryTrack(
+        mucus: false,
+        cervix: true,
+        sex: false,
+        sexContraception: true,
+      );
       await store.persistDiaryTrack(tracked);
       expect(
         await db.settingsDao.readValue(SettingKeys.diaryTrack),
-        '{"temperature":true,"mucus":false,"cervix":true,"sex":false,"pain":true}',
+        '{"temperature":true,"mucus":false,"cervix":true,"sex":false,'
+        '"pain":true,"sexContraception":true}',
         reason: 'the value column stores the JSON map, exactly',
       );
       final snapshot = await store.load();

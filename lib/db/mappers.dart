@@ -42,6 +42,7 @@ DailyEntry dailyEntryFromDrift(CycleEntry e) {
     // Stored as the mask itself (0..7, engine CHECK); no per-bit conversion
     // happens on either side — the SexTiming.bit values ARE the storage.
     sexTimings: e.sexTimings,
+    sexContraceptionTimings: e.sexContraceptionTimings,
     customMarks: tryParseCustomMarks(e.customMarks),
     notes: e.notes,
   );
@@ -78,6 +79,7 @@ CycleEntriesCompanion dailyEntryToCompanion(DailyEntry d) {
     // the SQL CHECK mirrors); the SexTiming.bit values ARE the storage, no
     // per-bit conversion happens here either.
     sexTimings: Value(d.sexTimings),
+    sexContraceptionTimings: Value(d.sexContraceptionTimings),
     customMarks: d.customMarks.isEmpty
         ? const Value(null)
         : Value(jsonEncode(d.customMarks)),

@@ -1226,7 +1226,7 @@ final class _InPlotGlyphRows extends StatelessWidget {
                   child: _haloedText(
                     inkKey: 'inPlotSex-$i-${slot.timing.name}',
                     haloKey: 'inPlotHaloSex-$i-${slot.timing.name}',
-                    text: 'X',
+                    text: slot.glyph,
                     style: TextStyle(fontSize: 9, color: onSurfaceColor),
                     haloColor: surface,
                   ),

@@ -20,6 +20,11 @@ bool switchState(WidgetTester tester, DiaryItem item) => tester
     .widget<SwitchListTile>(find.byKey(ValueKey('trackSwitch-${item.name}')))
     .value;
 
+const sexContraceptionSwitch = ValueKey('trackSwitch-sexContraception');
+
+SwitchListTile sexContraceptionTile(WidgetTester tester) =>
+    tester.widget<SwitchListTile>(find.byKey(sexContraceptionSwitch));
+
 void main() {
   group('What to track card (defaults)', () {
     testWidgets('a fresh start shows the default tracking configuration', (
@@ -49,6 +54,37 @@ void main() {
         switchState(tester, DiaryItem.pain),
         isTrue,
         reason: 'pain defaults to tracked',
+      );
+      expect(
+        find.byKey(sexContraceptionSwitch),
+        findsOneWidget,
+        reason: 'the sex sub-option renders its own switch',
+      );
+      expect(
+        sexContraceptionTile(tester).value,
+        isFalse,
+        reason: 'the contraception sub-option defaults to off',
+      );
+      expect(
+        sexContraceptionTile(tester).onChanged,
+        isNotNull,
+        reason: 'sex is tracked by default, so the sub-switch is editable',
+      );
+      final sexSwitchTop = tester.getTopLeft(
+        find.byKey(const ValueKey('trackSwitch-sex')),
+      );
+      final sexContraceptionTop = tester.getTopLeft(
+        find.byKey(sexContraceptionSwitch),
+      );
+      expect(
+        sexContraceptionTop.dy,
+        greaterThan(sexSwitchTop.dy),
+        reason: 'the sub-switch sits under the sex switch',
+      );
+      expect(
+        tester.getTopLeft(find.text('Verhütung')).dx,
+        greaterThan(tester.getTopLeft(find.text('Geschlechtsverkehr')).dx),
+        reason: 'the sub-switch is indented as a dependent option',
       );
       const temperatureSwitch = ValueKey('trackSwitch-temperature');
       expect(
@@ -91,10 +127,12 @@ void main() {
       await tester.tap(navLabel('Einstellungen'));
       await tester.pumpAndSettle();
 
-      // Track the cervix, stop tracking mucus.
+      // Track the cervix, stop tracking mucus, turn the sex sub-option on.
       await tester.tap(find.byKey(const ValueKey('trackSwitch-cervix')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('trackSwitch-mucus')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(sexContraceptionSwitch));
       await tester.pumpAndSettle();
 
       final store = SettingsStore(db!.settingsDao);
@@ -104,6 +142,7 @@ void main() {
         'cervix': true,
         'sex': true,
         'pain': true,
+        'sexContraception': true,
       }, reason: 'all flips must land in the one diaryTrack JSON row');
     });
   });
@@ -121,6 +160,7 @@ void main() {
               mucus: false,
               cervix: true,
               sex: false,
+              sexContraception: true,
               pain: false,
             ),
           );
@@ -136,6 +176,16 @@ void main() {
       expect(switchState(tester, DiaryItem.cervix), isTrue);
       expect(switchState(tester, DiaryItem.sex), isFalse);
       expect(switchState(tester, DiaryItem.pain), isFalse);
+      expect(
+        sexContraceptionTile(tester).value,
+        isTrue,
+        reason: 'a hydrated true sub-option shows on',
+      );
+      expect(
+        sexContraceptionTile(tester).onChanged,
+        isNull,
+        reason: 'the sub-switch stays disabled while sex is off',
+      );
     });
   });
 }

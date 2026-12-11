@@ -154,6 +154,10 @@
   "sexTimingMorning": "morgens",
   "sexTimingMidday": "mittags",
   "sexTimingEvening": "abends",
+  "sexContraceptionRowLabel": "mit Verhütung",
+  "@sexContraceptionRowLabel": {
+    "description": "Beschriftung der zweiten Zeitpunkt-Zeile im Geschlechtsverkehr-Abschnitt des Tagebuchs: die Zeitpunkte, an denen mit Verhütung (O) Geschlechtsverkehr stattfand."
+  },
   "cycleGroupLeading": "Vor dem ersten Zyklusbeginn (bis {day})",
   "@cycleGroupLeading": {
     "placeholders": {
@@ -234,6 +238,10 @@
     "description": "Vorschlag zum „Ersten Sonderfall“ (vierte höhere Messung) am berechneten Auslösetag. Die vierte höhere Messung ist eine Aufwachtemperatur; der daraus folgende Beginn der sicher unfruchtbaren Zeit liegt am Morgen dieses Tages, siehe docs/NER/rules.md."
   },
   "cycleLegendSex": "Geschlechtsverkehr (X je Zeitpunkt)",
+  "cycleLegendSexContraception": "Geschlechtsverkehr mit Verhütung (O je Zeitpunkt)",
+  "@cycleLegendSexContraception": {
+    "description": "Eintrag der Zeichenerklärung für die Verhütungs-Zeile im Temperaturdiagramm: O je Zeitpunkt, wenn Geschlechtsverkehr mit Verhütung (beliebige Methode) aufgezeichnet wurde."
+  },
   "cycleLegendDisturbance": "Messstörung (sp Spät ins Bett, a Nachts öfter aufstehen, alk Alkohol, kr Krank)",
   "cycleLegendNote": "Notiz (Tagebuchtext, am Tag senkrecht dargestellt)",
   "statisticsNote": "Nur Rechenwerte (Zykluslängen aus den gesetzten Zyklusbeginn-Markierungen, nicht aus gesetzter Blutung) — keine Bewertung oder Aussagen über Fruchtbarkeit.",
@@ -425,6 +433,10 @@
   "settingsTrackMucus": "Zervixschleim",
   "settingsTrackCervix": "Muttermund",
   "settingsTrackSex": "Geschlechtsverkehr",
+  "settingsTrackSexContraception": "Verhütung",
+  "@settingsTrackSexContraception": {
+    "description": "Untergeordneter Schalter unter „Geschlechtsverkehr“ auf der Karte „Was aufzeichnen“: blendet die zusätzliche Verhütungs-Zeile (O) im Geschlechtsverkehr-Abschnitt des Tagebuchs ein."
+  },
   "settingsTrackPain": "Schmerzen",
   "settingsCustomCategoriesTitle": "Eigene Kategorien",
   "@settingsCustomCategoriesTitle": {
@@ -1048,9 +1060,9 @@
   "@diaryInfoCervix": {
     "description": "Info-Text zum Muttermund-Abschnitt im Tagebuch-Eingabeformular: die Technik der Selbstuntersuchung und die drei erfassten Merkmale."
   },
-  "diaryInfoSex": "Erfasst wird Geschlechtsverkehr mit Samenerguss in die Scheide. Der Zeitpunkt (morgens, mittags, abends) wird mit notiert, weil er fruchtbarkeitsrelevant ist: Samenzellen können mehrere Tage überleben, so dass auch Verkehr vor der fruchtbaren Zeit zur Schwangerschaft führen kann. Mehrere Zeitpunkte am selben Tag lassen sich gleichzeitig markieren.",
+  "diaryInfoSex": "X steht für Geschlechtsverkehr mit Samenerguss in die Scheide. Der Zeitpunkt (morgens, mittags, abends) ist fruchtbarkeitsrelevant, weil Samenzellen mehrere Tage überleben können. O steht für Verhütung: alles, was eine Empfängnis verhindern soll — z. B. Petting, Karezza, Coitus interruptus, Kondom, Pille. Die genaue Methode kannst du in den Notizen oder einer eigenen Kategorie festhalten. Für denselben Zeitpunkt können X und O gleichzeitig markiert werden; im Diagramm wird dann X angezeigt.",
   "@diaryInfoSex": {
-    "description": "Info-Text zum Geschlechtsverkehr-Abschnitt im Tagebuch-Eingabeformular (Titel: „Geschlechtsverkehr (X)“): im Zyklus-Kontext meint dies Geschlechtsverkehr mit Samenerguss in die Scheide, und der Zeitpunkt wird wegen seiner Fruchtbarkeitsrelevanz erfasst."
+    "description": "Info-Text zum Geschlechtsverkehr-Abschnitt im Tagebuch-Eingabeformular (Titel: „Geschlechtsverkehr (X)“): X meint Geschlechtsverkehr mit Samenerguss in die Scheide, O die Verhütung mit beliebiger Methode; bei Überlappung zeigt das Diagramm X."
   },
   "diaryInfoPain": "Zwei Schmerz-Beobachtungen: der zyklische Brustschmerz (typischerweise auftretender Spannungsschmerz in der zweiten Zyklushälfte) und der Mittelschmerz als möglicher Hinweis auf den Eisprung um die Zyklusmitte.",
   "@diaryInfoPain": {

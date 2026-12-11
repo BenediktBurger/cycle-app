@@ -211,7 +211,9 @@ void main() {
       }
       useNarrowPhoneViewport(tester);
       await tester.pumpWidget(
-        _harness.scope(diaryTrack: const DiaryTrack(cervix: true)),
+        _harness.scope(
+          diaryTrack: const DiaryTrack(cervix: true, sexContraception: true),
+        ),
       );
       await tester.pumpAndSettle();
     }

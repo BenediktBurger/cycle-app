@@ -109,6 +109,8 @@ Future<ExportBlob> exportDatabaseToBlob(CycleDatabase db) async {
           if (e.painBreast) 'pain_breast': true,
           if (e.painMittelschmerz) 'pain_mittelschmerz': true,
           if (e.sexTimings != 0) 'sex_timings': e.sexTimings,
+          if (e.sexContraceptionTimings != 0)
+            'sex_contraception_timings': e.sexContraceptionTimings,
           // The stored column string decoded through the shared parser
           // (lib/domain/custom_marks.dart): the document carries the day's
           // marks as a label-keyed JSON object, not the raw column text. A

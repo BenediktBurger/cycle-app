@@ -29,6 +29,7 @@ const _glossaryEn = [
   'Mucus peak',
   'Mittelschmerz (M)',
   'Sexual intercourse (X per time of day)',
+  'Sexual intercourse with contraception (O per time of day)',
   'BBT (temperature) in °C',
   'Ignored temperature (lighter; set in the day sheet)',
   'Circled higher measurements',
@@ -52,6 +53,7 @@ const _glossaryDe = [
   'Schleimhöhepunkt',
   'Mittelschmerz (M)',
   'Geschlechtsverkehr (X je Zeitpunkt)',
+  'Geschlechtsverkehr mit Verhütung (O je Zeitpunkt)',
   'Aufwachtemperatur in °C',
   'Temperatur ignoriert (heller gezeichnet)',
   'Umrandete höhere Messungen',
@@ -223,10 +225,10 @@ void main() {
             _glossaryEn,
             'the glossary mirrors the cycle tab\'s top-down render order: '
                 'the signal rows above the curve (bleeding, mucus, mucus '
-                'peak, Mittelschmerz, sex), then the temperature-curve '
-                'group (temperature, ignored temperature, circled higher, '
-                'premature rise, baseline, „Sicher unfruchtbare Zeit“), then '
-                'the below-chart strip '
+                'peak, Mittelschmerz, sex X, sex with contraception), then the '
+                'temperature-curve group (temperature, ignored temperature, '
+                'circled higher, premature rise, baseline, „Sicher '
+                'unfruchtbare Zeit“), then the below-chart strip '
                 '(measurement time, disturbance, cervix position, cervix '
                 'firmness, breast pain, note)',
           ),

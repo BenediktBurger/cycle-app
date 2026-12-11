@@ -760,6 +760,39 @@ final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
                       ),
                   ],
                 ),
+                if (track.sexContraception) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.sexContraceptionRowLabel,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final timing in SexTiming.values)
+                        FilterChip(
+                          key: ValueKey(
+                            'sexContraceptionTimingChip-${timing.name}',
+                          ),
+                          label: Text(switch (timing) {
+                            SexTiming.morning => l10n.sexTimingMorning,
+                            SexTiming.midday => l10n.sexTimingMidday,
+                            SexTiming.evening => l10n.sexTimingEvening,
+                          }),
+                          selected:
+                              _state.sexContraceptionTimings & timing.bit != 0,
+                          onSelected: (selected) => setState(
+                            () => _state.toggleSexContraceptionTiming(
+                              timing,
+                              selected,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
               ],
               const SizedBox(height: 12),
               if (track.pain) ...[

@@ -95,8 +95,9 @@ int? tryParseMeasuredAtMinutes(Object? raw) {
 }
 
 /// One time-of-day of sexual intercourse on a tracked day, as a single-bit flag. A day
-/// stores the OR of the observed times in [DailyEntry.sexTimings] — multiple
-/// bits mean multiple times on the same day.
+/// stores the OR of the observed times in [DailyEntry.sexTimings] or
+/// [DailyEntry.sexContraceptionTimings] — multiple bits mean multiple times
+/// on the same day.
 ///
 /// Stored as INTEGER (the bitmask itself, not a numbered scale like
 /// Bleeding.level) in the db and the export document; the db mapping MUST go
@@ -194,6 +195,7 @@ final class DailyEntry {
     this.painBreast = false,
     this.painMittelschmerz = false,
     this.sexTimings = 0,
+    this.sexContraceptionTimings = 0,
     this.customMarks = const {},
     this.notes,
   }) : // The measurement time is metadata OF the temperature measurement:
@@ -224,6 +226,11 @@ final class DailyEntry {
        assert(
          sexTimings >= 0 && sexTimings <= 7,
          'sexTimings must be a mask of SexTiming bits (0..7), got $sexTimings',
+       ),
+       assert(
+         sexContraceptionTimings >= 0 && sexContraceptionTimings <= 7,
+         'sexContraceptionTimings must be a mask of SexTiming bits (0..7), '
+         'got $sexContraceptionTimings',
        );
 
   final DateTime date;
@@ -290,6 +297,12 @@ final class DailyEntry {
   /// together with a concrete time slot.
   final int sexTimings;
 
+  /// Times of day intercourse WITH contraception happened, as an independent
+  /// sibling bitmask of the same [SexTiming.bit] values (0 = no
+  /// contraception recorded). The key never models the method itself.
+  /// Overlap with [sexTimings] is legal: both masks keep their bits.
+  final int sexContraceptionTimings;
+
   /// The day's user-defined category picks ("eigene Kategorien"): label-keyed;
   /// survives category renames/deletions in settings — see lib/db/tables.dart.
   final Map<String, List<String>> customMarks;
@@ -318,6 +331,7 @@ final class DailyEntry {
     bool? painBreast,
     bool? painMittelschmerz,
     int? sexTimings,
+    int? sexContraceptionTimings,
     Map<String, List<String>>? customMarks,
     Object? notes = _sentinel,
   }) {
@@ -347,6 +361,8 @@ final class DailyEntry {
       painBreast: painBreast ?? this.painBreast,
       painMittelschmerz: painMittelschmerz ?? this.painMittelschmerz,
       sexTimings: sexTimings ?? this.sexTimings,
+      sexContraceptionTimings:
+          sexContraceptionTimings ?? this.sexContraceptionTimings,
       customMarks: customMarks ?? this.customMarks,
       notes: notes == _sentinel ? this.notes : notes as String?,
     );
@@ -371,6 +387,7 @@ final class DailyEntry {
         painBreast == other.painBreast &&
         painMittelschmerz == other.painMittelschmerz &&
         sexTimings == other.sexTimings &&
+        sexContraceptionTimings == other.sexContraceptionTimings &&
         _customMarksEqual(customMarks, other.customMarks) &&
         notes == other.notes;
   }
@@ -413,6 +430,7 @@ final class DailyEntry {
       painBreast,
       painMittelschmerz,
       sexTimings,
+      sexContraceptionTimings,
       marksHash,
       notes,
     );
@@ -427,5 +445,6 @@ final class DailyEntry {
       'mucusQuality:$mucusQuality, '
       'cervixPosition:$cervixPosition, cervixOpening:$cervixOpening, '
       'cervixFirmness:$cervixFirmness, sexTimings:$sexTimings, '
+      'sexContraceptionTimings:$sexContraceptionTimings, '
       'customMarks:$customMarks)';
 }

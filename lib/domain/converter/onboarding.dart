@@ -165,7 +165,10 @@ bool _isNeutralEntryField(String key, Object? value) {
   if (key == 'date') return false;
   if (value == null) return true;
   return switch (key) {
-    'bleeding' || 'temp_disturbances' || 'sex_timings' => value == 0,
+    'bleeding' ||
+    'temp_disturbances' ||
+    'sex_timings' ||
+    'sex_contraception_timings' => value == 0,
     'pain_breast' || 'pain_mittelschmerz' => value == false,
     _ => false,
   };

@@ -168,6 +168,10 @@
   "sexTimingMorning": "morning",
   "sexTimingMidday": "midday",
   "sexTimingEvening": "evening",
+  "sexContraceptionRowLabel": "with contraception",
+  "@sexContraceptionRowLabel": {
+    "description": "Label of the second timing row in the diary's sex section: the times of day at which intercourse with contraception (O) took place."
+  },
   "cycleGroupLeading": "Before the first cycle start (until {day})",
   "@cycleGroupLeading": {
     "placeholders": {
@@ -288,6 +292,10 @@
     "description": "Suggestion for the „Erster Sonderfall“ (vierte höhere Messung) on the computed trigger day. The 4th higher measurement is a waking temperature, so the inferred start of the definitely infertile time is that morning; see docs/NER/rules.md."
   },
   "cycleLegendSex": "Sexual intercourse (X per time of day)",
+  "cycleLegendSexContraception": "Sexual intercourse with contraception (O per time of day)",
+  "@cycleLegendSexContraception": {
+    "description": "Glossary entry for the contraception row in the temperature chart: O per time of day when intercourse with contraception (any method) was recorded."
+  },
   "cycleLegendDisturbance": "Disturbed measurement (sp late to bed, a frequent night awakening, alk alcohol, kr illness)",
   "@cycleLegendDisturbance": {
     "description": "Glossary entry for the disturbance row's stacked letter codes. The codes (sp/a/alk/kr) are the four temperature disturbances as entered in the diary, in the order the row stacks them; travel is not part of the vocabulary."
@@ -485,6 +493,10 @@
   "settingsTrackMucus": "Mucus",
   "settingsTrackCervix": "Cervix",
   "settingsTrackSex": "Sexual intercourse",
+  "settingsTrackSexContraception": "Contraception",
+  "@settingsTrackSexContraception": {
+    "description": "Sub-option under \"Sexual intercourse\" on the \"What to track\" card: shows the additional contraception (O) row in the diary's sex section."
+  },
   "settingsTrackPain": "Pain",
   "settingsCustomCategoriesTitle": "Custom categories",
   "@settingsCustomCategoriesTitle": {
@@ -1145,9 +1157,9 @@
   "@diaryInfoCervix": {
     "description": "Info-Text zum Muttermund-Abschnitt im Tagebuch-Eingabeformular: die Technik der Selbstuntersuchung und die drei erfassten Merkmale."
   },
-  "diaryInfoSex": "Recorded is sexual intercourse with ejaculation into the vagina. The time of day (morning, midday, evening) is noted too because it is fertility-relevant: sperm can survive several days, so intercourse before the fertile time can lead to pregnancy. Several times of day can be selected together for the same day.",
+  "diaryInfoSex": "X means sexual intercourse with ejaculation into the vagina. The time of day (morning, midday, evening) is fertility-relevant because sperm can survive several days. O means contraception: any measure intended to prevent conception — e.g. petting, Karezza, coitus interruptus, condom, pill. You can note the exact method in the notes or a custom category. Both X and O can be marked for the same time; the chart then shows X.",
   "@diaryInfoSex": {
-    "description": "Info-Text zum Geschlechtsverkehr-Abschnitt im Tagebuch-Eingabeformular (Titel: „Geschlechtsverkehr (X)“): im Zyklus-Kontext meint dies Geschlechtsverkehr mit Samenerguss in die Scheide, und der Zeitpunkt wird wegen seiner Fruchtbarkeitsrelevanz erfasst."
+    "description": "Info-Text zum Geschlechtsverkehr-Abschnitt im Tagebuch-Eingabeformular (Titel: „Geschlechtsverkehr (X)“): X meint Geschlechtsverkehr mit Samenerguss in die Scheide, O die Verhütung mit beliebiger Methode; bei Überlappung zeigt das Diagramm X."
   },
   "diaryInfoPain": "Two pain observations: cyclical breast pain (the typical tension-type pain of the second half of the cycle) and mittelschmerz, the possible ovulation pain around mid-cycle.",
   "@diaryInfoPain": {

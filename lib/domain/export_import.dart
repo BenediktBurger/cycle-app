@@ -21,11 +21,14 @@
 //                      - `bleeding` only for the non-neutral levels 1..5
 //                        (a MISSING key — or an explicit JSON null — reads
 //                        as level 0 = "no bleeding recorded");
-//                      - `temp_disturbances`, `sex_timings` only when their
-//                        masks are non-zero (`temp_disturbances` carries the
-//                        raw disturbance mask 0..15; the analysis exclusion
-//                        is NOT entry raw data — it rides as an
-//                        ignoreTemperature mark row);
+//                      - `temp_disturbances`, `sex_timings`,
+//                        `sex_contraception_timings` only when their masks
+//                        are non-zero (`temp_disturbances` carries the raw
+//                        disturbance mask 0..15; the analysis exclusion is
+//                        NOT entry raw data — it rides as an
+//                        ignoreTemperature mark row). The two sex masks are
+//                        independent siblings over the same SexTiming bits;
+//                        overlap is legal and stored verbatim;
 //                      - `pain_breast`, `pain_mittelschmerz` only when true;
 //                      - `mucus_sign`, `mucus_quality`,
 //                        `cervix_position`, `cervix_opening`,
@@ -139,11 +142,15 @@
 // error), and newer apps read old documents that simply omit the fields.
 // An unknown/out-of-vocabulary token collapses to null on import without
 // dropping the row (never a row killer, same principle as mucus); an
-// out-of-range `sex_timings` mask or `temp_disturbances` mask likewise
-// collapses to 0. `custom_marks` rides as the label-keyed object
-// `{"Kategorie": ["Eintrag", …]}`; the reader also accepts the raw
-// stored-column JSON text of that object, and any malformed value collapses
-// to the empty map on import, never a row killer.
+// out-of-range `sex_timings` / `sex_contraception_timings` mask or
+// `temp_disturbances` mask likewise collapses to 0. The
+// `sex_contraception_timings` sibling mask (0..7, the same SexTiming bits,
+// overlap with `sex_timings` allowed) rides ADDITIVELY without a schema
+// bump: the writer emits it only when non-zero, the reader treats the
+// missing key as 0, and older readers ignore it. `custom_marks` rides as the
+// label-keyed object `{"Kategorie": ["Eintrag", …]}`; the reader also
+// accepts the raw stored-column JSON text of that object, and any malformed
+// value collapses to the empty map on import, never a row killer.
 //
 // The document builds from GENERIC row maps so this layer stays decoupled
 // from drift data classes; the drift <-> map conversion lives in

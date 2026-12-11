@@ -1,7 +1,8 @@
 // The Zyklus screen's symbol glossary (help sheet): the on-screen legend
 // moved into a bottom sheet opened from the AppBar's info_outline action —
 // every symbol the legend carried (bleeding, mucus, mucus peak,
-// Mittelschmerz, sex, temperature, ignored temperature, circled higher,
+// Mittelschmerz, sex, sex with contraception, temperature, ignored
+// temperature, circled higher,
 // arrow higher, baseline, „Sicher unfruchtbare Zeit“, measurement time,
 // disturbance, cervix position, cervix firmness, breast pain, note) plus the
 // entry notes for the ignored-temperature entry (the lighter temperature
@@ -16,8 +17,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../domain/band_layout.dart';
 import '../domain/cervix.dart';
+import '../domain/chart_marks.dart';
 import '../domain/cycle_curve.dart';
 import '../domain/models.dart';
 import '../domain/mucus.dart';
@@ -102,6 +103,11 @@ final class _CycleHelpSheet extends StatelessWidget {
               color: scheme.onSurface,
               label: l10n.cycleLegendSex,
               shape: _HelpEntryShape.sex,
+            ),
+            _HelpEntry(
+              color: scheme.onSurface,
+              label: l10n.cycleLegendSexContraception,
+              shape: _HelpEntryShape.sexContraception,
             ),
             _HelpEntry(
               color: scheme.primary,
@@ -204,6 +210,7 @@ enum _HelpEntryShape {
   suz,
   clock,
   sex,
+  sexContraception,
   pain,
   mittelschmerz,
   disturbance,
@@ -323,10 +330,16 @@ final class _HelpEntry extends StatelessWidget {
       // Sample measurement-time glyph: the clock icon (help sheet only —
       // the chart's day cells show the recorded time as text instead).
       _HelpEntryShape.clock => Icon(Icons.schedule, size: 12, color: color),
-      // Sample sex glyph: the X, exactly how a recorded sex day renders in
-      // the sex row.
+      // Sample sex glyph: the X, exactly how a recorded full-intercourse
+      // day renders in the sex glyph row.
       _HelpEntryShape.sex => Text(
-        'X',
+        sexIntercourseGlyph,
+        style: TextStyle(fontSize: 10, color: color),
+      ),
+      // Sample contraception glyph: the O, exactly how a recorded
+      // contraception-only timing renders in the same row.
+      _HelpEntryShape.sexContraception => Text(
+        sexContraceptionGlyph,
         style: TextStyle(fontSize: 10, color: color),
       ),
       // Sample pain glyph: the B letter, the breast-pain option the band

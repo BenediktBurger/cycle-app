@@ -1,6 +1,6 @@
 // The in-chart glyph layer's shared constants and the per-day placement
 // map for the ENTRY-bound marks rendered INSIDE the temperature plot
-// (sex X marks, mucus sign letters, the Mittelschmerz M) — the mucus
+// (sex glyphs X / O, mucus sign letters, the Mittelschmerz M) — the mucus
 // peak dot and the evaluation day numbers are no map entries: both
 // renderers read them straight from the overlay artifacts. Pure Dart,
 // NO Flutter imports (the cycle
@@ -18,7 +18,7 @@
 //
 // TODO(user-review): the row pitches and the alpha below are
 // owner-eyeball rendering details, not settled rules; the top-anchored
-// rows sit between the 0.1 K grid lines at the −0.05 (sexual intercourse),
+// rows sit between the 0.1 K grid lines at the −0.05 (sex glyphs),
 // −0.15 (peak dot / „Sicher unfruchtbare Zeit“ arrow), −0.25 (mucus
 // letters) and −0.35 (M) offsets from the scale max, and the day numbers
 // anchor from the BOTTOM at min + 0.05.
@@ -33,7 +33,14 @@ export 'band_layout.dart';
 /// `min + [chartEdgeMarginK] … max − [chartEdgeMarginK]` to render.
 const double chartEdgeMarginK = 0.05;
 
-/// Vertical pitch of the sexual intercourse X row's glyph center, in °C below the scale
+/// The in-chart glyph of full intercourse recorded at a timing.
+const String sexIntercourseGlyph = 'X';
+
+/// The in-chart glyph of intercourse with contraception at a timing.
+/// TODO(user-review): generic O vs. the book's per-method symbols (S. 63).
+const String sexContraceptionGlyph = 'O';
+
+/// Vertical pitch of the sex glyph row's center, in °C below the scale
 /// max ([TemperatureRange.max]).
 const double sexRowCenterOffsetK = 0.05;
 
@@ -77,7 +84,7 @@ const double chartMarkAlpha = 0.85;
 /// TODO(user-review): the width is an owner-eyeball rendering detail.
 const double chartMarkHaloStrokeWidth = 2.0;
 
-/// The width of the fixed box centering a sex X at its slot's column
+/// The width of the fixed box centering a sex glyph at its slot's column
 /// fraction — wide enough to never clip the glyph; screen and PDF share it.
 const double sexGlyphBoxWidth = 14;
 
@@ -113,13 +120,18 @@ bool dayNumbersRowVisible(TemperatureRange range) =>
 bool methodGlyphFallbackRowVisible(TemperatureRange range) =>
     bottomRowVisible(methodGlyphFallbackCenterOffsetK, range);
 
-/// One X mark inside a day column: the recorded timing and its horizontal
+/// One sex glyph inside a day column: the recorded timing, its horizontal
 /// slot as a fraction of the column width (start → 1/6, middle → 1/2,
-/// end → 5/6 — the rows' exact x mapping, mirrored here).
-typedef SexTimingSlot = ({SexTiming timing, double columnFraction});
+/// end → 5/6 — the rows' exact x mapping, mirrored here) and the glyph to
+/// draw ([sexIntercourseGlyph] wins an overlap with the sibling mask).
+typedef SexTimingSlot = ({
+  SexTiming timing,
+  double columnFraction,
+  String glyph,
+});
 
-/// The in-chart observations of one plotted day: the X slots, the mucus
-/// letter (mucusDisplay's record, null when the day recorded no sign)
+/// The in-chart observations of one plotted day: the sex glyph slots, the
+/// mucus letter (mucusDisplay's record, null when the day recorded no sign)
 /// and the Mittelschmerz M flag. The peak dot and the evaluation day
 /// number do NOT ride this record — they render from the overlay's
 /// `peakIndexes` / numbers artifact, which the callers hold alongside.
@@ -138,11 +150,7 @@ Map<int, ChartDayMarks> chartDayMarks(Map<int, DailyEntry> entries) {
   return {
     for (final MapEntry(key: key, value: value) in entries.entries)
       key: (
-        sexSlots: [
-          for (final timing in SexTiming.values)
-            if (value.sexTimings & timing.bit != 0)
-              (timing: timing, columnFraction: _sexFraction(timing)),
-        ],
+        sexSlots: _sexSlots(value),
         mucus: _mucusOrNothing(
           sign: value.mucusSign,
           quality: value.mucusQuality,
@@ -151,6 +159,21 @@ Map<int, ChartDayMarks> chartDayMarks(Map<int, DailyEntry> entries) {
       ),
   };
 }
+
+/// One slot per timing recorded in EITHER mask, in [SexTiming.values] order.
+/// X precedence: a timing recorded as full intercourse and with
+/// contraception still yields one X slot.
+List<SexTimingSlot> _sexSlots(DailyEntry entry) => [
+  for (final timing in SexTiming.values)
+    if ((entry.sexTimings | entry.sexContraceptionTimings) & timing.bit != 0)
+      (
+        timing: timing,
+        columnFraction: _sexFraction(timing),
+        glyph: entry.sexTimings & timing.bit != 0
+            ? sexIntercourseGlyph
+            : sexContraceptionGlyph,
+      ),
+];
 
 /// A day without a recorded sign gets NO mucus record — null, not
 /// mucusDisplay's all-null record — so both renderers skip empty days the

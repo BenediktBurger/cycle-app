@@ -52,6 +52,11 @@ void main() {
         reason: 'sex is tracked by default — its chips show',
       );
       expect(
+        find.byKey(const ValueKey('sexContraceptionTimingChip-morning')),
+        findsNothing,
+        reason: 'the contraception row is a default-off sub-option',
+      );
+      expect(
         find.byKey(const ValueKey('painChip-breast')),
         findsOneWidget,
         reason: 'pain is tracked by default — its chips show',
@@ -71,6 +76,76 @@ void main() {
         find.byKey(const ValueKey('cervixFirmnessChip-soft')),
         findsNothing,
         reason: 'no firmness picker at the default configuration',
+      );
+    });
+  });
+
+  group('sex contraception row', () {
+    testWidgets('the sub-option shows the caption and three timing chips '
+        'under the full-sex row', (WidgetTester tester) async {
+      useTallSurface(tester);
+      await tester.pumpWidget(
+        _harness.scope(diaryTrack: const DiaryTrack(sexContraception: true)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('mit Verhütung'), findsOneWidget);
+      for (final timing in SexTiming.values) {
+        expect(
+          find.byKey(ValueKey('sexContraceptionTimingChip-${timing.name}')),
+          findsOneWidget,
+          reason: 'timing ${timing.name} offers its own contraception chip',
+        );
+      }
+      expect(
+        tester
+            .getTopLeft(
+              find.byKey(const ValueKey('sexContraceptionTimingChip-morning')),
+            )
+            .dy,
+        greaterThan(
+          tester
+              .getTopLeft(find.byKey(const ValueKey('sexTimingChip-morning')))
+              .dy,
+        ),
+        reason: 'the O row sits below the X row of the same sex section',
+      );
+    });
+
+    testWidgets('O and X toggle independently on the same day', (
+      WidgetTester tester,
+    ) async {
+      useTallSurface(tester);
+      await tester.pumpWidget(
+        _harness.scope(diaryTrack: const DiaryTrack(sexContraception: true)),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('sexTimingChip-morning')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('sexContraceptionTimingChip-evening')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(diarySaveButton());
+      await tester.pumpAndSettle();
+
+      var stored = await storedDay(tester);
+      expect(stored.sexTimings, SexTiming.morning.bit);
+      expect(stored.sexContraceptionTimings, SexTiming.evening.bit);
+
+      // Clearing X leaves the O bit untouched.
+      await tester.tap(find.byKey(const ValueKey('sexTimingChip-morning')));
+      await tester.pumpAndSettle();
+      await tester.tap(diarySaveButton());
+      await tester.pumpAndSettle();
+
+      stored = await storedDay(tester);
+      expect(stored.sexTimings, 0);
+      expect(
+        stored.sexContraceptionTimings,
+        SexTiming.evening.bit,
+        reason: 'toggling X must never clear the stored O mask',
       );
     });
   });
@@ -314,8 +389,10 @@ void main() {
             DailyEntry(
               date: _day,
               mucusSign: MucusSign.a,
-              // Morning + evening (the middle slot unset).
+              // Morning + evening (the middle slot unset), with an
+              // independent contraception evening bit.
               sexTimings: 1 | 4,
+              sexContraceptionTimings: 2,
             ),
           ),
         ),
@@ -334,6 +411,50 @@ void main() {
         reason:
             'sex timings must not be zeroed by a save with the section '
             'hidden',
+      );
+      expect(
+        stored.sexContraceptionTimings,
+        2,
+        reason:
+            'the sibling contraception mask survives a save with the '
+            'section hidden',
+      );
+    });
+
+    testWidgets('a hidden contraception row keeps both stored masks on save', (
+      WidgetTester tester,
+    ) async {
+      useTallSurface(tester);
+      await tester.pumpWidget(
+        _harness.scope(
+          diaryTrack: const DiaryTrack(sexContraception: false),
+          seed: (db) => db.entriesDao.upsertDaily(
+            DailyEntry(
+              date: _day,
+              sexTimings: SexTiming.morning.bit,
+              sexContraceptionTimings: SexTiming.evening.bit,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('sexContraceptionTimingChip-morning')),
+        findsNothing,
+        reason: 'the sub-option row stays hidden',
+      );
+      await tester.tap(diarySaveButton());
+      await tester.pumpAndSettle();
+
+      final stored = await storedDay(tester);
+      expect(stored.sexTimings, SexTiming.morning.bit);
+      expect(
+        stored.sexContraceptionTimings,
+        SexTiming.evening.bit,
+        reason:
+            'hiding the sub-option row must not zero the stored '
+            'contraception mask on save',
       );
     });
 

@@ -153,14 +153,19 @@ void main() {
       expect(breastDay.painMittelschmerz, isFalse);
       expect(breastDay.notes, '[pain] tender in the evening');
 
-      // 2026-07-17: partner sex WITH a condom — the sex timings mask stays
-      // 0 (only partner sex without contraception maps); the desire value
-      // and the method ride into the [desire]/[sex] note lines.
+      // 2026-07-17: partner sex WITH a condom — the full-sex mask stays 0
+      // and the condom sets the sibling contraception mask (O); the desire
+      // value and the method ride into the [desire]/[sex] note lines.
       final condomDay = await dayRow('2026-07-17');
       expect(
         condomDay.sexTimings,
         0,
-        reason: 'partner sex with contraception is not the mapped variant',
+        reason: 'partner sex with contraception is not full intercourse',
+      );
+      expect(
+        condomDay.sexContraceptionTimings,
+        SexTiming.midday.bit,
+        reason: 'the condom maps to the contraception mask',
       );
       expect(
         condomDay.notes,
@@ -193,14 +198,14 @@ void main() {
 
       // 2026-08-16: partner sex whose only contraceptive info is
       // condom=false/pill=false — no method flag set, so the day maps to
-      // the sex observation (no explicit "none" confirmation needed); the
-      // [sex] line names the activity for the stored middle-time guess.
+      // full intercourse (X) and not to the contraception mask.
       final noMethodDay = await dayRow('2026-08-16');
       expect(
         noMethodDay.sexTimings,
         SexTiming.midday.bit,
-        reason: 'partner without any method flag → the mapped variant',
+        reason: 'partner without any method flag → full sex (X)',
       );
+      expect(noMethodDay.sexContraceptionTimings, 0);
       expect(noMethodDay.notes, '[sex] partner');
     });
 

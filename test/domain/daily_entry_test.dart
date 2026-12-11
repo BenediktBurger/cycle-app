@@ -166,6 +166,81 @@ void main() {
     });
   });
 
+  group('sexContraceptionTimings field', () {
+    test('defaults to 0 — no contraception recorded', () {
+      expect(DailyEntry(date: day).sexContraceptionTimings, 0);
+    });
+
+    test('copyWith keeps the mask unless given', () {
+      final entry = DailyEntry(
+        date: day,
+        sexContraceptionTimings: SexTiming.evening.bit,
+      );
+      expect(entry.copyWith().sexContraceptionTimings, 4);
+      expect(entry.copyWith(painBreast: true).sexContraceptionTimings, 4);
+      expect(
+        entry.copyWith(sexContraceptionTimings: 7).sexContraceptionTimings,
+        7,
+      );
+      expect(
+        DailyEntry(
+          date: day,
+        ).copyWith(sexContraceptionTimings: 0).sexContraceptionTimings,
+        0,
+        reason: 'explicit 0 is a valid value, not an "unset" request',
+      );
+    });
+
+    test('equality/hashCode distinguish a differing mask', () {
+      final a = DailyEntry(
+        date: day,
+        sexContraceptionTimings: SexTiming.morning.bit,
+      );
+      final b = DailyEntry(
+        date: day,
+        sexContraceptionTimings: SexTiming.evening.bit,
+      );
+      final c = DailyEntry(date: day);
+      expect(a, isNot(equals(b)));
+      expect(a, isNot(equals(c)));
+      expect(a.hashCode, isNot(equals(b.hashCode)));
+      expect(a, equals(DailyEntry(date: day, sexContraceptionTimings: 1)));
+      expect(
+        a.hashCode,
+        DailyEntry(date: day, sexContraceptionTimings: 1).hashCode,
+      );
+    });
+
+    test('toString carries the mask', () {
+      expect(
+        DailyEntry(date: day, sexContraceptionTimings: 2).toString(),
+        contains('sexContraceptionTimings:2'),
+      );
+    });
+
+    test('a mask inside the 3-bit vocabulary is representable, outside '
+        'and negative are not', () {
+      expect(
+        DailyEntry(
+          date: day,
+          sexContraceptionTimings: 7,
+        ).sexContraceptionTimings,
+        7,
+        reason: 'overlap of all three timings is legal',
+      );
+      expect(
+        () => DailyEntry(date: day, sexContraceptionTimings: 8),
+        throwsA(isA<AssertionError>()),
+        reason: '8 is outside the 3-bit vocabulary',
+      );
+      expect(
+        () => DailyEntry(date: day, sexContraceptionTimings: -1),
+        throwsA(isA<AssertionError>()),
+        reason: 'negative masks are outside the vocabulary',
+      );
+    });
+  });
+
   group('TempDisturbance bitmask', () {
     test('bits follow the numeric-flag pattern (1/2/4/8)', () {
       expect(TempDisturbance.sp.bit, 1);
