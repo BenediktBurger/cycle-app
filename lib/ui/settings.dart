@@ -1,6 +1,4 @@
-// Einstellungen screen: language and theme-mode switchers, the
-// temperature range, paper history, the JSON export/import, PDF export and
-// the drip CSV import.
+// Einstellungen screen: the settings cards and the about entry.
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,9 +32,6 @@ class EinstellungenScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(l10n.navSettings),
         actions: [
-          // The about page plays the SAME content the first-start
-          // onboarding shows (lib/ui/about.dart) — one content source,
-          // opened on demand.
           IconButton(
             key: const ValueKey('aboutAction'),
             icon: const Icon(Icons.info_outline),
@@ -76,10 +71,6 @@ class EinstellungenScreen extends ConsumerWidget {
           const SizedBox(height: 8),
           const DeleteDataCard(),
           const SizedBox(height: 8),
-          // --- feedback note -------------------------------------------
-          // The pane's compact closing line (the about page carries the
-          // same stance as its footer): the app does not send anything,
-          // so errors/suggestions go to the GitHub issue tracker or mail.
           Text(
             l10n.settingsFeedbackNotice,
             style: Theme.of(context).textTheme.bodySmall,

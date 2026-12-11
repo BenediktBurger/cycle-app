@@ -556,9 +556,9 @@
   "@aboutBackupHint": {
     "description": "One-sentence backup hint on the about/onboarding page, referencing the export card's backup role (settingsExportNote): export/import is the only backup/migration/recovery path; copying the encrypted, device-bound database file is never usable (ADR-0005)."
   },
-  "aboutFeedbackNotice": "Diese App sendet nichts — nicht einmal bei einem Absturz oder Fehler. Melde Fehler oder Verbesserungsvorschläge über die Issues der GitHub-Projektseite (github.com/BenediktBurger/cycle-app/issues) oder über eine E-Mail.",
+  "aboutFeedbackNotice": "Diese App sendet nichts — nicht einmal bei einem Absturz oder Fehler. Melde Fehler oder Verbesserungsvorschläge über obige Kontaktmöglichkeiten.",
   "@aboutFeedbackNotice": {
-    "description": "Feedback notice, footer of the about/onboarding page: the app does not send anything ever, not even at a crash; errors/suggestions go to the GitHub issue tracker (the factual project URL from the README) or via email — the mail phrasing stays generic because no address is committed anywhere."
+    "description": "Feedback notice, footer of the about/onboarding page: the app does not send anything ever, not even at a crash; errors/suggestions go to the contact options above."
   },
   "aboutContactHeading": "Kontakt",
   "@aboutContactHeading": {
@@ -596,7 +596,7 @@
   },
   "aboutContactIssuesGoogle": "Fehler & Vorschläge (Google Formular)",
   "aboutContactIssuesGoogleUrl": "https://forms.gle/TaFRqx5mAC7JrCtS6",
-  "settingsFeedbackNotice": "Diese App sendet nichts — auch nicht bei einem Absturz oder Fehler. Melde Probleme oder Vorschläge per GitHub-Issue (github.com/BenediktBurger/cycle-app/issues) oder E-Mail.",
+  "settingsFeedbackNotice": "Diese App sendet nichts — auch nicht bei einem Absturz oder Fehler. Melde Probleme oder Vorschläge per GitHub-Issue (github.com/BenediktBurger/cycle-app/issues) oder die anderen Kontaktmöglichkeiten.",
   "@settingsFeedbackNotice": {
     "description": "Compact feedback line at the end of the settings pane (same stance as aboutFeedbackNotice)."
   },

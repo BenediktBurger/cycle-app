@@ -679,11 +679,11 @@
   },
   "aboutContactIssuesGoogle": "Issues & suggestions (Google Formular)",
   "aboutContactIssuesGoogleUrl": "https://forms.gle/TaFRqx5mAC7JrCtS6",
-  "aboutFeedbackNotice": "This app does not send anything — not even on a crash or an error. Report problems or suggestions to the issues of the GitHub project page (github.com/BenediktBurger/cycle-app/issues) or by email.",
+  "aboutFeedbackNotice": "This app does not send anything — not even on a crash or an error. Report problems or suggestions via above contact options.",
   "@aboutFeedbackNotice": {
-    "description": "Feedback notice, footer of the about/onboarding page: the app does not send anything ever, not even at a crash; errors/suggestions go to the GitHub issue tracker (the factual project URL from the README) or per mail — the mail phrasing stays generic because no address is committed anywhere."
+    "description": "Feedback notice, footer of the about/onboarding page: the app does not send anything ever, not even at a crash; errors/suggestions go via the contact options."
   },
-  "settingsFeedbackNotice": "This app does not send anything — not even on a crash or an error. Report problems or suggestions via GitHub issue (github.com/BenediktBurger/cycle-app/issues) or email.",
+  "settingsFeedbackNotice": "This app does not send anything — not even on a crash or an error. Report problems or suggestions via GitHub issue (github.com/BenediktBurger/cycle-app/issues) or the other contact options.",
   "@settingsFeedbackNotice": {
     "description": "Compact feedback line at the end of the settings pane (same stance as aboutFeedbackNotice)."
   },

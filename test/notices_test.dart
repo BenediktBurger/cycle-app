@@ -1,9 +1,6 @@
-// The DSGVO/privacy notice (German wording): states the app's data-control
-// reality — local-only storage, nothing ever sent, GDPR rights exercisable
-// directly in the app. Its single surface is the about/onboarding content
-// page, reached via the settings pane's AppBar info action.
-//
-// German device locale mirrors the app's German-first posture.
+// The privacy (DSGVO) notice, the backup wording, and the feedback notices
+// as the settings pane and the about/onboarding page render them. German
+// device locale mirrors the app's German-first posture.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -97,8 +94,6 @@ void main() {
     ) async {
       await pumpGermanSettingsPane(tester);
 
-      // The export card sits below the fold; scroll it into the built
-      // viewport range before asserting the note text.
       await tester.dragUntilVisible(
         find.textContaining('einzige Sicherung'),
         find.byType(ListView),
@@ -160,7 +155,6 @@ void main() {
         await pumpGermanSettingsPane(tester);
         await openAboutPage(tester);
 
-        // The note is the page's footer: bring it into the built viewport.
         await tester.dragUntilVisible(
           find.textContaining('sendet nichts'),
           find.byType(ListView),
@@ -175,23 +169,6 @@ void main() {
               'the notice must state that the app does not send '
               'anything ever, not even at a crash',
         );
-        // The footer's issue-tracker address also appears as the tappable
-        // contact row's plain URL text one section above; the parenthesized
-        // form here is footer text only (the row text has no closing paren).
-        expect(
-          find.textContaining('cycle-app/issues)'),
-          findsOneWidget,
-          reason:
-              'the factual GitHub issue-tracker link (the README\'s '
-              'project URL) belongs to the note',
-        );
-        expect(
-          find.textContaining('E-Mail'),
-          findsOneWidget,
-          reason:
-              'a mail option is offered per a generic sentence without '
-              'inventing an address (none is committed anywhere)',
-        );
       },
     );
 
@@ -201,7 +178,7 @@ void main() {
       await pumpGermanSettingsPane(tester);
 
       await tester.dragUntilVisible(
-        find.textContaining('E-Mail'),
+        find.textContaining('GitHub-Issue'),
         find.byType(ListView),
         const Offset(0, -200),
       );
@@ -212,7 +189,14 @@ void main() {
         findsOneWidget,
         reason:
             'a compact feedback line ends the settings pane: errors '
-            'and suggestions go to the GitHub issue tracker or mail',
+            'and suggestions go to the GitHub issue tracker',
+      );
+      expect(
+        find.textContaining('sendet nichts'),
+        findsOneWidget,
+        reason:
+            'the pane closes with the same send-nothing stance as '
+            'the about page',
       );
     });
   });
