@@ -1,23 +1,14 @@
 // The About page as reached from the settings pane ("Einstellungen › Über
-// die App"): the shared content page (lib/ui/about.dart) must render its
-// full content — the version line (read from the installed binary via
-// package_info_plus, mocked by the shared harness), the method warning (with
-// the INER website as visible text), the privacy/DSGVO notice, the
-// license/copyright section, the tappable INER contact rows, and the
-// feedback footer whose URLs are selectable text; popping the page returns
-// to the settings pane.
+// die App"): the shared content page (lib/ui/about.dart) renders its
+// sections, and popping returns to the settings pane.
 //
 // German and English device locales receive one case each; both mirror the
 // app's German-first posture and the ADR-0007 English fallback.
 //
-// The contact rows' URLs are deliberately LOCALE-DEPENDENT (unlike the
-// earlier plain-text URLs): each per-intent row binds its target to the
-// per-locale arb string, and the English site has no courses/consultation
-// page, so those two intents fall back to the general iner.org URL from
-// English instead of ever linking a German-only page from English text.
-// The ONE exception is the GitHub issue-tracker row (the app's technical
-// contact channel, next to the INER method-contact rows): its URL is an
-// app-fact, not an INER fact, so it is identical in every locale.
+// The contact rows' targets come from the per-locale arb strings: English
+// falls back to the general iner.org site rather than deep-linking a
+// German-only page; the GitHub issue-tracker URL is an app fact and
+// identical in every locale.
 import 'package:cycle_app/l10n/app_localizations.dart';
 import 'package:cycle_app/licenses.dart';
 import 'package:flutter/foundation.dart';
@@ -136,9 +127,7 @@ void main() {
   }
 
   testWidgets('German about page renders version, warning with INER site, '
-      'privacy, license and the selectable feedback URLs', (
-    WidgetTester tester,
-  ) async {
+      'privacy, license and the feedback footer', (WidgetTester tester) async {
     final l10n = lookupAppLocalizations(const Locale('de'));
     await openGermanAboutPage(tester);
 
@@ -281,32 +270,17 @@ void main() {
       reason: 'the local-only storage statement is the notice\'s core',
     );
 
-    // The feedback footer: send-nothing stance plus the issue tracker,
-    // rendered as SELECTABLE text so the URL can be copied. The footer's
-    // address has a TAPPABLE sibling row showing the same URL as
-    // plain row text, so the URL assertion uses the footer text's
-    // parenthesized form (… cycle-app/issues) — the row's plain URL text
-    // does not match it. The crash/Privacy-layers overlap (the privacy
-    // body carries the same crash clause), so these assertions use
-    // footer-unique substrings — after the footer has been dragged into
-    // the lazily built range.
+    // The notices suite owns the wording; here the footer only has to render.
     await tester.dragUntilVisible(
-      find.textContaining('Melde Fehler'),
+      find.text(l10n.aboutFeedbackNotice),
       find.byType(ListView),
       const Offset(0, -200),
     );
     await tester.pumpAndSettle();
     expect(
-      find.textContaining('cycle-app/issues)'),
+      find.text(l10n.aboutFeedbackNotice),
       findsOneWidget,
-      reason:
-          'the feedback footer with the issue-tracker URL sits at '
-          'the end of the page',
-    );
-    expect(
-      find.textContaining('Melde Fehler'),
-      findsOneWidget,
-      reason: 'the footer tells the user where to report errors',
+      reason: 'the feedback note sits at the end of the page',
     );
 
     // Back navigation: popping the pushed route returns to the settings
@@ -443,21 +417,17 @@ void main() {
           'statement',
     );
 
-    // (Same duplication rule as the German case: the footer-unique
-    // parenthesized URL substring, because the tappable issue row now
-    // shows the same address as plain row text.)
     await tester.dragUntilVisible(
-      find.textContaining('Report problems or suggestions'),
+      find.text(l10n.aboutFeedbackNotice),
       find.byType(ListView),
       const Offset(0, -200),
     );
     await tester.pumpAndSettle();
     expect(
-      find.textContaining('Report problems or suggestions'),
+      find.text(l10n.aboutFeedbackNotice),
       findsOneWidget,
-      reason: 'the footer tells the user where to report errors',
+      reason: 'the feedback note sits at the end of the page',
     );
-    expect(find.textContaining('cycle-app/issues)'), findsOneWidget);
 
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();

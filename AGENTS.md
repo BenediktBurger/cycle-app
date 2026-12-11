@@ -27,6 +27,9 @@ decisions in [`docs/adr/`](docs/adr/README.md).
   comment gets one line and a pointer, not the prose — and the same
   justification is not repeated at every occurrence, only where it isn't
   inferable from the code.
+- **Never paraphrase user-facing copy.** A localized string is readable at
+  its arb key; a comment restating its content goes stale with the next
+  wording change.
 
 ## NER vocabulary
 
