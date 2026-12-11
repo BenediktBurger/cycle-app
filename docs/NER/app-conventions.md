@@ -263,7 +263,10 @@ pairs with no evaluation, or has its rise at/after that observed end, so no
 measured high-phase day remains; the card renders „—“ only when no cycle
 contributes a value. Re-marking supersedes (see “Latest-mark anchor”), and a
 rise on an “ignore temperature” day still counts its own day even though that
-day yields no candidate.
+day yields no candidate. The cycle table shows the per-cycle first-higher
+day, the high-phase duration of the interval above and the cycle length, each
+in the units its header names, rendering „—“ for a value the cycle lacks; the
+duration there is the cycle's own, not the card's aggregate.
 
 The PDF header labels the circled figure „Früheste erste höhere Messung“
 while the screen says „Früheste umrandete höhere Messung“: the PDF keeps the

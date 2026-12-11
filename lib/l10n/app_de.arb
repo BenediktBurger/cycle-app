@@ -402,7 +402,7 @@
   "@statisticsHelpMetricCount": {
     "description": "Body-only paragraph in the statistics help sheet explaining the `statisticsMetricFromCycles` caption; that key carries a plural placeholder and serves as no entry title."
   },
-  "statisticsHelpCycleTable": "Je Zyklus eine Zeile mit Beginn, Blutungstagen, umrandeter höherer Messung und Länge — so lassen sich die Zahlen der Karten nachvollziehen.",
+  "statisticsHelpCycleTable": "Je Zyklus eine Zeile mit Beginn, Blutungstagen, erster umrandeter höherer Messung (Zyklustag), Dauer der Hochlage (Tage) und Länge (Tage) — so lassen sich die Zahlen der Karten nachvollziehen.",
   "@statisticsHelpCycleTable": {
     "description": "Body under the `statisticsCycleTable` entry; the title comes from that key."
   },

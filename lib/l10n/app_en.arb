@@ -462,7 +462,7 @@
   "@statisticsHelpMetricCount": {
     "description": "Body-only paragraph in the statistics help sheet explaining the `statisticsMetricFromCycles` caption; that key carries a plural placeholder and serves as no entry title."
   },
-  "statisticsHelpCycleTable": "One row per cycle with start, bleeding days, circled higher measurement and length — so the card numbers can be traced.",
+  "statisticsHelpCycleTable": "One row per cycle with start, bleeding days, first circled higher measurement (cycle day), duration of the higher phase (days) and length (days) — so the card numbers can be traced.",
   "@statisticsHelpCycleTable": {
     "description": "Body under the `statisticsCycleTable` entry; the title comes from that key."
   },
