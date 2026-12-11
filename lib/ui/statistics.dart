@@ -507,13 +507,7 @@ final class _CycleTableCard extends StatelessWidget {
                     child: Text(
                       fact.firstHigherDay == null
                           ? _missing
-                          : l10n.statisticsFirstHigherDayOfCycle(
-                              DateOnly.daysBetween(
-                                    fact.firstHigherDay!,
-                                    fact.cycleStart,
-                                  ) +
-                                  1,
-                            ),
+                          : '${DateOnly.daysBetween(fact.firstHigherDay!, fact.cycleStart) + 1}',
                     ),
                   ),
                 ),
@@ -524,7 +518,7 @@ final class _CycleTableCard extends StatelessWidget {
                     child: Text(
                       fact.lengthDays == null
                           ? _missing
-                          : l10n.termCycleDays(fact.lengthDays!),
+                          : '${fact.lengthDays!}',
                     ),
                   ),
                 ),

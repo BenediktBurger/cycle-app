@@ -300,9 +300,9 @@
   "statisticsNoData": "Statistics appear once a first cycle start is recorded.",
   "statisticsMetricCycleLength": "Cycle length (days)",
   "statisticsBleedingDays": "Bleeding days",
-  "statisticsTableCircledHigher": "Circled higher measurement",
+  "statisticsTableCircledHigher": "First circled higher measurement (cycle day)",
   "@statisticsTableCircledHigher": {
-    "description": "Column header of the cycle table's circled-measurement column: each cycle's first circled higher measurement after the mucus peak as a cycle-day number."
+    "description": "Column header of the cycle table's circled-measurement column: the header names the cycle-day unit, the cells carry the bare cycle-day number."
   },
   "statisticsMetricFirstHigherDay": "First circled higher measurement (cycle day)",
   "@statisticsMetricFirstHigherDay": {
@@ -316,17 +316,8 @@
   "statisticsAverage": "Average",
   "statisticsMaximum": "Maximum",
   "statisticsEarliestFirstHigher": "Earliest circled higher measurement",
-  "statisticsFirstHigherDayOfCycle": "Cycle day {n}",
-  "@statisticsFirstHigherDayOfCycle": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    },
-    "description": "A cycle's first circled higher measurement as a day-of-cycle number in the “Circled higher measurement” column of the cycle table."
-  },
   "statisticsCycleTable": "Cycle table",
-  "statisticsTableLength": "Length",
+  "statisticsTableLength": "Length (days)",
   "statisticsDistribution": "Distribution",
   "statisticsObservedCyclesTitle": "Observed cycles",
   "@statisticsObservedCyclesTitle": {

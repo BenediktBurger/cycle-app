@@ -240,9 +240,9 @@
   "statisticsNoData": "Sobald ein erster Zyklusbeginn erfasst ist, erscheinen hier Statistiken.",
   "statisticsMetricCycleLength": "Zykluslänge (Tage)",
   "statisticsBleedingDays": "Blutungstage",
-  "statisticsTableCircledHigher": "Umrandete höhere Messung",
+  "statisticsTableCircledHigher": "Erste umrandete höhere Messung (Zyklustag)",
   "@statisticsTableCircledHigher": {
-    "description": "Column header of the cycle table's circled-measurement column: each cycle's first circled higher measurement after the mucus peak as a cycle-day number."
+    "description": "Column header of the cycle table's circled-measurement column: the header names the cycle-day unit, the cells carry the bare cycle-day number."
   },
   "statisticsMetricFirstHigherDay": "Erste umrandete höhere Messung (Zyklustag)",
   "@statisticsMetricFirstHigherDay": {
@@ -256,17 +256,8 @@
   "statisticsAverage": "Durchschnitt",
   "statisticsMaximum": "Maximum",
   "statisticsEarliestFirstHigher": "Früheste umrandete höhere Messung",
-  "statisticsFirstHigherDayOfCycle": "Zyklustag {n}",
-  "@statisticsFirstHigherDayOfCycle": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    },
-    "description": "Die Zyklustag-Nummer der ersten umrandeten höheren Messung eines Zyklus in der Spalte „Umrandete höhere Messung“ der Zyklen-Tabelle."
-  },
   "statisticsCycleTable": "Zyklen-Tabelle",
-  "statisticsTableLength": "Länge",
+  "statisticsTableLength": "Länge (Tage)",
   "statisticsDistribution": "Verteilung",
   "statisticsObservedCyclesTitle": "Beobachtete Zyklen",
   "@statisticsObservedCyclesTitle": {

@@ -22,7 +22,6 @@ void main() {
       'Blutungsdauer (Tage)',
       'Dauer der Hochlage (Tage)',
       'Erste umrandete höhere Messung (Zyklustag)',
-      'Umrandete höhere Messung',
       'Standardabweichung',
       'Früheste umrandete höhere Messung',
       'Zyklustag 14',
@@ -33,7 +32,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('statisticsCycleTable')),
-        matching: find.text('Umrandete höhere Messung'),
+        matching: find.text('Erste umrandete höhere Messung (Zyklustag)'),
       ),
       findsOneWidget,
       reason: 'de: the cycle table header',

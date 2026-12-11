@@ -294,8 +294,8 @@ void main() {
     for (final header in [
       'Cycle start',
       'Bleeding days',
-      'Circled higher measurement',
-      'Length',
+      'First circled higher measurement (cycle day)',
+      'Length (days)',
     ]) {
       expect(
         find.descendant(of: table, matching: find.text(header)),
@@ -322,14 +322,14 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('statisticsRowFirstHigher-0')),
-        matching: find.text('Cycle day 14'),
+        matching: find.text('14'),
       ),
       findsOneWidget,
     );
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('statisticsRowLength-0')),
-        matching: find.text('28 days'),
+        matching: find.text('28'),
       ),
       findsOneWidget,
     );
