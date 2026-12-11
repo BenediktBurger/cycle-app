@@ -29,14 +29,20 @@ void main() {
       expect(find.textContaining(label), findsWidgets, reason: 'de: "$label"');
     }
 
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('statisticsCycleTable')),
-        matching: find.text('Erste umrandete höhere Messung (Zyklustag)'),
-      ),
-      findsOneWidget,
-      reason: 'de: the cycle table header',
-    );
+    final table = find.byKey(const ValueKey('statisticsCycleTable'));
+    for (final header in [
+      'Zyklusbeginn',
+      'Blutungstage',
+      'Erste umrandete höhere Messung (Zyklustag)',
+      'Dauer der Hochlage (Tage)',
+      'Länge (Tage)',
+    ]) {
+      expect(
+        find.descendant(of: table, matching: find.text(header)),
+        findsOneWidget,
+        reason: 'de: the cycle table header "$header"',
+      );
+    }
     // The three length/duration titles carry their "(Tage)" unit; the bare
     // form appears nowhere.
     expect(find.text('Zykluslänge'), findsNothing);

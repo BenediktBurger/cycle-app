@@ -425,9 +425,9 @@ DescriptiveSummary _descriptiveDetail(MetricSummary summary) =>
       count: summary.count,
     );
 
-/// The per-cycle table card: a bordered table of equal-width columns
-/// (headers wrap) with the four columns: cycle start, bleeding days,
-/// circled higher measurement, length.
+/// The per-cycle table card: a bordered table of five columns (headers wrap,
+/// data cells stay on one line) with cycle start, bleeding days, circled
+/// higher measurement, duration of the higher phase and length.
 final class _CycleTableCard extends StatelessWidget {
   const _CycleTableCard({super.key, required this.facts, required this.day});
 
@@ -445,42 +445,22 @@ final class _CycleTableCard extends StatelessWidget {
           color: Theme.of(context).colorScheme.outlineVariant,
         ),
         columnWidths: const {
-          0: FlexColumnWidth(),
+          // The date column takes its unwrapped width, so the locale date can
+          // never wrap; the four numeric columns share the remainder.
+          0: IntrinsicColumnWidth(),
           1: FlexColumnWidth(),
           2: FlexColumnWidth(),
           3: FlexColumnWidth(),
+          4: FlexColumnWidth(),
         },
         children: [
           TableRow(
             children: [
-              _cell(
-                context,
-                Text(
-                  l10n.termCycleStart,
-                  style: Theme.of(context).textTheme.labelMedium,
-                ),
-              ),
-              _cell(
-                context,
-                Text(
-                  l10n.statisticsBleedingDays,
-                  style: Theme.of(context).textTheme.labelMedium,
-                ),
-              ),
-              _cell(
-                context,
-                Text(
-                  l10n.statisticsTableCircledHigher,
-                  style: Theme.of(context).textTheme.labelMedium,
-                ),
-              ),
-              _cell(
-                context,
-                Text(
-                  l10n.statisticsTableLength,
-                  style: Theme.of(context).textTheme.labelMedium,
-                ),
-              ),
+              _headerCell(context, l10n.termCycleStart),
+              _headerCell(context, l10n.statisticsBleedingDays),
+              _headerCell(context, l10n.statisticsTableCircledHigher),
+              _headerCell(context, l10n.statisticsTableHighPhaseDuration),
+              _headerCell(context, l10n.statisticsTableLength),
             ],
           ),
           for (final (index, fact) in facts.indexed)
@@ -514,6 +494,17 @@ final class _CycleTableCard extends StatelessWidget {
                 _cell(
                   context,
                   KeyedSubtree(
+                    key: ValueKey('statisticsRowHighPhaseDuration-$index'),
+                    child: Text(
+                      fact.riseMarkUntilCycleEndDays == null
+                          ? _missing
+                          : '${fact.riseMarkUntilCycleEndDays!}',
+                    ),
+                  ),
+                ),
+                _cell(
+                  context,
+                  KeyedSubtree(
                     key: ValueKey('statisticsRowLength-$index'),
                     child: Text(
                       fact.lengthDays == null
@@ -528,6 +519,11 @@ final class _CycleTableCard extends StatelessWidget {
       ),
     );
   }
+
+  Widget _headerCell(BuildContext context, String text) => _cell(
+    context,
+    Text(text, style: Theme.of(context).textTheme.labelMedium),
+  );
 
   Widget _cell(BuildContext context, Widget child) =>
       Padding(padding: const EdgeInsets.all(4), child: child);

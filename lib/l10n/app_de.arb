@@ -244,6 +244,10 @@
   "@statisticsTableCircledHigher": {
     "description": "Column header of the cycle table's circled-measurement column: the header names the cycle-day unit, the cells carry the bare cycle-day number."
   },
+  "statisticsTableHighPhaseDuration": "Dauer der Hochlage (Tage)",
+  "@statisticsTableHighPhaseDuration": {
+    "description": "Column header of the cycle table's high-phase-duration column: the header names the day unit, the cells carry the bare number of days from the cycle's temperature-rise mark to the cycle's end, or the missing-value dash for a cycle without one."
+  },
   "statisticsMetricFirstHigherDay": "Erste umrandete höhere Messung (Zyklustag)",
   "@statisticsMetricFirstHigherDay": {
     "description": "Card title of the first-higher metric card: each cycle's first circled higher measurement after the mucus peak as its cycle-day number (the cycle's marked start day is day 1). The temperature-rise mark is only where the evaluation starts, not this measurement."

@@ -49,6 +49,16 @@ Finder countCard() => find.byKey(const ValueKey('statisticsCard-cyclesCount'));
 Finder metricCard(String id) => find.byKey(ValueKey('statisticsCard-$id'));
 Finder helpSheet() => find.byKey(const ValueKey('statisticsHelpSheet'));
 
+/// The cycle table's cell for [column] (`Start`, `Bleeding`, `FirstHigher`,
+/// `HighPhaseDuration`, `Length`) in the fact row [index]. `matchRoot`
+/// covers the bleeding cell, which keys its `Text` directly while the other
+/// columns key a wrapper.
+Finder cycleTableCell(String column, int index) => find.descendant(
+  of: find.byKey(ValueKey('statisticsRow$column-$index')),
+  matching: find.byType(Text),
+  matchRoot: true,
+);
+
 /// Every title/body pair the sheet renders, in sheet order.
 List<(String, String)> helpEntries(AppLocalizations l10n) => [
   (l10n.statisticsObservedCyclesTitle, l10n.statisticsHelpObservedCycles),
@@ -102,8 +112,9 @@ Widget harness({
   ),
 );
 
-/// Pumps [harness] over the 800×1800 surface the cards lay out at and
-/// settles it; the surface reset rides [addTearDown].
+/// Pumps [harness] over the 800×1800 surface the cards lay out at — or over
+/// [surfaceSize] when a scenario pins its own width — and settles it; the
+/// surface reset rides [addTearDown].
 Future<void> pumpStats(
   WidgetTester tester, {
   List<DailyEntry> entries = const [],
@@ -114,8 +125,9 @@ Future<void> pumpStats(
   Locale locale = const Locale('en'),
   Stream<List<DailyEntry>> Function()? entriesStreamFactory,
   Stream<List<CycleMark>> Function()? marksStreamFactory,
+  Size? surfaceSize,
 }) async {
-  await tester.binding.setSurfaceSize(const Size(800, 1800));
+  await tester.binding.setSurfaceSize(surfaceSize ?? const Size(800, 1800));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(
     harness(

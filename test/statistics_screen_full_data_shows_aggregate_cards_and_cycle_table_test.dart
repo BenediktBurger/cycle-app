@@ -295,6 +295,7 @@ void main() {
       'Cycle start',
       'Bleeding days',
       'First circled higher measurement (cycle day)',
+      'Duration of the higher phase (days)',
       'Length (days)',
     ]) {
       expect(
@@ -304,65 +305,40 @@ void main() {
     }
 
     // Row 0 (cycle Mar 1..Mar 28): bleeding days 3 (Mar 1-3), first
-    // higher on day 14 of the cycle, length 28 days.
+    // higher on day 14 of the cycle, a 15-day higher phase from the Mar 14
+    // rise to the Mar 29 cycle end, length 28 days.
     expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('statisticsRowStart-0')),
-        matching: find.text('3/1/2026'),
-      ),
-      findsOneWidget,
+      tester.widget<Text>(cycleTableCell('Start', 0)).data,
+      '3/1/2026',
       reason: 'the start column carries the cycle start date',
     );
+    expect(tester.widget<Text>(cycleTableCell('Bleeding', 0)).data, '3');
+    expect(tester.widget<Text>(cycleTableCell('FirstHigher', 0)).data, '14');
     expect(
-      tester
-          .widget<Text>(find.byKey(const ValueKey('statisticsRowBleeding-0')))
-          .data,
-      '3',
+      tester.widget<Text>(cycleTableCell('HighPhaseDuration', 0)).data,
+      '15',
+      reason: 'the row carries its own rise-to-end span',
     );
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('statisticsRowFirstHigher-0')),
-        matching: find.text('14'),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('statisticsRowLength-0')),
-        matching: find.text('28'),
-      ),
-      findsOneWidget,
-    );
+    expect(tester.widget<Text>(cycleTableCell('Length', 0)).data, '28');
 
-    // Row 1 (the trailing cycle): no length, no circle yet. The
-    // other cells carry their values (bleeding days 2, start date).
+    // Row 1 (the trailing cycle): no length, no circle yet, and no rise of
+    // its own, so no higher phase either. The other cells carry their
+    // values (bleeding days 2, start date).
+    expect(tester.widget<Text>(cycleTableCell('Start', 1)).data, '3/29/2026');
+    expect(tester.widget<Text>(cycleTableCell('Bleeding', 1)).data, '2');
     expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('statisticsRowStart-1')),
-        matching: find.text('3/29/2026'),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      tester
-          .widget<Text>(find.byKey(const ValueKey('statisticsRowBleeding-1')))
-          .data,
-      '2',
-    );
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('statisticsRowFirstHigher-1')),
-        matching: find.text('—'),
-      ),
-      findsOneWidget,
+      tester.widget<Text>(cycleTableCell('FirstHigher', 1)).data,
+      '—',
       reason: 'the trailing cycle carries no circle yet',
     );
     expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('statisticsRowLength-1')),
-        matching: find.text('—'),
-      ),
-      findsOneWidget,
+      tester.widget<Text>(cycleTableCell('HighPhaseDuration', 1)).data,
+      '—',
+      reason: 'the trailing cycle carries no rise of its own',
+    );
+    expect(
+      tester.widget<Text>(cycleTableCell('Length', 1)).data,
+      '—',
       reason: 'the trailing cycle carries no length yet',
     );
 
@@ -427,12 +403,17 @@ void main() {
     await pumpStats(tester, entries: screenEntries(), marks: divergentMarks());
 
     expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('statisticsRowFirstHigher-1')),
-        matching: find.text('—'),
-      ),
-      findsOneWidget,
+      tester.widget<Text>(cycleTableCell('FirstHigher', 1)).data,
+      '—',
       reason: 'cycle 2 marks a peak and a rise on one day — no circle exists',
+    );
+    // The duration column is anchored on the rise mark, so the same cycle
+    // still reports its own two-day span (Mar 29 rise to the Mar 31
+    // observed end) — the two columns are not the same fact.
+    expect(
+      tester.widget<Text>(cycleTableCell('HighPhaseDuration', 1)).data,
+      '2',
+      reason: 'cycle 2 owns a rise even though it has no circle',
     );
     expect(
       find.descendant(
