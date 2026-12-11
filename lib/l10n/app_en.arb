@@ -302,15 +302,15 @@
   "statisticsBleedingDays": "Bleeding days",
   "statisticsTableCircledHigher": "Circled higher measurement",
   "@statisticsTableCircledHigher": {
-    "description": "Column header of the cycle table's circled-measurement column."
+    "description": "Column header of the cycle table's circled-measurement column: each cycle's first circled higher measurement after the mucus peak as a cycle-day number."
   },
   "statisticsMetricFirstHigherDay": "First circled higher measurement (cycle day)",
   "@statisticsMetricFirstHigherDay": {
-    "description": "Card title of the first-higher metric card: the per-cycle first circled higher measurements shown as their cycle-day numbers (the cycle's marked start day is day 1)."
+    "description": "Card title of the first-higher metric card: each cycle's first circled higher measurement after the mucus peak as its cycle-day number (the cycle's marked start day is day 1). The temperature-rise mark is only where the evaluation starts, not this measurement."
   },
   "statisticsMetricFirstHigherUntilEnd": "Duration of the higher phase (days)",
   "@statisticsMetricFirstHigherUntilEnd": {
-    "description": "Card title of the metric card for the duration of the higher phase: the days from a cycle's first circled higher measurement to the cycle's end (that day counts as one)."
+    "description": "Card title of the metric card for the duration of the higher phase: the days from the cycle's temperature-rise mark to the cycle's end (the mark's day counts as one), independently of the mucus peak."
   },
   "statisticsMinimum": "Minimum",
   "statisticsAverage": "Average",
@@ -323,7 +323,7 @@
         "type": "int"
       }
     },
-    "description": "A cycle's first circled higher measurement as a day-of-cycle number: the earliest entry among all cycles in the metrics block, and the circled-measurement column of the cycle table."
+    "description": "A cycle's first circled higher measurement as a day-of-cycle number in the “Circled higher measurement” column of the cycle table."
   },
   "statisticsCycleTable": "Cycle table",
   "statisticsTableLength": "Length",
@@ -371,7 +371,7 @@
         "type": "int"
       }
     },
-    "description": "The cycle-day number of a circled higher measurement (the cycle's marked start day is day 1)."
+    "description": "The cycle-day number of the earliest circled higher measurement — the single figure of the earliest summary card (the cycle's marked start day is day 1)."
   },
   "statisticsShortestOutsideApp": "outside: {n}",
   "@statisticsShortestOutsideApp": {
@@ -389,7 +389,7 @@
         "type": "int"
       }
     },
-    "description": "Earliest-card caption line naming the earliest first-higher cycle day across ALL paper cycles (the settings value), shown when it has a value. Capitalization matches statisticsCycleDay."
+    "description": "Earliest-card caption line naming the cycle day entered in the settings for the records kept before the app (the paper figure) — the transcribed value of the same circled higher measurement — shown when it has a value. Capitalization matches statisticsCycleDay."
   },
   "statisticsHelpShow": "Show statistics help",
   "@statisticsHelpShow": {
@@ -423,7 +423,7 @@
   "@statisticsHelpShortest": {
     "description": "Body under the `statisticsShortest` entry; the title comes from that key."
   },
-  "statisticsHelpEarliestFirstHigher": "The smallest cycle day on which a cycle's first circled higher measurement falls. The cycle start is cycle day 1. The “outside” line names the value from the records kept before the app, separately.",
+  "statisticsHelpEarliestFirstHigher": "The smallest cycle day on which a cycle's first circled higher measurement after the mucus peak falls. The cycle start is cycle day 1. The temperature rise is only where the evaluation starts, not this measurement. The “outside” line names the transcribed value of the same circled measurement from the records kept before the app.",
   "@statisticsHelpEarliestFirstHigher": {
     "description": "Body under the `statisticsEarliestFirstHigher` entry; the title comes from that key."
   },
@@ -435,11 +435,11 @@
   "@statisticsHelpBleedingDuration": {
     "description": "Body under the `statisticsMetricBleedingDuration` entry; the title comes from that key."
   },
-  "statisticsHelpFirstHigherDay": "The cycle day of this cycle's first circled higher measurement.",
+  "statisticsHelpFirstHigherDay": "The cycle day of this cycle's first circled higher measurement after the mucus peak. The temperature rise is only where the evaluation starts, not this measurement.",
   "@statisticsHelpFirstHigherDay": {
     "description": "Body under the `statisticsMetricFirstHigherDay` entry; the title comes from that key."
   },
-  "statisticsHelpFirstHigherUntilEnd": "From the first circled higher measurement through the cycle end; the first day counts.",
+  "statisticsHelpFirstHigherUntilEnd": "The higher phase begins with the temperature rise, independently of the mucus peak. Counted from the mark's day through the cycle end; the marked day counts. With several temperature rises the latest counts.",
   "@statisticsHelpFirstHigherUntilEnd": {
     "description": "Body under the `statisticsMetricFirstHigherUntilEnd` entry; the title comes from that key."
   },
