@@ -482,31 +482,26 @@ final class _CycleTableCard extends StatelessWidget {
     return TableRow(
       children: [
         _dataCell(
-          context,
           key: ValueKey('statisticsRowStart-$index'),
           header: l10n.termCycleStart,
           value: start,
         ),
         _dataCell(
-          context,
           key: ValueKey('statisticsRowBleeding-$index'),
           header: l10n.statisticsBleedingDays,
           value: bleeding,
         ),
         _dataCell(
-          context,
           key: ValueKey('statisticsRowFirstHigher-$index'),
           header: l10n.statisticsTableCircledHigher,
           value: firstHigher,
         ),
         _dataCell(
-          context,
           key: ValueKey('statisticsRowHighPhaseDuration-$index'),
           header: l10n.statisticsTableHighPhaseDuration,
           value: highPhase,
         ),
         _dataCell(
-          context,
           key: ValueKey('statisticsRowLength-$index'),
           header: l10n.statisticsTableLength,
           value: length,
@@ -515,22 +510,18 @@ final class _CycleTableCard extends StatelessWidget {
     );
   }
 
-  Widget _headerCell(BuildContext context, String text) => _cell(
-    context,
-    Text(text, style: Theme.of(context).textTheme.labelMedium),
-  );
+  Widget _headerCell(BuildContext context, String text) =>
+      _cell(Text(text, style: Theme.of(context).textTheme.labelMedium));
 
   /// A data cell is announced as its column header plus its value, because the
   /// bare number alone would reach a screen reader without its column.
-  Widget _dataCell(
-    BuildContext context, {
+  Widget _dataCell({
     required Key key,
     required String header,
     required String value,
-  }) =>
-      _cell(context, Text(value, key: key, semanticsLabel: '$header, $value'));
+  }) => _cell(Text(value, key: key, semanticsLabel: '$header, $value'));
 
-  Widget _cell(BuildContext context, Widget child) =>
+  Widget _cell(Widget child) =>
       Padding(padding: const EdgeInsets.all(4), child: child);
 }
 

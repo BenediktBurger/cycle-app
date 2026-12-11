@@ -48,6 +48,11 @@ void main() {
     expect(find.text('Zykluslänge'), findsNothing);
     expect(find.text('Blutungsdauer'), findsNothing);
     expect(find.text('Dauer der Hochlage'), findsNothing);
+    expect(
+      tester.widget<Text>(cycleTableCell('HighPhaseDuration', 0)).data,
+      '15',
+      reason: 'de: the first cycle renders its rise-to-end span',
+    );
     // The count captions in German: the singular wording on the three
     // single-fact metric cards, the plural on the two-bleeding-cycle card.
     expect(find.text('aus 1 Zyklus'), findsNWidgets(3));
