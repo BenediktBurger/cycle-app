@@ -875,7 +875,7 @@ pw.Widget _inPlotChartMarks(
             top:
                 axis.yFor(axis.range.max - sexRowCenterOffsetK) -
                 _glyphBoxHeight / 2,
-            ink: pw.Text('X', style: _label),
+            ink: pw.Text(slot.glyph, style: _label),
           );
         }
       }

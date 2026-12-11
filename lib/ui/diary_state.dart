@@ -28,6 +28,7 @@ final class DiaryState {
   bool _painBreast = false;
   bool _painMittelschmerz = false;
   int _sexTimings = 0;
+  int _sexContraceptionTimings = 0;
   CervixFirmness? _cervixFirmness;
 
   /// The loaded day's custom marks, keyed by category label; the form's
@@ -52,6 +53,7 @@ final class DiaryState {
   bool get painBreast => _painBreast;
   bool get painMittelschmerz => _painMittelschmerz;
   int get sexTimings => _sexTimings;
+  int get sexContraceptionTimings => _sexContraceptionTimings;
   CervixFirmness? get cervixFirmness => _cervixFirmness;
   Map<String, List<String>> get customMarks => _customMarks;
 
@@ -76,6 +78,9 @@ final class DiaryState {
     _painBreast = entry?.painBreast ?? false;
     _painMittelschmerz = entry?.painMittelschmerz ?? false;
     _sexTimings = entry?.sexTimings ?? 0;
+    // Hydrated even while the row is hidden: a save must write the stored
+    // mask back unchanged.
+    _sexContraceptionTimings = entry?.sexContraceptionTimings ?? 0;
     _customMarks = entry?.customMarks ?? const {};
     // The stored value passes through untouched: an off-grid reading
     // displays at its nearest wheel step but is only ever replaced by an
@@ -157,6 +162,12 @@ final class DiaryState {
         : _sexTimings & ~timing.bit;
   }
 
+  void toggleSexContraceptionTiming(SexTiming timing, bool selected) {
+    _sexContraceptionTimings = selected
+        ? _sexContraceptionTimings | timing.bit
+        : _sexContraceptionTimings & ~timing.bit;
+  }
+
   void setPainBreast(bool value) => _painBreast = value;
 
   void setPainMittelschmerz(bool value) => _painMittelschmerz = value;
@@ -213,6 +224,7 @@ final class DiaryState {
       // 0..7 by construction (each chip toggles one bit); the constructor
       // assert is the single guard.
       sexTimings: _sexTimings,
+      sexContraceptionTimings: _sexContraceptionTimings,
       customMarks: _mergedCustomMarks(categories),
       notes: trimmedNotes.isEmpty ? null : trimmedNotes,
     );

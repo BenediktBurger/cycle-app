@@ -188,6 +188,20 @@ class $CycleEntriesTable extends CycleEntries
         'NOT NULL DEFAULT 0 CHECK (sex_timings BETWEEN 0 AND 7)',
     defaultValue: const CustomExpression('0'),
   );
+  static const VerificationMeta _sexContraceptionTimingsMeta =
+      const VerificationMeta('sexContraceptionTimings');
+  @override
+  late final GeneratedColumn<int>
+  sexContraceptionTimings = GeneratedColumn<int>(
+    'sex_contraception_timings',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT 0 CHECK (sex_contraception_timings BETWEEN 0 AND 7)',
+    defaultValue: const CustomExpression('0'),
+  );
   static const VerificationMeta _notesMeta = const VerificationMeta('notes');
   @override
   late final GeneratedColumn<String> notes = GeneratedColumn<String>(
@@ -248,6 +262,7 @@ class $CycleEntriesTable extends CycleEntries
     painBreast,
     painMittelschmerz,
     sexTimings,
+    sexContraceptionTimings,
     notes,
     customMarks,
     createdAt,
@@ -355,6 +370,15 @@ class $CycleEntriesTable extends CycleEntries
         sexTimings.isAcceptableOrUnknown(data['sex_timings']!, _sexTimingsMeta),
       );
     }
+    if (data.containsKey('sex_contraception_timings')) {
+      context.handle(
+        _sexContraceptionTimingsMeta,
+        sexContraceptionTimings.isAcceptableOrUnknown(
+          data['sex_contraception_timings']!,
+          _sexContraceptionTimingsMeta,
+        ),
+      );
+    }
     if (data.containsKey('notes')) {
       context.handle(
         _notesMeta,
@@ -450,6 +474,10 @@ class $CycleEntriesTable extends CycleEntries
       sexTimings: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}sex_timings'],
+      )!,
+      sexContraceptionTimings: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sex_contraception_timings'],
       )!,
       notes: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -582,6 +610,12 @@ class CycleEntry extends DataClass implements Insertable<CycleEntry> {
   /// written out explicitly inside the constraint string (a bare CHECK
   /// would silently drop both, leaving the column nullable).
   final int sexTimings;
+
+  /// Times of day intercourse WITH contraception happened, as an independent
+  /// sibling mask of the same [SexTiming.bit] values: 0 = no contraception
+  /// recorded. Overlap with [sexTimings] is legal — both masks keep their
+  /// bits; no cross-column constraint binds the two.
+  final int sexContraceptionTimings;
   final String? notes;
 
   /// The day's user-defined category picks, stored as one JSON object
@@ -604,6 +638,7 @@ class CycleEntry extends DataClass implements Insertable<CycleEntry> {
     required this.painBreast,
     required this.painMittelschmerz,
     required this.sexTimings,
+    required this.sexContraceptionTimings,
     this.notes,
     this.customMarks,
     required this.createdAt,
@@ -648,6 +683,7 @@ class CycleEntry extends DataClass implements Insertable<CycleEntry> {
     map['pain_breast'] = Variable<bool>(painBreast);
     map['pain_mittelschmerz'] = Variable<bool>(painMittelschmerz);
     map['sex_timings'] = Variable<int>(sexTimings);
+    map['sex_contraception_timings'] = Variable<int>(sexContraceptionTimings);
     if (!nullToAbsent || notes != null) {
       map['notes'] = Variable<String>(notes);
     }
@@ -687,6 +723,7 @@ class CycleEntry extends DataClass implements Insertable<CycleEntry> {
       painBreast: Value(painBreast),
       painMittelschmerz: Value(painMittelschmerz),
       sexTimings: Value(sexTimings),
+      sexContraceptionTimings: Value(sexContraceptionTimings),
       notes: notes == null && nullToAbsent
           ? const Value.absent()
           : Value(notes),
@@ -718,6 +755,9 @@ class CycleEntry extends DataClass implements Insertable<CycleEntry> {
       painBreast: serializer.fromJson<bool>(json['painBreast']),
       painMittelschmerz: serializer.fromJson<bool>(json['painMittelschmerz']),
       sexTimings: serializer.fromJson<int>(json['sexTimings']),
+      sexContraceptionTimings: serializer.fromJson<int>(
+        json['sexContraceptionTimings'],
+      ),
       notes: serializer.fromJson<String?>(json['notes']),
       customMarks: serializer.fromJson<String?>(json['customMarks']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
@@ -742,6 +782,9 @@ class CycleEntry extends DataClass implements Insertable<CycleEntry> {
       'painBreast': serializer.toJson<bool>(painBreast),
       'painMittelschmerz': serializer.toJson<bool>(painMittelschmerz),
       'sexTimings': serializer.toJson<int>(sexTimings),
+      'sexContraceptionTimings': serializer.toJson<int>(
+        sexContraceptionTimings,
+      ),
       'notes': serializer.toJson<String?>(notes),
       'customMarks': serializer.toJson<String?>(customMarks),
       'createdAt': serializer.toJson<DateTime>(createdAt),
@@ -764,6 +807,7 @@ class CycleEntry extends DataClass implements Insertable<CycleEntry> {
     bool? painBreast,
     bool? painMittelschmerz,
     int? sexTimings,
+    int? sexContraceptionTimings,
     Value<String?> notes = const Value.absent(),
     Value<String?> customMarks = const Value.absent(),
     DateTime? createdAt,
@@ -791,6 +835,8 @@ class CycleEntry extends DataClass implements Insertable<CycleEntry> {
     painBreast: painBreast ?? this.painBreast,
     painMittelschmerz: painMittelschmerz ?? this.painMittelschmerz,
     sexTimings: sexTimings ?? this.sexTimings,
+    sexContraceptionTimings:
+        sexContraceptionTimings ?? this.sexContraceptionTimings,
     notes: notes.present ? notes.value : this.notes,
     customMarks: customMarks.present ? customMarks.value : this.customMarks,
     createdAt: createdAt ?? this.createdAt,
@@ -830,6 +876,9 @@ class CycleEntry extends DataClass implements Insertable<CycleEntry> {
       sexTimings: data.sexTimings.present
           ? data.sexTimings.value
           : this.sexTimings,
+      sexContraceptionTimings: data.sexContraceptionTimings.present
+          ? data.sexContraceptionTimings.value
+          : this.sexContraceptionTimings,
       notes: data.notes.present ? data.notes.value : this.notes,
       customMarks: data.customMarks.present
           ? data.customMarks.value
@@ -856,6 +905,7 @@ class CycleEntry extends DataClass implements Insertable<CycleEntry> {
           ..write('painBreast: $painBreast, ')
           ..write('painMittelschmerz: $painMittelschmerz, ')
           ..write('sexTimings: $sexTimings, ')
+          ..write('sexContraceptionTimings: $sexContraceptionTimings, ')
           ..write('notes: $notes, ')
           ..write('customMarks: $customMarks, ')
           ..write('createdAt: $createdAt, ')
@@ -880,6 +930,7 @@ class CycleEntry extends DataClass implements Insertable<CycleEntry> {
     painBreast,
     painMittelschmerz,
     sexTimings,
+    sexContraceptionTimings,
     notes,
     customMarks,
     createdAt,
@@ -903,6 +954,7 @@ class CycleEntry extends DataClass implements Insertable<CycleEntry> {
           other.painBreast == this.painBreast &&
           other.painMittelschmerz == this.painMittelschmerz &&
           other.sexTimings == this.sexTimings &&
+          other.sexContraceptionTimings == this.sexContraceptionTimings &&
           other.notes == this.notes &&
           other.customMarks == this.customMarks &&
           other.createdAt == this.createdAt &&
@@ -924,6 +976,7 @@ class CycleEntriesCompanion extends UpdateCompanion<CycleEntry> {
   final Value<bool> painBreast;
   final Value<bool> painMittelschmerz;
   final Value<int> sexTimings;
+  final Value<int> sexContraceptionTimings;
   final Value<String?> notes;
   final Value<String?> customMarks;
   final Value<DateTime> createdAt;
@@ -943,6 +996,7 @@ class CycleEntriesCompanion extends UpdateCompanion<CycleEntry> {
     this.painBreast = const Value.absent(),
     this.painMittelschmerz = const Value.absent(),
     this.sexTimings = const Value.absent(),
+    this.sexContraceptionTimings = const Value.absent(),
     this.notes = const Value.absent(),
     this.customMarks = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -963,6 +1017,7 @@ class CycleEntriesCompanion extends UpdateCompanion<CycleEntry> {
     this.painBreast = const Value.absent(),
     this.painMittelschmerz = const Value.absent(),
     this.sexTimings = const Value.absent(),
+    this.sexContraceptionTimings = const Value.absent(),
     this.notes = const Value.absent(),
     this.customMarks = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -983,6 +1038,7 @@ class CycleEntriesCompanion extends UpdateCompanion<CycleEntry> {
     Expression<bool>? painBreast,
     Expression<bool>? painMittelschmerz,
     Expression<int>? sexTimings,
+    Expression<int>? sexContraceptionTimings,
     Expression<String>? notes,
     Expression<String>? customMarks,
     Expression<DateTime>? createdAt,
@@ -1003,6 +1059,8 @@ class CycleEntriesCompanion extends UpdateCompanion<CycleEntry> {
       if (painBreast != null) 'pain_breast': painBreast,
       if (painMittelschmerz != null) 'pain_mittelschmerz': painMittelschmerz,
       if (sexTimings != null) 'sex_timings': sexTimings,
+      if (sexContraceptionTimings != null)
+        'sex_contraception_timings': sexContraceptionTimings,
       if (notes != null) 'notes': notes,
       if (customMarks != null) 'custom_marks': customMarks,
       if (createdAt != null) 'created_at': createdAt,
@@ -1025,6 +1083,7 @@ class CycleEntriesCompanion extends UpdateCompanion<CycleEntry> {
     Value<bool>? painBreast,
     Value<bool>? painMittelschmerz,
     Value<int>? sexTimings,
+    Value<int>? sexContraceptionTimings,
     Value<String?>? notes,
     Value<String?>? customMarks,
     Value<DateTime>? createdAt,
@@ -1045,6 +1104,8 @@ class CycleEntriesCompanion extends UpdateCompanion<CycleEntry> {
       painBreast: painBreast ?? this.painBreast,
       painMittelschmerz: painMittelschmerz ?? this.painMittelschmerz,
       sexTimings: sexTimings ?? this.sexTimings,
+      sexContraceptionTimings:
+          sexContraceptionTimings ?? this.sexContraceptionTimings,
       notes: notes ?? this.notes,
       customMarks: customMarks ?? this.customMarks,
       createdAt: createdAt ?? this.createdAt,
@@ -1101,6 +1162,11 @@ class CycleEntriesCompanion extends UpdateCompanion<CycleEntry> {
     if (sexTimings.present) {
       map['sex_timings'] = Variable<int>(sexTimings.value);
     }
+    if (sexContraceptionTimings.present) {
+      map['sex_contraception_timings'] = Variable<int>(
+        sexContraceptionTimings.value,
+      );
+    }
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
@@ -1133,6 +1199,7 @@ class CycleEntriesCompanion extends UpdateCompanion<CycleEntry> {
           ..write('painBreast: $painBreast, ')
           ..write('painMittelschmerz: $painMittelschmerz, ')
           ..write('sexTimings: $sexTimings, ')
+          ..write('sexContraceptionTimings: $sexContraceptionTimings, ')
           ..write('notes: $notes, ')
           ..write('customMarks: $customMarks, ')
           ..write('createdAt: $createdAt, ')
@@ -2134,6 +2201,7 @@ typedef $$CycleEntriesTableCreateCompanionBuilder =
       Value<bool> painBreast,
       Value<bool> painMittelschmerz,
       Value<int> sexTimings,
+      Value<int> sexContraceptionTimings,
       Value<String?> notes,
       Value<String?> customMarks,
       Value<DateTime> createdAt,
@@ -2155,6 +2223,7 @@ typedef $$CycleEntriesTableUpdateCompanionBuilder =
       Value<bool> painBreast,
       Value<bool> painMittelschmerz,
       Value<int> sexTimings,
+      Value<int> sexContraceptionTimings,
       Value<String?> notes,
       Value<String?> customMarks,
       Value<DateTime> createdAt,
@@ -2239,6 +2308,11 @@ class $$CycleEntriesTableFilterComposer
 
   ColumnFilters<int> get sexTimings => $composableBuilder(
     column: $table.sexTimings,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sexContraceptionTimings => $composableBuilder(
+    column: $table.sexContraceptionTimings,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2342,6 +2416,11 @@ class $$CycleEntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get sexContraceptionTimings => $composableBuilder(
+    column: $table.sexContraceptionTimings,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get notes => $composableBuilder(
     column: $table.notes,
     builder: (column) => ColumnOrderings(column),
@@ -2432,6 +2511,11 @@ class $$CycleEntriesTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<int> get sexContraceptionTimings => $composableBuilder(
+    column: $table.sexContraceptionTimings,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
 
@@ -2492,6 +2576,7 @@ class $$CycleEntriesTableTableManager
                 Value<bool> painBreast = const Value.absent(),
                 Value<bool> painMittelschmerz = const Value.absent(),
                 Value<int> sexTimings = const Value.absent(),
+                Value<int> sexContraceptionTimings = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
                 Value<String?> customMarks = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
@@ -2511,6 +2596,7 @@ class $$CycleEntriesTableTableManager
                 painBreast: painBreast,
                 painMittelschmerz: painMittelschmerz,
                 sexTimings: sexTimings,
+                sexContraceptionTimings: sexContraceptionTimings,
                 notes: notes,
                 customMarks: customMarks,
                 createdAt: createdAt,
@@ -2532,6 +2618,7 @@ class $$CycleEntriesTableTableManager
                 Value<bool> painBreast = const Value.absent(),
                 Value<bool> painMittelschmerz = const Value.absent(),
                 Value<int> sexTimings = const Value.absent(),
+                Value<int> sexContraceptionTimings = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
                 Value<String?> customMarks = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
@@ -2551,6 +2638,7 @@ class $$CycleEntriesTableTableManager
                 painBreast: painBreast,
                 painMittelschmerz: painMittelschmerz,
                 sexTimings: sexTimings,
+                sexContraceptionTimings: sexContraceptionTimings,
                 notes: notes,
                 customMarks: customMarks,
                 createdAt: createdAt,

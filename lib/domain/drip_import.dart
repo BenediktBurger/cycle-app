@@ -251,14 +251,12 @@ DripCsvImport dripCsvToExportJson(String raw) {
     final desireCell = cell(dataRow, 'desire.value');
     // drip tracks sex as activity (solo/partner) plus the contraceptive
     // methods (condom, pill, iud, patch, ring, implant, diaphragm, other —
-    // and `none`; drip: components/helpers/labels.js). The stored variant
-    // is sexual intercourse, that is partner sex WITHOUT contraception,
-    // at the MIDDLE time of day (drip carries none) — an unfilled method
-    // column also counts as no contraception (owner decision 2026-09-17: drip is a
-    // non-authoritative import source). Every other activity/method
-    // combination has no stored option of its own; the whole choice is
-    // rescued into the [sex] note line below (`sex.none` is a "no method"
-    // answer and renders nothing).
+    // and `none`; drip: components/helpers/labels.js). Partner sex WITH a
+    // method maps to the sibling contraception mask (O) at the MIDDLE time
+    // of day (drip carries none); partner sex WITHOUT a method maps to full
+    // intercourse (X). Solo and method-only combinations have no mask of
+    // their own — the whole choice is rescued into the [sex] note line
+    // (`sex.none` is a "no method" answer and renders nothing).
     final sexSolo = boolCell(dataRow, 'sex.solo');
     final sexPartner = boolCell(dataRow, 'sex.partner');
     final sexMethods = [
@@ -266,6 +264,7 @@ DripCsvImport dripCsvToExportJson(String raw) {
         if (boolCell(dataRow, column)) token,
     ];
     final sex = sexPartner && sexMethods.isEmpty;
+    final sexContraception = sexPartner && sexMethods.isNotEmpty;
     // Structured part of the [sex] line: the activities joined ', ', the
     // methods as a parenthetical glued on with a single space
     // (`[sex] partner (condom)`, `[sex] solo (condom)`, method-only
@@ -355,6 +354,7 @@ DripCsvImport dripCsvToExportJson(String raw) {
         mucus != null ||
         cervixObservation != null ||
         sex ||
+        sexContraception ||
         painBreast ||
         painMittelschmerz ||
         notes.isNotEmpty;
@@ -388,6 +388,7 @@ DripCsvImport dripCsvToExportJson(String raw) {
       'pain_breast': painBreast,
       'pain_mittelschmerz': painMittelschmerz,
       'sex_timings': sex ? SexTiming.midday.bit : 0,
+      'sex_contraception_timings': sexContraception ? SexTiming.midday.bit : 0,
       'notes': notes.isEmpty ? null : notes,
     };
     entries.add(entry);

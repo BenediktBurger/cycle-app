@@ -16,7 +16,8 @@ import 'mucus.dart';
 /// with its quality nulled (both via the shared mucus parse helpers + the
 /// pair sanitize rule, lib/domain/mucus.dart), an out-of-vocabulary
 /// cervix token collapses to null (lib/domain/cervix.dart helpers), and an
-/// out-of-range sex_timings or temp_disturbances mask collapses to 0. A
+/// out-of-range `sex_timings`, `sex_contraception_timings` or
+/// `temp_disturbances` mask collapses to 0. A
 /// `custom_marks` value that is neither the label-keyed object nor a JSON
 /// string of one collapses to the empty map
 /// (lib/domain/custom_marks.dart).
@@ -69,15 +70,14 @@ DailyEntry? tryDailyEntryFromExport(Map<String, Object?> row) {
       (flag('exclude_illness') ? TempDisturbance.kr.bit : 0) |
       (flag('exclude_alcohol') ? TempDisturbance.alk.bit : 0);
 
-  // The sex timings mask: an int within the 0..7 SexTiming vocabulary is
-  // taken verbatim; anything else — a missing key (older documents predate
-  // the field), a non-int, an out-of-range value — collapses to 0 ("no sex
-  // recorded"), never a row killer. The ≤(redefined-v4) boolean `sex` flag
-  // is deliberately NOT read here: it has no mask identity.
-  final rawTimings = row['sex_timings'];
-  final sexTimings = rawTimings is int && rawTimings >= 0 && rawTimings <= 7
-      ? rawTimings
-      : 0;
+  // Both sex timing masks: an int inside 0..7 is taken verbatim; a missing
+  // key, non-int or out-of-range value collapses to 0 — never a row killer.
+  // The masks are independent: overlap with sex_timings stays as both bits.
+  // The ≤(redefined-v4) boolean `sex` flag is deliberately NOT read: it has
+  // no mask identity.
+  int sexMask(Object? raw) => raw is int && raw >= 0 && raw <= 7 ? raw : 0;
+  final sexTimings = sexMask(row['sex_timings']);
+  final sexContraceptionTimings = sexMask(row['sex_contraception_timings']);
 
   final rawMarks = row['custom_marks'];
   final customMarks = rawMarks is String
@@ -100,6 +100,7 @@ DailyEntry? tryDailyEntryFromExport(Map<String, Object?> row) {
       cervixOpening: tryParseCervixOpening(row['cervix_opening']),
       cervixFirmness: tryParseCervixFirmness(row['cervix_firmness']),
       sexTimings: sexTimings,
+      sexContraceptionTimings: sexContraceptionTimings,
       // The generic `pain` flag of ≤v3 documents is deliberately NOT read
       // here: it has no B/M identity, so the flag is dropped while the row
       // itself stays valid. The dropped `mood` / `desire` keys are never

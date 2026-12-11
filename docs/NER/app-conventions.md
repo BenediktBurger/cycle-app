@@ -87,6 +87,13 @@ every rule detail of the book has been audited page by page.
   Messung“. A cycle without a circle renders „—“ and feeds no metric card;
   the „Temperaturanstieg“ mark is not a statistic. See “Statistics ruling”
   below.
+- **Contraception timing mask**: intercourse with contraception is stored in
+  the sibling mask `DailyEntry.sexContraceptionTimings` — the same
+  `SexTiming` bits as `sexTimings`, overlap legal, both masks kept. The chart
+  and PDF render one glyph per timing, X winning an overlap, while the diary
+  form keeps both rows independent. O is generic (any measure intended to
+  prevent conception) and provisional. See
+  [ADR-0015](../adr/0015-contraception-timing-mask.md).
 
 ## Implementation map
 
@@ -105,6 +112,7 @@ every rule detail of the book has been audited page by page.
 | rise consistency check                      | `riseMarkConsistent`                                                                                        |
 | computed „sicher unfruchtbare Zeit“ trigger | `suzBegins` / `cycleSheetSuzSuggestion*`                                                                    |
 | statistics earliest first higher            | `earliestFirstHigherCycleDay` / `firstCircledCandidateDay`                                                  |
+| contraception timing mask                   | `DailyEntry.sexContraceptionTimings` / `chartDayMarks` / `sexContraceptionGlyph`                            |
 
 ## Settled interpretations
 
@@ -207,6 +215,15 @@ Owner decision on measurement-method curve breaks (2026-11-16):
   decision of 2026-11-12 (see “Candidate walk”); whether the morning chip
   survives as a manual annotation or is relabeled/removed (with a migration
   or read-compat plan) remains a separate owner UI decision.
+- **Contraception symbols vs. the book's method list**: the app stores and
+  renders one generic O for every contraception method, while the book lists
+  ○/Ⓐ/Ⓜ/Ⓕ plus X on p. 63 (body text; the printed „Tabelle 12“, S. 62 is the
+  illness chart). The owner reports that the INER form instructs deviations
+  to use these symbols and names them „Tabelle 12“; the form is not in this
+  repository, so the verified book citation stays the p. 63 text. Questions
+  for the INER experts: is a generic O acceptable for the INER-compatible
+  mode, and which printed table/page does the form actually name? See
+  [ADR-0015](../adr/0015-contraception-timing-mask.md).
 
 ## Statistics ruling
 

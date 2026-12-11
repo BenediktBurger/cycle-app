@@ -27,15 +27,14 @@ void main() {
     addTearDown(db.close);
   });
 
-  test('the schema version is 15 (the mark-token rewrite)', () async {
+  test('the schema version is 16 (the contraception timing mask)', () async {
     final version = await db.customSelect('PRAGMA user_version').getSingle();
     expect(
       version.data['user_version'],
-      15,
+      16,
       reason:
-          'v15 rewrites the stored temperature-rise mark token with one '
-          'UPDATE; the mark column stays open TEXT, so no DDL changes '
-          'with it',
+          'v16 adds the sex_contraception_timings column next to '
+          'sex_timings; the rest of the schema is unchanged',
     );
   });
   group('incremental upgrade from an older schemaVersion', () {
@@ -111,17 +110,26 @@ void main() {
       // Pre-v14 files carry no custom_marks column: it is stripped from
       // the replayed DDL so the migration's addColumn is the step that
       // creates it (same trick as the bleeding CHECK strip).
+      // Pre-v16 files carry no sex_contraception_timings column: it is
+      // stripped from the replayed DDL so the migration's addColumn (or the
+      // table recreation below v12) is the step that creates it.
       String cycleEntriesSql(String sql) {
         final bleedingStripped = sql.replaceAllMapped(
           RegExp(r'"bleeding" INTEGER[^,]*'),
           (_) => '"bleeding" INTEGER NOT NULL DEFAULT 0',
         );
-        return from < 14
+        final contraceptionStripped = from < 16
             ? bleedingStripped.replaceAll(
-                RegExp(r',\s*"custom_marks" TEXT[^,]*'),
+                RegExp(r',\s*"sex_contraception_timings" INTEGER[^,]*'),
                 '',
               )
             : bleedingStripped;
+        return from < 14
+            ? contraceptionStripped.replaceAll(
+                RegExp(r',\s*"custom_marks" TEXT[^,]*'),
+                '',
+              )
+            : contraceptionStripped;
       }
 
       final statements = [
@@ -179,6 +187,12 @@ void main() {
       return db;
     }
 
+    Future<List<String>> cycleEntryColumns(CycleDatabase db) async => [
+      for (final r
+          in await db.customSelect('PRAGMA table_info(cycle_entries)').get())
+        r.data['name']! as String,
+    ];
+
     Future<void> expectPreserved(CycleDatabase db) async {
       // The seeded entry row survives row-for-row, read through the normal
       // DAO (not raw SQL): the migration must not discard user data.
@@ -196,6 +210,11 @@ void main() {
       expect(row.painBreast, isTrue);
       expect(row.painMittelschmerz, isFalse);
       expect(row.sexTimings, 5);
+      expect(
+        row.sexContraceptionTimings,
+        0,
+        reason: 'a pre-v16 row has no contraception recorded',
+      );
       expect(row.notes, 'seeded row');
       expect(
         dailyEntryFromDrift(row).customMarks,
@@ -211,6 +230,13 @@ void main() {
         row.updatedAt.isAtSameMomentAs(DateTime.utc(2026, 1, 1, 1)),
         isTrue,
         reason: 'the explicit updated_at survives the migration verbatim',
+      );
+
+      // Whichever step ran (table recreation below v12, addColumn from v12),
+      // the sibling mask column exists after the upgrade.
+      expect(
+        await cycleEntryColumns(db),
+        contains('sex_contraception_timings'),
       );
 
       // The table recreation must not lose the unique index the EntriesDao
@@ -336,13 +362,8 @@ void main() {
       final db = await openMigrationFixture(13, withAppSettings: true);
       await expectPreserved(db);
 
-      final columns = [
-        for (final r
-            in await db.customSelect('PRAGMA table_info(cycle_entries)').get())
-          r.data['name']! as String,
-      ];
       expect(
-        columns,
+        await cycleEntryColumns(db),
         contains('custom_marks'),
         reason: 'the v13→v14 step adds the nullable column in place',
       );
@@ -431,6 +452,47 @@ void main() {
         reason:
             'three seeded mark rows minus exactly one dropped legacy '
             'duplicate',
+      );
+    });
+
+    test('a v15 file gains the sex_contraception_timings column in place '
+        'and rejects out-of-range masks', () async {
+      final db = await openMigrationFixture(15, withAppSettings: true);
+      await expectPreserved(db);
+
+      final raw = await db
+          .customSelect('SELECT sex_contraception_timings FROM cycle_entries')
+          .getSingle();
+      expect(
+        raw.data['sex_contraception_timings'],
+        0,
+        reason: 'the added column defaults to 0 on the migrated row',
+      );
+
+      await expectLater(
+        db.customStatement(
+          'UPDATE cycle_entries SET sex_contraception_timings = 8',
+        ),
+        throwsA(isA<Exception>()),
+        reason: 'the engine CHECK survives the incremental addColumn',
+      );
+
+      // The new column round-trips through the normal DAO immediately after
+      // the upgrade, overlap with sex_timings included.
+      await db.entriesDao.upsertDaily(
+        DailyEntry(
+          date: DateTime(2024, 10, 4),
+          bleeding: Bleeding.heavy,
+          sexTimings: SexTiming.morning.bit,
+          sexContraceptionTimings: 7,
+        ),
+      );
+      final row = (await db.entriesDao.entryFor(DateTime(2024, 10, 4)))!;
+      expect(row.sexTimings, 1);
+      expect(
+        row.sexContraceptionTimings,
+        7,
+        reason: 'the migrated file stores the whole sibling mask',
       );
     });
 

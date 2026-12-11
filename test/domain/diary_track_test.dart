@@ -16,6 +16,10 @@ void main() {
       expect(DiaryTrack.defaults.pain, isTrue);
     });
 
+    test('the sex contraception sub-option defaults to off', () {
+      expect(DiaryTrack.defaults.sexContraception, isFalse);
+    });
+
     test('temperature is the first item of the enum', () {
       expect(
         DiaryItem.values.first,
@@ -64,6 +68,51 @@ void main() {
         );
       },
     );
+  });
+
+  group('sex contraception sub-option', () {
+    test('toJson/fromJson round-trip true', () {
+      const tracked = DiaryTrack(sexContraception: true);
+      final json = tracked.toJson();
+      expect(json['sexContraception'], isTrue);
+      expect(DiaryTrack.fromJson(json), tracked);
+    });
+
+    test('a missing or mistyped key decodes to false', () {
+      expect(DiaryTrack.fromJson({}).sexContraception, isFalse);
+      for (final bad in <Object?>['true', 1, null, <Object?>[]]) {
+        expect(
+          DiaryTrack.fromJson({'sexContraception': bad}).sexContraception,
+          isFalse,
+          reason: 'junk $bad falls back to the sub-option default',
+        );
+      }
+    });
+
+    test('withSexContraception flips only the sub-option', () {
+      final on = DiaryTrack.defaults.withSexContraception(true);
+      expect(on, const DiaryTrack(sexContraception: true));
+      expect(on.withSexContraception(false), DiaryTrack.defaults);
+    });
+
+    test('withTracked preserves the sub-option in every branch', () {
+      const track = DiaryTrack(sexContraception: true);
+      for (final item in DiaryItem.values) {
+        final flipped = track.withTracked(item, !track.isTracked(item));
+        expect(
+          flipped.sexContraception,
+          isTrue,
+          reason: 'flipping ${item.name} must not clear the sub-option',
+        );
+      }
+      final sexOff = track.withTracked(DiaryItem.sex, false);
+      expect(
+        sexOff.sexContraception,
+        isTrue,
+        reason: 'turning sex off keeps the stored sub-option',
+      );
+      expect(sexOff.sex, isFalse);
+    });
   });
 
   group('JSON round-trip', () {

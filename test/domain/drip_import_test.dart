@@ -77,8 +77,8 @@ const List<String> painHeader = [
 /// The full drip sex-column family in drip's own column order (drip:
 /// labels.js — activity solo/partner, contraceptives condom/pill/iud/patch/
 /// ring/implant/diaphragm/none/other, then the note). Used to pin the sex
-/// observation rule ("only with a partner, without contraception")
-/// separately from the shared minimal header above.
+/// observation rules (partner + method → O, partner alone → X) separately
+/// from the shared minimal header above.
 const List<String> sexHeader = [
   'date',
   'sex.solo',
@@ -826,9 +826,8 @@ void main() {
       expect(noteOnly['notes'], '[pain] cramps day');
     });
 
-    group('sex: only with partner without contraception maps', () {
-      /// Data row cells aligned to [sexHeader] (0 = date, 1..12 the sex
-      /// family in drip's column order).
+    group('sex: partner + method → O, partner alone → X', () {
+      /// Data row cells aligned to [sexHeader] (0 = date, 1..12 the family).
       List<String> sexCells(String date, Map<int, String> byIndex) {
         final c = List.filled(sexHeader.length, '');
         c[0] = date;
@@ -838,25 +837,20 @@ void main() {
 
       // sexHeader indices: 1 solo, 2 partner, 3 condom, 4 pill, 5 iud,
       // 6 patch, 7 ring, 8 implant, 9 diaphragm, 10 none, 11 other,
-      // 12 note. The note anchors the row in the not-mapped cases (only
-      // the none-only/all-false variants stay skipped-empty).
-      test(
-        'partner + none → the sex observation (the only mapped variant)',
-        () {
-          final e = entryOf(
-            sexCells('2026-01-01', {2: 'true', 10: 'true'}),
-            header: sexHeader,
-          );
-          // Time-less drip sex maps onto the MIDDLE time of day (owner
-          // decision); drip carries no time-of-day for sex itself.
-          expect(e['sex_timings'], SexTiming.midday.bit);
-          expect(
-            e.containsKey('sex'),
-            isFalse,
-            reason: 'the v4 export shape carries no `sex` flag any more',
-          );
-        },
-      );
+      // 12 note. Only the none-only/all-false variants stay skipped-empty.
+      test('partner + none → the full-sex observation (X)', () {
+        final e = entryOf(
+          sexCells('2026-01-01', {2: 'true', 10: 'true'}),
+          header: sexHeader,
+        );
+        // Time-less drip sex maps onto the MIDDLE time of day (drip has none).
+        expect(e['sex_timings'], SexTiming.midday.bit);
+        expect(
+          e.containsKey('sex'),
+          isFalse,
+          reason: 'the v4 export shape carries no `sex` flag any more',
+        );
+      });
 
       test('partner + none with the note → sex mask and [sex] note line', () {
         final e = entryOf(
@@ -867,9 +861,8 @@ void main() {
         expect(e['notes'], '[sex] partner good day');
       });
 
-      test('partner with any contraceptive method → not sex', () {
-        // The structured part (activity + methods) always makes the row an
-        // entry; the sex observation itself stays unset (mask 0).
+      test('partner with any contraceptive method → O, never X', () {
+        // The method sets the sibling O mask; the full-sex mask stays 0.
         for (final (index, method) in [
           (3, 'condom'),
           (4, 'pill'),
@@ -891,7 +884,12 @@ void main() {
           expect(
             e['sex_timings'],
             0,
-            reason: 'method $method is a contraception',
+            reason: 'method $method is a contraception, not full intercourse',
+          );
+          expect(
+            e['sex_contraception_timings'],
+            SexTiming.midday.bit,
+            reason: 'method $method sets the contraception mask',
           );
           expect(
             e['notes'],
@@ -901,7 +899,7 @@ void main() {
         }
       });
 
-      test('partner + none + a method together → not sex (contradictory)', () {
+      test('partner + none + a method together → the method wins → O', () {
         final result = dripCsvToExportJson(
           dripOneRowCsv(
             sexHeader,
@@ -915,18 +913,13 @@ void main() {
           0,
           reason: 'a recorded method contradicts the none confirmation',
         );
+        expect(e['sex_contraception_timings'], SexTiming.midday.bit);
         expect(e['notes'], '[sex] partner (condom) n');
       });
 
-      test('partner with no contraceptive info at all → the sex observation '
-          '(absence of methods counts as none)', () {
-        // There is no explicit none=true requirement any more (owner
-        // decision, 2026-09-17): partner sex with no contraceptive method
-        // flag set — including no method column filled in at all — counts
-        // as partner sex without contraception. drip is a single
-        // non-authoritative import source; its absent method answer must
-        // not force the app's sex model to demand a positive "none"
-        // confirmation.
+      test('partner with no contraceptive info at all → full sex (X)', () {
+        // An absent method answer counts as no contraception (owner
+        // decision, 2026-09-17): drip is a non-authoritative source.
         final result = dripCsvToExportJson(
           dripOneRowCsv(
             sexHeader,
@@ -995,9 +988,8 @@ void main() {
       );
 
       test('partner-only and solo+partner rows map (solo noted too)', () {
-        // The mapping rule keys on partner plus the absence of a method;
-        // the rescued [sex] line always names the activities. `none` never
-        // appears in a line.
+        // The rule keys on partner plus the absence of a method; the rescued
+        // [sex] line names the activities, `none` never appears.
         for (final (variant, expectedNotes) in [
           (<int, String>{2: 'true'}, '[sex] partner'),
           (<int, String>{1: 'true', 2: 'true'}, '[sex] solo, partner'),
@@ -1057,6 +1049,7 @@ void main() {
         expect(e['notes'], notes);
         expect(e['bleeding'], 0);
         expect(e['sex_timings'], 0);
+        expect(e['sex_contraception_timings'], 0);
         expect(e['bbt_c'], isNull);
         expect(e['measured_at_minutes'], isNull);
         expect(e['mucus_sign'], isNull);
@@ -1678,22 +1671,26 @@ void main() {
       expect(rescued['bleeding'], 0);
       expect(rescued['sex_timings'], 0);
       expect(rescued['notes'], '[desire] 3\n[mood] happy, energetic');
-      // Sex observations: partner days without a contraceptive method map
-      // to the sex timings mask; the [sex] line always names the activity.
+      // Sex observations: partner + method sets the sibling O mask, partner
+      // without a method the X mask; the [sex] line always names the activity.
       final noMethodNamed = by('2026-08-16');
       expect(
         noMethodNamed['sex_timings'],
         SexTiming.midday.bit,
-        reason:
-            'partner with condom=false/pill=false and nothing else: '
-            'no method flag set → the mapped variant',
+        reason: 'no method flag set (condom/pill false) → full sex (X)',
       );
+      expect(noMethodNamed['sex_contraception_timings'], 0);
       expect(noMethodNamed['notes'], '[sex] partner');
       final withCondom = by('2026-07-17');
       expect(
         withCondom['sex_timings'],
         0,
-        reason: 'partner sex with a condom is not the mapped variant',
+        reason: 'partner sex with a condom is not full intercourse',
+      );
+      expect(
+        withCondom['sex_contraception_timings'],
+        SexTiming.midday.bit,
+        reason: 'the condom maps to the contraception mask',
       );
       expect(
         withCondom.containsKey('desire'),

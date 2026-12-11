@@ -462,6 +462,7 @@ void main() {
           painBreast: true,
           painMittelschmerz: true,
           sexTimings: SexTiming.morning.bit | SexTiming.evening.bit,
+          sexContraceptionTimings: SexTiming.midday.bit,
           notes: 'Notiz am Rande.',
         );
 
@@ -478,6 +479,12 @@ void main() {
           stored.sexTimings,
           5,
           reason: 'the timings are stored as the INTEGER mask',
+        );
+        expect(
+          stored.sexContraceptionTimings,
+          2,
+          reason:
+              'the sibling mask is stored independently as the INTEGER mask',
         );
         final rawMask = await db
             .customSelect('SELECT temp_disturbances FROM cycle_entries')
@@ -682,6 +689,7 @@ void main() {
           painMittelschmerz: false,
           cervixFirmness: null,
           sexTimings: 0,
+          sexContraceptionTimings: 0,
           createdAt: DateTime(2026, 6, 15),
           updatedAt: DateTime(2026, 6, 15),
         );

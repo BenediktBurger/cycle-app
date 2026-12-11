@@ -41,3 +41,4 @@ question remains visible wherever the ADR marks unresolved assumptions.
 | [0012](0012-public-web-demo-github-pages.md) | Public web deployment on GitHub Pages — supported secondary target (amended 2026-10-20), docs landing at Pages root, app under /app/, shared origin accepted, iPhone check pending | Accepted |
 | [0013](0013-custom-category-import-merge.md) | Imported custom category definitions merge into the stored ones (name-keyed, in place, label union, imported visibility wins) | Accepted |
 | [0014](0014-hosted-converters-github-pages.md) | Hosted converters on GitHub Pages — foreign-tracker onboarding and analysis offboarding, same-origin staged, no in-app link yet | Accepted |
+| [0015](0015-contraception-timing-mask.md) | Contraception timings — sibling per-slot mask, generic provisional O, X precedence on chart/PDF, additive export key | Accepted |

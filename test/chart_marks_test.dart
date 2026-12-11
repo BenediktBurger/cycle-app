@@ -17,12 +17,14 @@ DailyEntry _entry(
   MucusSign? sign,
   MucusQuality? quality,
   int sexTimings = 0,
+  int sexContraceptionTimings = 0,
   bool mittelschmerz = false,
 }) => DailyEntry(
   date: DateTime.utc(2026, 9, 3).add(Duration(days: i)),
   mucusSign: sign,
   mucusQuality: quality,
   sexTimings: sexTimings,
+  sexContraceptionTimings: sexContraceptionTimings,
   painMittelschmerz: mittelschmerz,
 );
 
@@ -51,6 +53,55 @@ void main() {
       });
       expect(end[0]!.sexSlots.single.timing, SexTiming.evening);
       expect(end[0]!.sexSlots.single.columnFraction, closeTo(5 / 6, 1e-9));
+    });
+
+    test('a contraception-only timing yields one O slot', () {
+      final marks = chartDayMarks({
+        0: _entry(0, sexContraceptionTimings: SexTiming.midday.bit),
+      });
+      final slot = marks[0]!.sexSlots.single;
+      expect(slot.timing, SexTiming.midday);
+      expect(slot.glyph, sexContraceptionGlyph);
+      expect(slot.glyph, 'O');
+    });
+
+    test('overlap at one timing yields exactly one X slot (X precedence)', () {
+      final marks = chartDayMarks({
+        0: _entry(
+          0,
+          sexTimings: SexTiming.midday.bit,
+          sexContraceptionTimings: SexTiming.midday.bit,
+        ),
+      });
+      final slot = marks[0]!.sexSlots.single;
+      expect(slot.glyph, sexIntercourseGlyph);
+      expect(slot.glyph, 'X');
+    });
+
+    test('mixed timings yield X for full slots and O for contraception-only '
+        'slots in SexTiming.values order', () {
+      final marks = chartDayMarks({
+        0: _entry(
+          0,
+          sexTimings: SexTiming.evening.bit,
+          sexContraceptionTimings:
+              SexTiming.morning.bit | SexTiming.evening.bit,
+        ),
+      });
+      expect(
+        [for (final slot in marks[0]!.sexSlots) (slot.timing, slot.glyph)],
+        [
+          (SexTiming.morning, sexContraceptionGlyph),
+          (SexTiming.evening, sexIntercourseGlyph),
+        ],
+      );
+    });
+
+    test('full-sex slots keep the X glyph', () {
+      final marks = chartDayMarks({
+        0: _entry(0, sexTimings: SexTiming.morning.bit),
+      });
+      expect(marks[0]!.sexSlots.single.glyph, sexIntercourseGlyph);
     });
 
     test('two bits list both slots in SexTiming.values order', () {

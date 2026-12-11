@@ -8,6 +8,7 @@ import 'package:cycle_app/domain/converter/onboarding.dart';
 import 'package:cycle_app/domain/converter/schema_contract.dart';
 import 'package:cycle_app/domain/drip_import.dart';
 import 'package:cycle_app/domain/export_import.dart';
+import 'package:cycle_app/domain/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The committed drip export specimen, read straight from disk (working dir
@@ -90,6 +91,27 @@ void main() {
         maxSchemaHint: '5',
       ),
       throwsA(isA<SchemaFloorViolation>()),
+    );
+  });
+
+  test('the sparse projection drops a neutral contraception key and keeps '
+      'a non-zero one', () {
+    final result = convertForeignExport(converter, dripExportSampleCsv);
+
+    final condomDay = entryOn(result.document, '2026-07-17');
+    expect(condomDay['sex_contraception_timings'], SexTiming.midday.bit);
+    expect(
+      condomDay.containsKey('sex_timings'),
+      isFalse,
+      reason: 'partner + condom is contraception only',
+    );
+
+    final noMethodDay = entryOn(result.document, '2026-08-16');
+    expect(noMethodDay['sex_timings'], SexTiming.midday.bit);
+    expect(
+      noMethodDay.containsKey('sex_contraception_timings'),
+      isFalse,
+      reason: 'a neutral 0 mask is omitted by the sparse projection',
     );
   });
 
