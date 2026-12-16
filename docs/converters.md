@@ -47,9 +47,13 @@ exactly that failure.
 
 The first concrete converter is the drip CSV export. It reuses the pure Dart
 mapper `dripCsvToExportJson` (`lib/domain/drip_import.dart`) — the same
-mapper the in-app drip importer uses. The page shell is a registry for one
-mapper per foreign format; a generic CSV column-mapping UI is not part of
-this cut.
+mapper the in-app drip importer uses. The mapped export document carries
+drip's rescued structured choices as generated custom category definitions
+and per-day `custom_marks` alongside entries, marks and methods, so they
+import as editable custom marks in the diary (see
+[docs/drip-import.md](drip-import.md)). The page shell is a registry for
+one mapper per foreign format; a generic CSV column-mapping UI is not part
+of this cut.
 
 The page shows a summary before download:
 

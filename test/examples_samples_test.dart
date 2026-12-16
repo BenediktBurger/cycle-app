@@ -49,8 +49,8 @@ void main() {
   group('examples: drip CSV format', () {
     test('both samples map cleanly with nothing dropped', () {
       // Per-sample day counts: the hand-authored specimen rescues the
-      // desire/mood-only day (2026-08-20) into notes; the drip-format
-      // example-cycle sample stores all 27 of its data days.
+      // desire/mood-only day (2026-08-20) into marks and notes; the
+      // drip-format example-cycle sample stores all 27 of its data days.
       final expectedEntries = {
         'examples/example-cycle-drip-format.csv': 27,
         'examples/drip-export-sample.csv': 28,

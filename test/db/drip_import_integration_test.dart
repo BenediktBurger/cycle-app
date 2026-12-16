@@ -66,8 +66,8 @@ void main() {
         summary.entriesNew,
         28,
         reason:
-            'every day with structured or rescued note data imports, '
-            'including 2026-08-20 (desire + mood flags only)',
+            'every day with structured fields, rescued marks or notes '
+            'imports, including 2026-08-20 (desire + mood flags only)',
       );
       expect(summary.entriesOverwritten, 0);
       expect(summary.entriesWritten, 28);
@@ -208,7 +208,8 @@ void main() {
 
       final dates = rows.map((r) => formatIsoDay(r.date)).toSet();
       // 2026-07-10..14, 19, 21 and 22 are all-empty rows in the fixture
-      // (2026-08-20 carries rescued note data and is stored as an entry).
+      // (2026-08-20 carries rescued marks and a note and is stored as an
+      // entry).
       for (final blank in [
         '2026-07-10',
         '2026-07-11',

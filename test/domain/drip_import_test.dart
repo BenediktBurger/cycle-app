@@ -988,7 +988,7 @@ void main() {
 
       test('partner-only and solo+partner rows map without note tokens', () {
         // The native mapping keys on partner plus the absence of a method;
-        // neither row carries a structured [sex] note line any more.
+        // neither row carries a structured [sex] note line.
         for (final variant in [
           <int, String>{2: 'true'},
           <int, String>{1: 'true', 2: 'true'},

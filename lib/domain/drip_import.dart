@@ -241,14 +241,10 @@ DripCsvImport dripCsvToExportJson(String raw) {
       position: cervixPosition,
     );
     final desireCell = cell(dataRow, 'desire.value');
-    // drip tracks sex as activity (solo/partner) plus the contraceptive
-    // methods (condom, pill, iud, patch, ring, implant, diaphragm, other —
-    // and `none`; drip: components/helpers/labels.js). The stored variant
-    // is sexual intercourse, that is partner sex WITHOUT contraception,
-    // at the MIDDLE time of day (drip carries none) — an unfilled method
-    // column also counts as no contraception (owner decision 2026-09-17:
-    // drip is a non-authoritative import source). Rescued sex details
-    // become custom marks; `sex.none` renders nothing.
+    // Partner sex without contraception is the native sexual-intercourse
+    // observation at midday; an unfilled method column counts as no
+    // contraception (owner decision 2026-09-17: drip is a non-authoritative
+    // import source).
     final sexPartner = boolCell(dataRow, 'sex.partner');
     final hasContraception = dripSexHasContraception(
       (column) => boolCell(dataRow, column),
@@ -259,15 +255,12 @@ DripCsvImport dripCsvToExportJson(String raw) {
     final dayNote = cell(dataRow, 'note.value');
     final tempNote = cell(dataRow, 'temperature.note');
 
-    // drip's pain kinds map onto the letter-coded pain options where a
-    // storage option exists: ovulation pain is exactly the Mittelschmerz
-    // (M) option, tender breasts the breast-pain (B) option. The kinds
-    // without a cycle-app option become custom marks; the free note stays
-    // in the [pain] line.
+    // Drip's ovulationPain is the Mittelschmerz (M) option and tenderBreasts
+    // the breast-pain (B) option; the other kinds are rescued as custom
+    // marks.
     final painBreast = boolCell(dataRow, 'pain.tenderBreasts');
     final painMittelschmerz = boolCell(dataRow, 'pain.ovulationPain');
     final painNote = cell(dataRow, 'pain.note');
-    // The mood NOTE is raw note text; the flags become custom marks.
     final moodNote = cell(dataRow, 'mood.note');
     final customMarks = dripCustomMarksForDay(
       (column) => boolCell(dataRow, column),
@@ -311,8 +304,6 @@ DripCsvImport dripCsvToExportJson(String raw) {
       prefixedLine('[mood]', moodNote),
     ].whereType<String>().where((n) => n.isNotEmpty).join('\n');
 
-    // Entry fields, native marks, rescued custom marks and notes all make
-    // the row a data row.
     final hasData =
         bbtC != null ||
         excluded ||
