@@ -44,6 +44,66 @@ void main() {
     expect(parsed.marks, isNotEmpty);
   });
 
+  test('the converted document carries the mapper custom categories and '
+      'entry marks', () {
+    final mapped = dripCsvToExportJson(dripExportSampleCsv);
+    final result = convertForeignExport(converter, dripExportSampleCsv);
+    final mappedDocument = decodeDocument(mapped.json);
+    final document = decodeDocument(result.document);
+
+    expect(document['schema_version'], 6);
+    expect(document['customCategories'], mappedDocument['customCategories']);
+    expect(parseExportJson(result.document).customCategories, hasLength(3));
+    expect(entryOn(result.document, '2026-07-06')['custom_marks'], {
+      'Pain kinds': ['cramps'],
+    });
+    expect(entryOn(result.document, '2026-07-17')['custom_marks'], {
+      'Sex details': ['partner', 'condom'],
+    });
+    expect(entryOn(result.document, '2026-08-20')['custom_marks'], {
+      'Mood': ['happy', 'energetic'],
+    });
+    expect(
+      entryOn(result.document, '2026-08-16').containsKey('custom_marks'),
+      isFalse,
+      reason: 'native partner sex carries no custom mark',
+    );
+  });
+
+  test('a rescued-only CSV carries only its observed family definition', () {
+    final result = convertForeignExport(
+      converter,
+      'date,mood.sad\n2026-01-01,true',
+    );
+    final document = decodeDocument(result.document);
+
+    expect(document['schema_version'], 6);
+    expect(document['customCategories'], [
+      {
+        'name': 'Mood',
+        'visible': true,
+        'items': [
+          'happy',
+          'sad',
+          'stressed',
+          'balanced',
+          'fine',
+          'anxious',
+          'energetic',
+          'fatigue',
+          'angry',
+          'other',
+        ],
+      },
+    ]);
+    expect(entryOn(result.document, '2026-01-01')['custom_marks'], {
+      'Mood': ['sad'],
+    });
+    final parsed = parseExportJson(result.document);
+    expect(parsed.entries, hasLength(1));
+    expect(parsed.customCategories, hasLength(1));
+  });
+
   test('the summary rows match the shared drip mapper statistics', () {
     final mapped = dripCsvToExportJson(dripExportSampleCsv);
     final result = convertForeignExport(converter, dripExportSampleCsv);
