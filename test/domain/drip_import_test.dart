@@ -788,29 +788,29 @@ void main() {
       expect(both['pain_breast'], true);
     });
 
-    test('pain: unmapped kinds are rescue-noted in drip column order', () {
-      // The kinds without a cycle-app option surface in the [pain] line;
-      // the mapped tenderBreasts/ovulationPain flags stay structured day
-      // flags and are NOT noted, and the note joins after a single space.
+    test('pain: unmapped kinds become Pain kinds marks, free note kept', () {
+      // The kinds without a cycle-app option become custom marks; the mapped
+      // tenderBreasts/ovulationPain flags stay structured day flags, and the
+      // free note keeps its [pain] line without structured tokens.
       final crampsOnly = entryOf(
         cells('2026-01-01', {1: 'true'}),
         header: painHeader,
       );
       expect(crampsOnly['pain_breast'], false);
       expect(crampsOnly['pain_mittelschmerz'], false);
-      expect(crampsOnly['notes'], '[pain] cramps');
+      expect(crampsOnly['notes'], isNull);
 
       final several = entryOf(
         cells('2026-01-01', {1: 'true', 4: 'true', 8: 'true'}),
         header: painHeader,
       );
-      expect(several['notes'], '[pain] cramps, headache, migraine');
+      expect(several['notes'], isNull);
 
       final kindAndNote = entryOf(
         cells('2026-01-01', {1: 'true', 5: 'had to lie down'}),
         header: painHeader,
       );
-      expect(kindAndNote['notes'], '[pain] cramps had to lie down');
+      expect(kindAndNote['notes'], '[pain] had to lie down');
 
       final tenderAndNote = entryOf(
         cells('2026-01-01', {3: 'true', 5: 'tender in the evening'}),
@@ -836,10 +836,8 @@ void main() {
         return c;
       }
 
-      // sexHeader indices: 1 solo, 2 partner, 3 condom, 4 pill, 5 iud,
-      // 6 patch, 7 ring, 8 implant, 9 diaphragm, 10 none, 11 other,
-      // 12 note. The note anchors the row in the not-mapped cases (only
-      // the none-only/all-false variants stay skipped-empty).
+      // sexHeader indices: 1 solo, 2 partner, 3..9/11 methods, 10 none,
+      // 12 note (anchors the non-mapped rows; none/false alone skips).
       test(
         'partner + none → the sex observation (the only mapped variant)',
         () {
@@ -864,12 +862,11 @@ void main() {
           header: sexHeader,
         );
         expect(e['sex_timings'], SexTiming.midday.bit);
-        expect(e['notes'], '[sex] partner good day');
+        expect(e['notes'], '[sex] good day');
       });
 
       test('partner with any contraceptive method → not sex', () {
-        // The structured part (activity + methods) always makes the row an
-        // entry; the sex observation itself stays unset (mask 0).
+        // The rescued marks keep the row an entry; sex_timings stays 0.
         for (final (index, method) in [
           (3, 'condom'),
           (4, 'pill'),
@@ -893,11 +890,10 @@ void main() {
             0,
             reason: 'method $method is a contraception',
           );
-          expect(
-            e['notes'],
-            '[sex] partner ($method) n',
-            reason: 'the method rides into the [sex] line',
-          );
+          expect(e['custom_marks'], {
+            'Sex details': ['partner', method],
+          }, reason: 'method $method is rescued');
+          expect(e['notes'], '[sex] n');
         }
       });
 
@@ -915,18 +911,16 @@ void main() {
           0,
           reason: 'a recorded method contradicts the none confirmation',
         );
-        expect(e['notes'], '[sex] partner (condom) n');
+        expect(e['custom_marks'], {
+          'Sex details': ['partner', 'condom'],
+        });
+        expect(e['notes'], '[sex] n');
       });
 
       test('partner with no contraceptive info at all → the sex observation '
           '(absence of methods counts as none)', () {
-        // There is no explicit none=true requirement any more (owner
-        // decision, 2026-09-17): partner sex with no contraceptive method
-        // flag set — including no method column filled in at all — counts
-        // as partner sex without contraception. drip is a single
-        // non-authoritative import source; its absent method answer must
-        // not force the app's sex model to demand a positive "none"
-        // confirmation.
+        // Absence of method flags counts as no contraception (owner
+        // decision, 2026-09-17): no explicit none=true is required.
         final result = dripCsvToExportJson(
           dripOneRowCsv(
             sexHeader,
@@ -936,7 +930,8 @@ void main() {
         final doc = jsonDecode(result.json) as Map<String, Object?>;
         final e = (doc['entries']! as List).single as Map<String, Object?>;
         expect(e['sex_timings'], SexTiming.midday.bit);
-        expect(e['notes'], '[sex] partner n');
+        expect(e.containsKey('custom_marks'), isFalse);
+        expect(e['notes'], '[sex] n');
       });
 
       test('solo never maps to the sex observation, even with none', () {
@@ -949,24 +944,21 @@ void main() {
         final doc = jsonDecode(result.json) as Map<String, Object?>;
         final e = (doc['entries']! as List).single as Map<String, Object?>;
         expect(e['sex_timings'], 0, reason: 'solo is not partner sex');
-        expect(e['notes'], '[sex] solo n');
+        expect(e['notes'], '[sex] n');
       });
 
-      test(
-        'solo + methods also stay mask-free, with the method parenthetical',
-        () {
-          final result = dripCsvToExportJson(
-            dripOneRowCsv(
-              sexHeader,
-              sexCells('2026-01-01', {1: 'true', 3: 'true'}),
-            ),
-          );
-          final doc = jsonDecode(result.json) as Map<String, Object?>;
-          final e = (doc['entries']! as List).single as Map<String, Object?>;
-          expect(e['sex_timings'], 0, reason: 'solo is not partner sex');
-          expect(e['notes'], '[sex] solo (condom)');
-        },
-      );
+      test('solo + methods also stay mask-free', () {
+        final result = dripCsvToExportJson(
+          dripOneRowCsv(
+            sexHeader,
+            sexCells('2026-01-01', {1: 'true', 3: 'true'}),
+          ),
+        );
+        final doc = jsonDecode(result.json) as Map<String, Object?>;
+        final e = (doc['entries']! as List).single as Map<String, Object?>;
+        expect(e['sex_timings'], 0, reason: 'solo is not partner sex');
+        expect(e['notes'], isNull);
+      });
 
       test(
         'sex.none alone (or all-false) is not data — no sex line at all',
@@ -986,7 +978,7 @@ void main() {
             expect(
               result.stats.rowsSkippedEmpty,
               1,
-              reason: 'variant $variant produces no note token either',
+              reason: 'variant $variant produces no rescued data either',
             );
             final doc = jsonDecode(result.json) as Map<String, Object?>;
             expect(doc['entries'] as List, isEmpty);
@@ -994,13 +986,12 @@ void main() {
         },
       );
 
-      test('partner-only and solo+partner rows map (solo noted too)', () {
-        // The mapping rule keys on partner plus the absence of a method;
-        // the rescued [sex] line always names the activities. `none` never
-        // appears in a line.
-        for (final (variant, expectedNotes) in [
-          (<int, String>{2: 'true'}, '[sex] partner'),
-          (<int, String>{1: 'true', 2: 'true'}, '[sex] solo, partner'),
+      test('partner-only and solo+partner rows map without note tokens', () {
+        // The native mapping keys on partner plus the absence of a method;
+        // neither row carries a structured [sex] note line any more.
+        for (final variant in [
+          <int, String>{2: 'true'},
+          <int, String>{1: 'true', 2: 'true'},
         ]) {
           final result = dripCsvToExportJson(
             dripOneRowCsv(sexHeader, sexCells('2026-01-01', variant)),
@@ -1017,44 +1008,49 @@ void main() {
             SexTiming.midday.bit,
             reason: 'variant $variant maps to the middle time of day',
           );
-          expect(e['notes'], expectedNotes);
+          expect(e['notes'], isNull);
         }
       });
     });
 
-    test('mood: flags are rescue-noted, the note joins them', () {
-      // Stimmung is removed everywhere — the flags have no stored option,
-      // so they surface in the [mood] line; the note joins after a single
-      // space and the entry carries no `mood` key either way.
+    test('mood: flags become Mood marks, the free note keeps its line', () {
+      // The flags carry no native field, so they become Mood custom marks;
+      // the entry keeps no `mood` key, and the note keeps its [mood] line.
       final flagOnly = entryOf(cells('2026-01-01', {19: 'true'}));
       expect(
         flagOnly.containsKey('mood'),
         isFalse,
         reason: 'the v5 shape carries no `mood` key',
       );
-      expect(flagOnly['notes'], '[mood] sad');
+      expect(flagOnly['custom_marks'], {
+        'Mood': ['sad'],
+      });
+      expect(flagOnly['notes'], isNull);
 
       final flagsAndNote = entryOf(
         cells('2026-01-01', {19: 'true', 20: 'deadline stress'}),
       );
-      expect(flagsAndNote['notes'], '[mood] sad deadline stress');
+      expect(flagsAndNote['custom_marks'], {
+        'Mood': ['sad'],
+      });
+      expect(flagsAndNote['notes'], '[mood] deadline stress');
 
       final noteOnly = entryOf(cells('2026-01-01', {20: 'deadline stress'}));
       expect(noteOnly['notes'], '[mood] deadline stress');
 
-      // Several flags join ', ' in drip's column order.
+      // Several flags join in catalog order.
       final joined = entryOf(
         rowCells(moodHeader, '2026-01-01', {1: 'true', 6: 'true'}),
         header: moodHeader,
       );
-      expect(joined['notes'], '[mood] happy, anxious');
+      expect(joined['custom_marks'], {
+        'Mood': ['happy', 'anxious'],
+      });
+      expect(joined['notes'], isNull);
     });
 
-    group('rescued-only rows: dropped fields become entries with notes', () {
-      /// The rescued-only entry contract: the note line carries the whole
-      /// day's content, the structured part of the entry stays neutral.
-      void expectRescuedOnlyEntry(Map<String, Object?> e, String notes) {
-        expect(e['notes'], notes);
+    group('rescued-only rows become neutral entries with marks/notes', () {
+      void expectNeutral(Map<String, Object?> e) {
         expect(e['bleeding'], 0);
         expect(e['sex_timings'], 0);
         expect(e['bbt_c'], isNull);
@@ -1068,57 +1064,59 @@ void main() {
         expect(e['pain_mittelschmerz'], false);
       }
 
-      test(
-        'every rescued-only shape imports as a neutral notes-only entry',
-        () {
-          final cases = <(String, Map<String, Object?> Function())>[
-            // desire-only, including the odd cells (verbatim, untrimmed)
-            ('[desire] 0', () => entryOf(cells('2026-01-01', {12: '0'}))),
-            ('[desire] 1', () => entryOf(cells('2026-01-01', {12: '1'}))),
-            ('[desire] 2', () => entryOf(cells('2026-01-01', {12: '2'}))),
-            (
-              '[desire] false',
-              () => entryOf(cells('2026-01-01', {12: 'false'})),
-            ),
-            (
-              '[desire]  false ',
-              () => entryOf(cells('2026-01-01', {12: ' false '})),
-            ),
-            // solo-only / method-only sex (method name only, no partner word)
-            ('[sex] solo', () => entryOn(sexHeader, '2026-01-01', {1: 'true'})),
-            (
-              '[sex] (condom)',
-              () => entryOn(sexHeader, '2026-01-01', {3: 'true'}),
-            ),
-            // a lone unmapped pain kind / mood flag
-            (
-              '[pain] cramps',
-              () => entryOn(painHeader, '2026-01-01', {1: 'true'}),
-            ),
-            ('[mood] sad', () => entryOf(cells('2026-01-01', {19: 'true'}))),
-            // mucus/cervix exclusions and unmapped cervix indexes
-            (
-              '[mucus] excluded',
-              () => entryOn(mucusHeader, '2026-01-01', {4: 'true'}),
-            ),
-            (
-              '[cervix] excluded',
-              () => entryOn(cervixHeader, '2026-01-01', {4: 'true'}),
-            ),
-            (
-              '[cervix] position 3 (unmapped)',
-              () => entryOn(cervixHeader, '2026-01-01', {3: '3'}),
-            ),
-            (
-              '[cervix] opening 7 (unmapped)',
-              () => entryOn(cervixHeader, '2026-01-01', {1: '7'}),
-            ),
-          ];
-          for (final (notes, makeEntry) in cases) {
-            expectRescuedOnlyEntry(makeEntry(), notes);
-          }
-        },
-      );
+      test('every rescued-only shape imports as a neutral entry', () {
+        for (final (notes, entry) in [
+          for (final value in ['0', '1', '2', 'false', ' false '])
+            ('[desire] $value', entryOf(cells('2026-01-01', {12: value}))),
+          ('[mucus] excluded', entryOn(mucusHeader, '2026-01-01', {4: 'true'})),
+          (
+            '[cervix] excluded',
+            entryOn(cervixHeader, '2026-01-01', {4: 'true'}),
+          ),
+          (
+            '[cervix] position 3 (unmapped)',
+            entryOn(cervixHeader, '2026-01-01', {3: '3'}),
+          ),
+          (
+            '[cervix] opening 7 (unmapped)',
+            entryOn(cervixHeader, '2026-01-01', {1: '7'}),
+          ),
+        ]) {
+          expectNeutral(entry);
+          expect(entry['notes'], notes);
+          expect(entry.containsKey('custom_marks'), isFalse);
+        }
+        for (final (marks, entry) in [
+          (
+            {
+              'Sex details': ['solo'],
+            },
+            entryOn(sexHeader, '2026-01-01', {1: 'true'}),
+          ),
+          (
+            {
+              'Sex details': ['condom'],
+            },
+            entryOn(sexHeader, '2026-01-01', {3: 'true'}),
+          ),
+          (
+            {
+              'Pain kinds': ['cramps'],
+            },
+            entryOn(painHeader, '2026-01-01', {1: 'true'}),
+          ),
+          (
+            {
+              'Mood': ['sad'],
+            },
+            entryOf(cells('2026-01-01', {19: 'true'})),
+          ),
+        ]) {
+          expectNeutral(entry);
+          expect(entry['custom_marks'], marks);
+          expect(entry['notes'], isNull);
+        }
+      });
 
       test(
         'rescued-only rows shift the stats from skipped-empty to imported',
@@ -1392,10 +1390,8 @@ void main() {
           'mucus.feeling': '2',
           'cervix.opening': '7',
           'desire.value': '1',
-          'pain.cramps': 'true',
-          'sex.partner': 'true',
-          'sex.condom': 'true',
-          'mood.stressed': 'true',
+          'pain.note': 'cramps',
+          'sex.note': 'with partner',
           'mood.note': 'deadline',
         }),
         header: fullDripHeader,
@@ -1410,8 +1406,8 @@ void main() {
           '[cervix] opening 7 (unmapped)',
           '[desire] 1',
           '[pain] cramps',
-          '[sex] partner (condom)',
-          '[mood] stressed deadline',
+          '[sex] with partner',
+          '[mood] deadline',
         ].join('\n'),
       );
     });
@@ -1450,7 +1446,7 @@ void main() {
     });
 
     test(
-      'stats: a contraceptive-only row imports as a rescued notes-only entry',
+      'stats: a contraceptive-only row imports as a rescued Sex details entry',
       () {
         final result = dripCsvToExportJson(
           dripCsv(dripHeader, [
@@ -1459,7 +1455,10 @@ void main() {
         );
         final doc = jsonDecode(result.json) as Map<String, Object?>;
         final e = (doc['entries']! as List).single as Map<String, Object?>;
-        expect(e['notes'], '[sex] (condom)');
+        expect(e['custom_marks'], {
+          'Sex details': ['condom'],
+        });
+        expect(e['notes'], isNull);
         expect(result.stats.rowsImported, 1);
         expect(result.stats.rowsSkippedEmpty, 0);
       },
@@ -1613,7 +1612,7 @@ void main() {
         28,
         reason:
             '2026-08-20 (desire + mood flags only) imports: the rescued '
-            'note data makes the row an entry',
+            'marks and note make the row an entry',
       );
       expect(
         result.stats.rowsSkippedEmpty,
@@ -1669,17 +1668,17 @@ void main() {
       // note-only day
       expect(by('2026-09-15')['notes'], 'cramps again, expecting menses soon.');
       // bleeding + mood day (drip value 2 = medium → level 3); the anxious
-      // flag joins the note line.
+      // mark is a custom mark while the note keeps its free text.
       expect(by('2026-08-31')['bleeding'], 3);
       expect(by('2026-08-31').containsKey('mood'), isFalse);
-      expect(by('2026-08-31')['notes'], '[mood] anxious first day jitters');
-      // the desire + mood-flag-only day imports as a rescued-notes entry
+      expect(by('2026-08-31')['notes'], '[mood] first day jitters');
+      // the desire + mood-flag-only day imports as a rescued entry
       final rescued = by('2026-08-20');
       expect(rescued['bleeding'], 0);
       expect(rescued['sex_timings'], 0);
-      expect(rescued['notes'], '[desire] 3\n[mood] happy, energetic');
+      expect(rescued['notes'], '[desire] 3');
       // Sex observations: partner days without a contraceptive method map
-      // to the sex timings mask; the [sex] line always names the activity.
+      // to the sex timings mask; a method day keeps its partner mark.
       final noMethodNamed = by('2026-08-16');
       expect(
         noMethodNamed['sex_timings'],
@@ -1688,7 +1687,7 @@ void main() {
             'partner with condom=false/pill=false and nothing else: '
             'no method flag set → the mapped variant',
       );
-      expect(noMethodNamed['notes'], '[sex] partner');
+      expect(noMethodNamed['notes'], isNull);
       final withCondom = by('2026-07-17');
       expect(
         withCondom['sex_timings'],
@@ -1700,33 +1699,29 @@ void main() {
         isFalse,
         reason: 'no `desire` key exists; the value rides in notes',
       );
-      expect(
-        withCondom['notes'],
-        '[desire] 2\n[sex] partner (condom) with condom, quite good',
-      );
+      expect(withCondom['notes'], '[desire] 2\n[sex] with condom, quite good');
       final soloDay = by('2026-09-12');
       expect(soloDay['sex_timings'], 0, reason: 'solo is not partner sex');
-      expect(soloDay['notes'], '[sex] solo morning');
+      expect(soloDay['notes'], '[sex] morning');
       // breast-pain (B) + pain-note day (drip pain.tenderBreasts → B)
       expect(by('2026-08-25')['pain_breast'], true);
       expect(by('2026-08-25')['pain_mittelschmerz'], false);
       expect(by('2026-08-25')['notes'], '[pain] tender in the evening');
-      // cramps day: the unmapped kind joins the pain note line
+      // cramps day: the rescued kind becomes a mark, the free note stays
       expect(
         by('2026-07-06')['notes'],
-        '[pain] cramps had to lie down, took ibuprofen.',
+        '[pain] had to lie down, took ibuprofen.',
       );
-      // the mood-flag pair rides behind the day note
+      // the mood-flag pair becomes marks, the temperature note stays
       expect(
         by('2026-07-05')['notes'],
-        '[temp] measured right after waking up\n[mood] fine',
+        '[temp] measured right after waking up',
       );
       expect(
         by('2026-07-20')['notes'],
-        'headache in the morning, still felt good afterwards.\n'
-        '[mood] happy, energetic',
+        'headache in the morning, still felt good afterwards.',
       );
-      expect(by('2026-07-28')['notes'], '[mood] stressed deadline stress');
+      expect(by('2026-07-28')['notes'], '[mood] deadline stress');
       // mucus bypass and partial composites on the specimen
       expect(by('2026-08-13')['mucus_sign'], 'f');
       expect(by('2026-08-13')['notes'], '[mucus] texture 2');
