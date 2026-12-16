@@ -1,7 +1,5 @@
-// Widget coverage for generated drip custom categories: the imported day's
-// generated definitions drive the diary form's chip sections, the stored
-// ticks load selected, and the full vocabulary lets a save add an unused
-// label without dropping imported ticks.
+// Saving drops ticks whose labels are not in the category definition, so the
+// imported full vocabulary matters.
 
 import 'dart:io' show File;
 

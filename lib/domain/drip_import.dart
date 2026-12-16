@@ -123,8 +123,8 @@ final class DripCsvStats {
   /// Rows that produced an entry.
   final int rowsImported;
 
-  /// Rows without any data — structured fields, rescued marks or note text
-  /// (drip exports blank calendar days too).
+  /// Rows that carry no data at all — neither structured fields, rescued
+  /// marks nor note text (drip exports blank calendar days too).
   final int rowsSkippedEmpty;
 
   /// Rows with data but an unparsable date.
@@ -264,6 +264,7 @@ DripCsvImport dripCsvToExportJson(String raw) {
     final moodNote = cell(dataRow, 'mood.note');
     final customMarks = dripCustomMarksForDay(
       (column) => boolCell(dataRow, column),
+      hasContraception: hasContraception,
     );
 
     // The rescued note tokens per family: cells whose information the

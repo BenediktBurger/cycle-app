@@ -1,6 +1,3 @@
-// Generated custom-category vocabulary for drip's rescued structured tokens.
-// Pure domain: no Flutter, db, ui or platform imports.
-
 import 'custom_categories.dart';
 
 /// One generated category definition and the entry labels it offers.
@@ -64,11 +61,13 @@ bool dripSexHasContraception(bool Function(String column) isFlag) =>
     _sexMethodTokens.any((method) => isFlag('sex.$method'));
 
 /// Assembles one day's custom marks from the boolean CSV cell reader
-/// [isFlag], in catalog order. Keys exist only for families with at least one
-/// emitted label; empty when the day has no rescued marks.
+/// [isFlag] and the day's [hasContraception] flag, in catalog order. Keys
+/// exist only for families with at least one emitted label; empty when the
+/// day has no rescued marks.
 Map<String, List<String>> dripCustomMarksForDay(
-  bool Function(String column) isFlag,
-) {
+  bool Function(String column) isFlag, {
+  required bool hasContraception,
+}) {
   List<String> flagged(String prefix, List<String> items) => [
     for (final item in items)
       if (isFlag('$prefix$item')) item,
@@ -80,7 +79,6 @@ Map<String, List<String>> dripCustomMarksForDay(
   final pain = flagged('pain.', _painItems);
   if (pain.isNotEmpty) marks[_painCategory] = pain;
 
-  final hasContraception = dripSexHasContraception(isFlag);
   final sex = [
     if (isFlag('sex.solo')) 'solo',
     if (isFlag('sex.partner') && hasContraception) 'partner',

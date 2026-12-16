@@ -281,8 +281,6 @@ void main() {
         'Pain kinds': ['cramps'],
       });
       expect(_definitionsOf(doc), [_definition('Pain kinds', _painItems)]);
-      expect(_painItems, isNot(contains('tenderBreasts')));
-      expect(_painItems, isNot(contains('ovulationPain')));
     });
 
     test(

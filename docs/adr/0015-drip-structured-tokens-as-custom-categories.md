@@ -6,7 +6,7 @@
 ## Context
 
 The drip CSV export encodes mood, pain kinds and sex details as boolean
-columns. The app has native fields only for breast pain
+columns. Among these columns, the app has native fields only for breast pain
 (`pain.tenderBreasts` → `pain_breast`), ovulation pain (`pain.ovulationPain`
 → `pain_mittelschmerz`) and partner sex without contraception
 (`sex_timings`, mapped to midday). The remaining structured choices have no
