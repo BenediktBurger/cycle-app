@@ -70,37 +70,37 @@ second, divergent drip mapper.
 
 The output is a zip:
 
-| File | Rows |
-| --- | --- |
-| `entries.csv` | one row per tracked day |
-| `marks.csv` | one row per analysis mark |
-| `custom-marks.csv` | one row per day / category / label tick |
-| `methods.csv` | one row per measurement-method snapshot |
-| `README.md` | column dictionary, token mappings, loss notes |
+| File               | Rows                                          |
+|--------------------|-----------------------------------------------|
+| `entries.csv`      | one row per tracked day                       |
+| `marks.csv`        | one row per analysis mark                     |
+| `custom-marks.csv` | one row per day / category / label tick       |
+| `methods.csv`      | one row per measurement-method snapshot       |
+| `README.md`        | column dictionary, token mappings, loss notes |
 
 `entries.csv` columns:
 
-| Column | Meaning |
-| --- | --- |
-| `date` | `YYYY-MM-DD` |
-| `bbt_c` | basal body temperature in °C, blank when not measured |
-| `measured_at` | measurement time of day as `HH:MM`, blank when not recorded |
-| `bleeding` | numeric level: 0 none, 1 spotting, 2 light, 3 medium, 4 heavy, 5 maximum |
-| `disturbance_late_bed` | `true`/`false` (app token `sp`) |
-| `disturbance_frequent_waking` | `true`/`false` (app token `a`) |
-| `disturbance_alcohol` | `true`/`false` (app token `alk`) |
-| `disturbance_illness` | `true`/`false` (app token `kr`) |
-| `mucus_sign` | app token (`t`, `nothing`, `f`, `s`, `fs`, `a`), blank when not observed |
-| `mucus_quality` | app token (`w`, `mi`, `cr`, `kl`, `glb`, `g`, `ew`, `gl`, `fl`, `ns`), blank when not observed |
-| `cervix_position` | app token (`low`, `medium`, `high`, `veryHigh`, `unreachable`) |
-| `cervix_opening` | app token (`closed`, `middle`, `open`) |
-| `cervix_firmness` | app token (`hard`, `halfSoft`, `soft`) |
-| `pain_breast` | `true`/`false` |
-| `pain_mittelschmerz` | `true`/`false` |
-| `sex_morning` | `true`/`false` |
-| `sex_midday` | `true`/`false` |
-| `sex_evening` | `true`/`false` |
-| `notes` | free text, CSV-quoted |
+| Column                        | Meaning                                                                                        |
+|-------------------------------|------------------------------------------------------------------------------------------------|
+| `date`                        | `YYYY-MM-DD`                                                                                   |
+| `bbt_c`                       | basal body temperature in °C, blank when not measured                                          |
+| `measured_at`                 | measurement time of day as `HH:MM`, blank when not recorded                                    |
+| `bleeding`                    | numeric level: 0 none, 1 spotting, 2 light, 3 medium, 4 heavy, 5 maximum                       |
+| `disturbance_late_bed`        | `true`/`false` (app token `sp`)                                                                |
+| `disturbance_frequent_waking` | `true`/`false` (app token `a`)                                                                 |
+| `disturbance_alcohol`         | `true`/`false` (app token `alk`)                                                               |
+| `disturbance_illness`         | `true`/`false` (app token `kr`)                                                                |
+| `mucus_sign`                  | app token (`t`, `nothing`, `f`, `s`, `fs`, `a`), blank when not observed                       |
+| `mucus_quality`               | app token (`w`, `mi`, `cr`, `kl`, `glb`, `g`, `ew`, `gl`, `fl`, `ns`), blank when not observed |
+| `cervix_position`             | app token (`low`, `medium`, `high`, `veryHigh`, `unreachable`)                                 |
+| `cervix_opening`              | app token (`closed`, `middle`, `open`)                                                         |
+| `cervix_firmness`             | app token (`hard`, `halfSoft`, `soft`)                                                         |
+| `pain_breast`                 | `true`/`false`                                                                                 |
+| `pain_mittelschmerz`          | `true`/`false`                                                                                 |
+| `sex_morning`                 | `true`/`false`                                                                                 |
+| `sex_midday`                  | `true`/`false`                                                                                 |
+| `sex_evening`                 | `true`/`false`                                                                                 |
+| `notes`                       | free text, CSV-quoted                                                                          |
 
 `marks.csv` columns: `entry_date`, `mark_type`, `author`. The mark vocabulary
 is open; unknown future tokens pass through unchanged.
