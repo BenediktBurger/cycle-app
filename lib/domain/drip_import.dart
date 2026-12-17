@@ -197,6 +197,9 @@ DripCsvImport dripCsvToExportJson(String raw) {
 
   final entries = <Map<String, Object?>>[];
   final customMarksByEntry = <Map<String, List<String>>>[];
+  // The import writer keeps the first valid entry row per date; definitions
+  // must not observe marks from a discarded duplicate-date row.
+  final seenDates = <String>{};
   final excludedDays = <String>{};
   final bleedingExcludedDays = <String>{};
   var skippedEmpty = 0;
@@ -326,14 +329,15 @@ DripCsvImport dripCsvToExportJson(String raw) {
       continue;
     }
 
+    final isoDay = formatIsoDay(day);
     if (excluded) {
-      excludedDays.add(formatIsoDay(day));
+      excludedDays.add(isoDay);
     }
     if (bleedingExcluded) {
-      bleedingExcludedDays.add(formatIsoDay(day));
+      bleedingExcludedDays.add(isoDay);
     }
     final entry = <String, Object?>{
-      'date': formatIsoDay(day),
+      'date': isoDay,
       'bbt_c': bbtC,
       'measured_at_minutes': measuredAtMinutes,
       'bleeding': bleeding ?? 0,
@@ -350,7 +354,9 @@ DripCsvImport dripCsvToExportJson(String raw) {
       if (customMarks.isNotEmpty) 'custom_marks': customMarks,
     };
     entries.add(entry);
-    if (customMarks.isNotEmpty) customMarksByEntry.add(customMarks);
+    if (seenDates.add(isoDay) && customMarks.isNotEmpty) {
+      customMarksByEntry.add(customMarks);
+    }
   }
 
   final blob = ExportBlob(

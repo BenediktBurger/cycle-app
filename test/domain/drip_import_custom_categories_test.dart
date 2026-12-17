@@ -263,6 +263,58 @@ void main() {
         'Sex details',
       ]);
     });
+
+    test('a discarded duplicate-date row without marks emits no category', () {
+      final doc = _doc([
+        {'date': '2026-01-01', 'bleeding.value': '2', 'note.value': 'first'},
+        {'date': '2026-01-01', 'mood.sad': 'true'},
+      ]);
+
+      expect(doc.containsKey('customCategories'), isFalse);
+      expect(_entriesOf(doc).first.containsKey('custom_marks'), isFalse);
+    });
+
+    test('a discarded duplicate-date row with marks adds none of its '
+        'families', () {
+      final doc = _doc([
+        {'date': '2026-01-01', 'mood.sad': 'true'},
+        {'date': '2026-01-01', 'pain.cramps': 'true'},
+      ]);
+
+      expect(_definitionsOf(doc), [_definition('Mood', _moodItems)]);
+      expect(_entriesOf(doc).first['custom_marks'], {
+        'Mood': ['sad'],
+      });
+    });
+
+    test('distinct dates keep their marks while duplicate dates keep only the '
+        'first row', () {
+      final doc = _doc([
+        {'date': '2026-01-01', 'mood.sad': 'true'},
+        {'date': '2026-01-01', 'pain.cramps': 'true'},
+        {'date': '2026-01-02', 'sex.solo': 'true'},
+      ]);
+
+      expect(_definitionsOf(doc), [
+        _definition('Mood', _moodItems),
+        _definition('Sex details', _sexItems),
+      ]);
+      expect(_entryFor(doc, '2026-01-02')['custom_marks'], {
+        'Sex details': ['solo'],
+      });
+    });
+
+    test('an empty duplicate-date row does not consume the date', () {
+      final doc = _doc([
+        {'date': '2026-01-01'},
+        {'date': '2026-01-01', 'mood.sad': 'true'},
+      ]);
+
+      expect(_definitionsOf(doc), [_definition('Mood', _moodItems)]);
+      expect(_entryFor(doc)['custom_marks'], {
+        'Mood': ['sad'],
+      });
+    });
   });
 
   group('native fields and rescued sex/pain rules', () {
