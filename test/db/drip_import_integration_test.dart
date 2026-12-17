@@ -15,7 +15,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:cycle_app/db/cycle_database.dart';
 import 'package:cycle_app/db/export_adapter.dart';
 import 'package:cycle_app/db/mappers.dart';
+import 'package:cycle_app/db/settings_store.dart';
 import 'package:cycle_app/domain/cervix.dart';
+import 'package:cycle_app/domain/custom_categories.dart';
 import 'package:cycle_app/domain/date_only.dart';
 import 'package:cycle_app/domain/drip_import.dart';
 import 'package:cycle_app/domain/export_import.dart'
@@ -64,8 +66,8 @@ void main() {
         summary.entriesNew,
         28,
         reason:
-            'every day with structured or rescued note data imports, '
-            'including 2026-08-20 (desire + mood flags only)',
+            'every day with structured fields, rescued marks or notes '
+            'imports, including 2026-08-20 (desire + mood flags only)',
       );
       expect(summary.entriesOverwritten, 0);
       expect(summary.entriesWritten, 28);
@@ -155,20 +157,17 @@ void main() {
 
       // 2026-07-17: partner sex WITH a condom — the sex timings mask stays
       // 0 (only partner sex without contraception maps); the desire value
-      // and the method ride into the [desire]/[sex] note lines.
+      // and the free sex note ride into the [desire]/[sex] note lines.
       final condomDay = await dayRow('2026-07-17');
       expect(
         condomDay.sexTimings,
         0,
         reason: 'partner sex with contraception is not the mapped variant',
       );
-      expect(
-        condomDay.notes,
-        '[desire] 2\n[sex] partner (condom) with condom, quite good',
-      );
+      expect(condomDay.notes, '[desire] 2\n[sex] with condom, quite good');
 
-      // 2026-08-20 (desire + mood flags only): the rescued note data makes
-      // it a full entry with a neutral body.
+      // 2026-08-20 (desire + mood flags only): the rescued data makes it a
+      // full entry with a neutral body.
       final dates = (await db.entriesDao.allEntries())
           .map((r) => formatIsoDay(r.date))
           .toSet();
@@ -177,31 +176,29 @@ void main() {
       expect(rescuedDay.bleeding, Bleeding.none);
       expect(rescuedDay.bbtC, isNull);
       expect(rescuedDay.sexTimings, 0);
-      expect(rescuedDay.notes, '[desire] 3\n[mood] happy, energetic');
+      expect(rescuedDay.notes, '[desire] 3');
 
-      // 2026-08-31 keeps its bleeding data, the anxious flag joins the note.
+      // 2026-08-31 keeps its bleeding data, the free mood note stays.
       expect((await dayRow('2026-08-31')).bleeding, Bleeding.medium);
-      expect(
-        (await dayRow('2026-08-31')).notes,
-        '[mood] anxious first day jitters',
-      );
+      expect((await dayRow('2026-08-31')).notes, '[mood] first day jitters');
 
       // 2026-09-12: solo sex with a note — note rides in, the mask stays 0.
       final soloDay = await dayRow('2026-09-12');
       expect(soloDay.sexTimings, 0, reason: 'solo is not partner sex');
-      expect(soloDay.notes, '[sex] solo morning');
+      expect(soloDay.notes, '[sex] morning');
 
       // 2026-08-16: partner sex whose only contraceptive info is
       // condom=false/pill=false — no method flag set, so the day maps to
       // the sex observation (no explicit "none" confirmation needed); the
-      // [sex] line names the activity for the stored middle-time guess.
+      // native sex timings carry the activity, so no [sex] note line or
+      // custom mark is emitted.
       final noMethodDay = await dayRow('2026-08-16');
       expect(
         noMethodDay.sexTimings,
         SexTiming.midday.bit,
         reason: 'partner without any method flag → the mapped variant',
       );
-      expect(noMethodDay.notes, '[sex] partner');
+      expect(noMethodDay.notes, isNull);
     });
 
     test('blank calendar days are absent from the database', () async {
@@ -211,7 +208,8 @@ void main() {
 
       final dates = rows.map((r) => formatIsoDay(r.date)).toSet();
       // 2026-07-10..14, 19, 21 and 22 are all-empty rows in the fixture
-      // (2026-08-20 carries rescued note data and is stored as an entry).
+      // (2026-08-20 carries rescued marks and a note and is stored as an
+      // entry).
       for (final blank in [
         '2026-07-10',
         '2026-07-11',
@@ -357,6 +355,182 @@ void main() {
         expect(kept, resident, reason: 'the pre-existing day is untouched');
       },
     );
+  });
+
+  group('generated custom categories through importJsonToDatabase', () {
+    const moodItems = [
+      'happy',
+      'sad',
+      'stressed',
+      'balanced',
+      'fine',
+      'anxious',
+      'energetic',
+      'fatigue',
+      'angry',
+      'other',
+    ];
+    const painItems = [
+      'cramps',
+      'headache',
+      'backache',
+      'nausea',
+      'migraine',
+      'other',
+    ];
+    const sexItems = [
+      'solo',
+      'partner',
+      'condom',
+      'pill',
+      'iud',
+      'patch',
+      'ring',
+      'implant',
+      'diaphragm',
+      'other',
+    ];
+
+    Future<List<CustomCategory>> storedCategories() async =>
+        (await SettingsStore(db.settingsDao).load()).customDiaryCategories;
+
+    test('stores the rescued marks on the key specimen days', () async {
+      final mapping = dripCsvToExportJson(fixtureRaw);
+      await importJsonToDatabase(db, mapping.json);
+
+      expect((await dayRow('2026-07-05')).customMarks, {
+        'Mood': ['fine'],
+      });
+      expect((await dayRow('2026-07-06')).customMarks, {
+        'Pain kinds': ['cramps'],
+      });
+      expect((await dayRow('2026-07-17')).customMarks, {
+        'Sex details': ['partner', 'condom'],
+      });
+      expect((await dayRow('2026-08-20')).customMarks, {
+        'Mood': ['happy', 'energetic'],
+      });
+      expect(
+        (await dayRow('2026-08-16')).customMarks,
+        isEmpty,
+        reason: 'native partner sex stays in sex_timings, not a custom mark',
+      );
+      expect((await dayRow('2026-08-16')).sexTimings, SexTiming.midday.bit);
+      expect(
+        (await dayRow('2026-08-25')).customMarks,
+        isEmpty,
+        reason: 'native tender-breasts pain stays in pain_breast',
+      );
+      expect((await dayRow('2026-08-25')).painBreast, isTrue);
+    });
+
+    test(
+      'stores every emitted definition visible with full vocabulary',
+      () async {
+        await importJsonToDatabase(db, dripCsvToExportJson(fixtureRaw).json);
+
+        expect(await storedCategories(), [
+          CustomCategory(name: 'Mood', visible: true, items: moodItems),
+          CustomCategory(name: 'Pain kinds', visible: true, items: painItems),
+          CustomCategory(name: 'Sex details', visible: true, items: sexItems),
+        ]);
+      },
+    );
+
+    test(
+      're-importing the specimen keeps categories and marks unchanged',
+      () async {
+        final first = await importJsonToDatabase(
+          db,
+          dripCsvToExportJson(fixtureRaw).json,
+        );
+        expect(first.customCategoriesChanged, isTrue);
+        expect(first.customCategoriesAdded, 3);
+        final categoriesAfterFirst = await storedCategories();
+        final marksAfterFirst = (await dayRow('2026-07-17')).customMarks;
+
+        final second = await importJsonToDatabase(
+          db,
+          dripCsvToExportJson(fixtureRaw).json,
+        );
+
+        expect(second.customCategoriesChanged, isFalse);
+        expect(second.customCategoriesAdded, 0);
+        expect(second.customCategoryVisibilityShown, isEmpty);
+        expect(second.customCategoryVisibilityHidden, isEmpty);
+        expect(await storedCategories(), categoriesAfterFirst);
+        expect(await storedCategories(), hasLength(3));
+        expect((await dayRow('2026-07-17')).customMarks, marksAfterFirst);
+      },
+    );
+
+    test(
+      'a pre-existing hidden Mood collides under ADR-0013 storage rules',
+      () async {
+        await SettingsStore(db.settingsDao).persistCustomCategories(const [
+          CustomCategory(name: 'Other', items: ['x']),
+          CustomCategory(
+            name: 'Mood',
+            visible: false,
+            items: ['custom label', 'happy'],
+          ),
+        ]);
+
+        final summary = await importJsonToDatabase(
+          db,
+          dripCsvToExportJson(fixtureRaw).json,
+        );
+
+        expect(summary.customCategoriesAdded, 2);
+        expect(summary.customCategoryVisibilityShown, ['Mood']);
+        expect(summary.customCategoriesChanged, isTrue);
+        expect(await storedCategories(), [
+          const CustomCategory(name: 'Other', items: ['x']),
+          CustomCategory(
+            name: 'Mood',
+            items: [
+              'custom label',
+              'happy',
+              ...moodItems.where((item) => item != 'happy'),
+            ],
+          ),
+          CustomCategory(name: 'Pain kinds', items: painItems),
+          CustomCategory(name: 'Sex details', items: sexItems),
+        ]);
+      },
+    );
+
+    test('a native-only CSV stores no generated categories', () async {
+      final csv = [
+        'date,pain.tenderBreasts,pain.ovulationPain,sex.partner,sex.none',
+        '2026-01-01,true,true,true,true',
+      ].join('\n');
+      final summary = await importJsonToDatabase(
+        db,
+        dripCsvToExportJson(csv).json,
+      );
+
+      expect(summary.entriesWritten, 1);
+      expect(await storedCategories(), isEmpty);
+      expect(
+        await db.settingsDao.readValue(SettingKeys.customDiaryCategories),
+        isNull,
+      );
+    });
+
+    test('a bleeding-only CSV stores no generated categories', () async {
+      final summary = await importJsonToDatabase(
+        db,
+        dripCsvToExportJson('date,bleeding.value\n2026-01-01,2').json,
+      );
+
+      expect(summary.entriesWritten, 1);
+      expect(await storedCategories(), isEmpty);
+      expect(
+        await db.settingsDao.readValue(SettingKeys.customDiaryCategories),
+        isNull,
+      );
+    });
   });
 
   group('derived cycleStart marks (foreign imports round-trip)', () {

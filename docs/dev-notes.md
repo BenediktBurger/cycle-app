@@ -163,9 +163,12 @@ drip's own writer (drip: lib/import-export/export-to-csv.js):
   file, so all parsing is header-driven: unknown columns are ignored,
   known-but-missing columns simply carry no data. A day's `notes` hold
   the free note plus tagged lines — `[temp]`, `[bleedingExclude]`,
-  `[mucus]`, `[cervix]`, `[desire]`, `[pain]`, `[sex]` and `[mood]` — for
-  example the unmapped pain kinds in `[pain] cramps, migraine` or the
-  raw desire value in `[desire] 2`.
+  `[mucus]`, `[cervix]`, `[desire]`, `[pain]`, `[sex]` and `[mood]` — in
+  that fixed order; `[pain]`, `[sex]` and `[mood]` carry only the free
+  `*.note` text, while the raw desire value stays in `[desire] 2`. The
+  structured mood, non-native pain-kind and sex-detail columns become
+  generated category definitions and per-day `custom_marks` in the mapped
+  export document (see `docs/drip-import.md`).
 
 ## Cycle day mark sheet (lib/ui/cycle_mark_sheet.dart)
 

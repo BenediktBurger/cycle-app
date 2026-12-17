@@ -1021,7 +1021,7 @@
     }
   },
   "dripImportTitle": "Import drip data",
-  "dripImportNote": "Reads a CSV export of the \"drip\" app: an existing day is overwritten, the rest stays. An excluded temperature derives an \"exclude from analysis\" mark; mood and desire flags are dropped (their notes are kept).",
+  "dripImportNote": "Reads a CSV export of the \"drip\" app: an existing day is overwritten, the rest stays. An excluded temperature derives an \"exclude from analysis\" mark; mood, pain kinds and sex details become custom categories, the desire value stays in the notes.",
   "dripImportHint": "Paste a drip CSV export here …",
   "dripImportInvalid": "Not a drip CSV export (no \"date\" column in the header row).",
   "dripImportSummary": "{imported, plural, =1{1 day imported} other{{imported} days imported}}, {skipped, plural, =1{1 empty day skipped} other{{skipped} empty days skipped}}, {invalid, plural, =1{1 invalid row} other{{invalid} invalid rows}}; {newDays, plural, =1{1 day} other{{newDays} days}} new, {overwritten, plural, =1{1 day} other{{overwritten} days}} overwritten.",

@@ -955,7 +955,7 @@
     }
   },
   "dripImportTitle": "Drip-Daten importieren",
-  "dripImportNote": "Liest einen CSV-Export der App „drip“ ein: derselbe Tag wird überschrieben, Rest bleibt. Eine ausgeschlossene Temperatur erzeugt eine „vom Auswerten ausschließen“-Markierung; Stimmung- und Lust-Kennzeichen fallen weg (ihre Notizen bleiben erhalten).",
+  "dripImportNote": "Liest einen CSV-Export der App „drip“ ein: derselbe Tag wird überschrieben, Rest bleibt. Eine ausgeschlossene Temperatur erzeugt eine „vom Auswerten ausschließen“-Markierung; Stimmung, Schmerzarten und Sex-Details werden zu eigenen Kategorien, der Lust-Wert bleibt in den Notizen.",
   "dripImportHint": "Drip-CSV-Export hier einfügen …",
   "dripImportInvalid": "Das ist kein Drip-CSV-Export (keine „date“-Spalte in der Kopfzeile).",
   "dripImportSummary": "{imported, plural, =1{1 Tag importiert} other{{imported} Tage importiert}}, {skipped, plural, =1{1 leerer Tag übersprungen} other{{skipped} leere Tage übersprungen}}, {invalid, plural, =1{1 ungültige Zeile} other{{invalid} ungültige Zeilen}}; {newDays, plural, =1{1 Tag} other{{newDays} Tage}} neu, {overwritten, plural, =1{1 Tag} other{{overwritten} Tage}} überschrieben.",

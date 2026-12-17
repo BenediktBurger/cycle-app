@@ -47,9 +47,13 @@ exactly that failure.
 
 The first concrete converter is the drip CSV export. It reuses the pure Dart
 mapper `dripCsvToExportJson` (`lib/domain/drip_import.dart`) — the same
-mapper the in-app drip importer uses. The page shell is a registry for one
-mapper per foreign format; a generic CSV column-mapping UI is not part of
-this cut.
+mapper the in-app drip importer uses. The mapped export document carries
+drip's rescued structured choices as generated custom category definitions
+and per-day `custom_marks` alongside entries, marks and methods, so they
+import as editable custom marks in the diary (see
+[docs/drip-import.md](drip-import.md)). The page shell is a registry for
+one mapper per foreign format; a generic CSV column-mapping UI is not part
+of this cut.
 
 The page shows a summary before download:
 
@@ -66,37 +70,37 @@ second, divergent drip mapper.
 
 The output is a zip:
 
-| File | Rows |
-| --- | --- |
-| `entries.csv` | one row per tracked day |
-| `marks.csv` | one row per analysis mark |
-| `custom-marks.csv` | one row per day / category / label tick |
-| `methods.csv` | one row per measurement-method snapshot |
-| `README.md` | column dictionary, token mappings, loss notes |
+| File               | Rows                                          |
+|--------------------|-----------------------------------------------|
+| `entries.csv`      | one row per tracked day                       |
+| `marks.csv`        | one row per analysis mark                     |
+| `custom-marks.csv` | one row per day / category / label tick       |
+| `methods.csv`      | one row per measurement-method snapshot       |
+| `README.md`        | column dictionary, token mappings, loss notes |
 
 `entries.csv` columns:
 
-| Column | Meaning |
-| --- | --- |
-| `date` | `YYYY-MM-DD` |
-| `bbt_c` | basal body temperature in °C, blank when not measured |
-| `measured_at` | measurement time of day as `HH:MM`, blank when not recorded |
-| `bleeding` | numeric level: 0 none, 1 spotting, 2 light, 3 medium, 4 heavy, 5 maximum |
-| `disturbance_late_bed` | `true`/`false` (app token `sp`) |
-| `disturbance_frequent_waking` | `true`/`false` (app token `a`) |
-| `disturbance_alcohol` | `true`/`false` (app token `alk`) |
-| `disturbance_illness` | `true`/`false` (app token `kr`) |
-| `mucus_sign` | app token (`t`, `nothing`, `f`, `s`, `fs`, `a`), blank when not observed |
-| `mucus_quality` | app token (`w`, `mi`, `cr`, `kl`, `glb`, `g`, `ew`, `gl`, `fl`, `ns`), blank when not observed |
-| `cervix_position` | app token (`low`, `medium`, `high`, `veryHigh`, `unreachable`) |
-| `cervix_opening` | app token (`closed`, `middle`, `open`) |
-| `cervix_firmness` | app token (`hard`, `halfSoft`, `soft`) |
-| `pain_breast` | `true`/`false` |
-| `pain_mittelschmerz` | `true`/`false` |
-| `sex_morning` | `true`/`false` |
-| `sex_midday` | `true`/`false` |
-| `sex_evening` | `true`/`false` |
-| `notes` | free text, CSV-quoted |
+| Column                        | Meaning                                                                                        |
+|-------------------------------|------------------------------------------------------------------------------------------------|
+| `date`                        | `YYYY-MM-DD`                                                                                   |
+| `bbt_c`                       | basal body temperature in °C, blank when not measured                                          |
+| `measured_at`                 | measurement time of day as `HH:MM`, blank when not recorded                                    |
+| `bleeding`                    | numeric level: 0 none, 1 spotting, 2 light, 3 medium, 4 heavy, 5 maximum                       |
+| `disturbance_late_bed`        | `true`/`false` (app token `sp`)                                                                |
+| `disturbance_frequent_waking` | `true`/`false` (app token `a`)                                                                 |
+| `disturbance_alcohol`         | `true`/`false` (app token `alk`)                                                               |
+| `disturbance_illness`         | `true`/`false` (app token `kr`)                                                                |
+| `mucus_sign`                  | app token (`t`, `nothing`, `f`, `s`, `fs`, `a`), blank when not observed                       |
+| `mucus_quality`               | app token (`w`, `mi`, `cr`, `kl`, `glb`, `g`, `ew`, `gl`, `fl`, `ns`), blank when not observed |
+| `cervix_position`             | app token (`low`, `medium`, `high`, `veryHigh`, `unreachable`)                                 |
+| `cervix_opening`              | app token (`closed`, `middle`, `open`)                                                         |
+| `cervix_firmness`             | app token (`hard`, `halfSoft`, `soft`)                                                         |
+| `pain_breast`                 | `true`/`false`                                                                                 |
+| `pain_mittelschmerz`          | `true`/`false`                                                                                 |
+| `sex_morning`                 | `true`/`false`                                                                                 |
+| `sex_midday`                  | `true`/`false`                                                                                 |
+| `sex_evening`                 | `true`/`false`                                                                                 |
+| `notes`                       | free text, CSV-quoted                                                                          |
 
 `marks.csv` columns: `entry_date`, `mark_type`, `author`. The mark vocabulary
 is open; unknown future tokens pass through unchanged.

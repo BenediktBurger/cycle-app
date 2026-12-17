@@ -4,11 +4,13 @@
 // that the write phase feeds through the EXISTING importJsonToDatabase —
 // no second db writer for this feature. The mapper derives the
 // foreign-import marks (author 'import') from the CSV data —
-// deriveDripMarks below; the CSV file format itself is defined in
+// deriveDripMarks below — and rescues structured tokens as generated
+// custom categories; the CSV file format itself is defined in
 // docs/dev-notes.md ("Drip CSV import format").
 
 import 'cervix.dart';
 import 'date_only.dart';
+import 'drip_custom_categories.dart';
 import 'export_import.dart';
 import 'marks.dart';
 import 'mucus.dart';
@@ -121,8 +123,8 @@ final class DripCsvStats {
   /// Rows that produced an entry.
   final int rowsImported;
 
-  /// Rows without any data — structured or rescued note text (drip exports
-  /// blank calendar days too).
+  /// Rows that carry no data at all — neither structured fields, rescued
+  /// marks nor note text (drip exports blank calendar days too).
   final int rowsSkippedEmpty;
 
   /// Rows with data but an unparsable date.
@@ -141,8 +143,9 @@ final class DripCsvImport {
   const DripCsvImport({required this.json, required this.stats});
 
   /// A current-version export document (see lib/domain/export_import.dart)
-  /// with the mapped entries and the DERIVED marks (author 'import') —
-  /// detail in [deriveDripMarks].
+  /// with the mapped entries, their `custom_marks` and generated
+  /// `customCategories` definitions plus the DERIVED marks (author
+  /// 'import') — detail in [deriveDripMarks].
   final String json;
 
   final DripCsvStats stats;
@@ -151,10 +154,10 @@ final class DripCsvImport {
 /// Maps a raw drip CSV export into a current-version export document
 /// (see lib/domain/export_import.dart).
 ///
-/// A row maps to an entry when it carries observations the app stores, or
-/// when a stored field's raw text would otherwise be lost — the unmappable
-/// drip columns surface as `[tag]` note lines (desire, sex
-/// activities/methods, pain kinds, mood flags, mucus/cervix rescue tokens).
+/// A row maps to an entry when it carries observations the app stores,
+/// rescued structured tokens (generated custom marks), or a stored field's
+/// free note text — the unmappable drip columns surface as `[tag]` note
+/// lines (desire, free pain/sex/mood notes, mucus/cervix rescue tokens).
 /// Every other row counts as skipped-empty (drip exports a row for every
 /// day it knows, most of which are blank). Only a broken date invalidates
 /// a data row; every other wart degrades field-by-field. The row shape
@@ -192,19 +195,11 @@ DripCsvImport dripCsvToExportJson(String raw) {
   String? prefixedLine(String tag, String? text) =>
       text == null ? null : '$tag $text';
 
-  /// Assembles one `[tag]` note line: the structured tokens joined with
-  /// ', ', then the free note appended after a single space; when no token
-  /// decoded the line is just the note (and `null` when both parts are
-  /// empty).
-  String? tagLine(String tag, String structured, String? note) =>
-      switch ((structured.isEmpty, note == null)) {
-        (true, true) => null,
-        (true, false) => '$tag $note',
-        (false, true) => '$tag $structured',
-        (false, false) => '$tag $structured $note',
-      };
-
   final entries = <Map<String, Object?>>[];
+  final customMarksByEntry = <Map<String, List<String>>>[];
+  // The import writer keeps the first valid entry row per date; definitions
+  // must not observe marks from a discarded duplicate-date row.
+  final seenDates = <String>{};
   final excludedDays = <String>{};
   final bleedingExcludedDays = <String>{};
   var skippedEmpty = 0;
@@ -249,63 +244,31 @@ DripCsvImport dripCsvToExportJson(String raw) {
       position: cervixPosition,
     );
     final desireCell = cell(dataRow, 'desire.value');
-    // drip tracks sex as activity (solo/partner) plus the contraceptive
-    // methods (condom, pill, iud, patch, ring, implant, diaphragm, other —
-    // and `none`; drip: components/helpers/labels.js). The stored variant
-    // is sexual intercourse, that is partner sex WITHOUT contraception,
-    // at the MIDDLE time of day (drip carries none) — an unfilled method
-    // column also counts as no contraception (owner decision 2026-09-17: drip is a
-    // non-authoritative import source). Every other activity/method
-    // combination has no stored option of its own; the whole choice is
-    // rescued into the [sex] note line below (`sex.none` is a "no method"
-    // answer and renders nothing).
-    final sexSolo = boolCell(dataRow, 'sex.solo');
+    // Partner sex without contraception is the native sexual-intercourse
+    // observation at midday; an unfilled method column counts as no
+    // contraception (owner decision 2026-09-17: drip is a non-authoritative
+    // import source).
     final sexPartner = boolCell(dataRow, 'sex.partner');
-    final sexMethods = [
-      for (final (column, token) in _sexMethodColumns)
-        if (boolCell(dataRow, column)) token,
-    ];
-    final sex = sexPartner && sexMethods.isEmpty;
-    // Structured part of the [sex] line: the activities joined ', ', the
-    // methods as a parenthetical glued on with a single space
-    // (`[sex] partner (condom)`, `[sex] solo (condom)`, method-only
-    // `[sex] (condom)`, `solo + partner` → `[sex] solo, partner`).
-    final sexMethodParenthetical = sexMethods.isEmpty
-        ? null
-        : '(${sexMethods.join(', ')})';
-    final sexActivities = [
-      if (sexSolo) 'solo',
-      if (sexPartner) 'partner',
-    ].join(', ');
-    final sexStructured = sexMethodParenthetical == null
-        ? sexActivities
-        : sexActivities.isEmpty
-        ? sexMethodParenthetical
-        : '$sexActivities $sexMethodParenthetical';
+    final hasContraception = dripSexHasContraception(
+      (column) => boolCell(dataRow, column),
+    );
+    final sex = sexPartner && !hasContraception;
     final sexNote = cell(dataRow, 'sex.note');
 
     final dayNote = cell(dataRow, 'note.value');
     final tempNote = cell(dataRow, 'temperature.note');
 
-    // drip's pain kinds map onto the letter-coded pain options where a
-    // storage option exists: ovulation pain is exactly the Mittelschmerz
-    // (M) option, tender breasts the breast-pain (B) option. The kinds
-    // without a cycle-app option are rescued into the [pain] note line.
-    final painKindTokens = [
-      for (final (column, token) in _painKindColumns)
-        if (boolCell(dataRow, column)) token,
-    ];
+    // Drip's ovulationPain is the Mittelschmerz (M) option and tenderBreasts
+    // the breast-pain (B) option; the other kinds are rescued as custom
+    // marks.
     final painBreast = boolCell(dataRow, 'pain.tenderBreasts');
     final painMittelschmerz = boolCell(dataRow, 'pain.ovulationPain');
     final painNote = cell(dataRow, 'pain.note');
-    // The mood NOTE is raw note text; the FLAGS have no stored option of
-    // their own (Stimmung is removed everywhere) and are rescued into the
-    // [mood] note line.
-    final moodFlagTokens = [
-      for (final column in _moodFlagColumns)
-        if (boolCell(dataRow, column)) column.substring('mood.'.length),
-    ];
     final moodNote = cell(dataRow, 'mood.note');
+    final customMarks = dripCustomMarksForDay(
+      (column) => boolCell(dataRow, column),
+      hasContraception: hasContraception,
+    );
 
     // The rescued note tokens per family: cells whose information the
     // structured decode did NOT capture. `excluded` rides first when the
@@ -340,14 +303,11 @@ DripCsvImport dripCsvToExportJson(String raw) {
       mucusTokens.isEmpty ? null : '[mucus] ${mucusTokens.join(', ')}',
       cervixTokens.isEmpty ? null : '[cervix] ${cervixTokens.join(', ')}',
       prefixedLine('[desire]', desireCell),
-      tagLine('[pain]', painKindTokens.join(', '), painNote),
-      tagLine('[sex]', sexStructured, sexNote),
-      tagLine('[mood]', moodFlagTokens.join(', '), moodNote),
+      prefixedLine('[pain]', painNote),
+      prefixedLine('[sex]', sexNote),
+      prefixedLine('[mood]', moodNote),
     ].whereType<String>().where((n) => n.isNotEmpty).join('\n');
 
-    // The structured list holds only signals that map to entry columns or
-    // marks and never produce a note token; anything without a stored
-    // option rides in `notes` instead.
     final hasData =
         bbtC != null ||
         excluded ||
@@ -357,6 +317,7 @@ DripCsvImport dripCsvToExportJson(String raw) {
         sex ||
         painBreast ||
         painMittelschmerz ||
+        customMarks.isNotEmpty ||
         notes.isNotEmpty;
 
     if (day == null || !hasData) {
@@ -368,14 +329,15 @@ DripCsvImport dripCsvToExportJson(String raw) {
       continue;
     }
 
+    final isoDay = formatIsoDay(day);
     if (excluded) {
-      excludedDays.add(formatIsoDay(day));
+      excludedDays.add(isoDay);
     }
     if (bleedingExcluded) {
-      bleedingExcludedDays.add(formatIsoDay(day));
+      bleedingExcludedDays.add(isoDay);
     }
     final entry = <String, Object?>{
-      'date': formatIsoDay(day),
+      'date': isoDay,
       'bbt_c': bbtC,
       'measured_at_minutes': measuredAtMinutes,
       'bleeding': bleeding ?? 0,
@@ -389,13 +351,18 @@ DripCsvImport dripCsvToExportJson(String raw) {
       'pain_mittelschmerz': painMittelschmerz,
       'sex_timings': sex ? SexTiming.midday.bit : 0,
       'notes': notes.isEmpty ? null : notes,
+      if (customMarks.isNotEmpty) 'custom_marks': customMarks,
     };
     entries.add(entry);
+    if (seenDates.add(isoDay) && customMarks.isNotEmpty) {
+      customMarksByEntry.add(customMarks);
+    }
   }
 
   final blob = ExportBlob(
     entries: entries,
     marks: deriveDripMarks(entries, excludedDays, bleedingExcludedDays),
+    customCategories: dripCustomCategoryDefinitions(customMarksByEntry),
     exportedAt: DateTime.now(),
   );
 
@@ -409,49 +376,6 @@ DripCsvImport dripCsvToExportJson(String raw) {
     ),
   );
 }
-
-// --- vocabulary tables (drip: components/helpers/labels.js, 0-based) -------
-
-/// The drip contraceptive-method columns in drip's CSV order, with the
-/// token each renders as inside the [sex] line's parenthetical;
-/// `sex.none` is a "no method" answer and renders nothing.
-const _sexMethodColumns = <(String, String)>[
-  ('sex.condom', 'condom'),
-  ('sex.pill', 'pill'),
-  ('sex.iud', 'iud'),
-  ('sex.patch', 'patch'),
-  ('sex.ring', 'ring'),
-  ('sex.implant', 'implant'),
-  ('sex.diaphragm', 'diaphragm'),
-  ('sex.other', 'other'),
-];
-
-/// The pain-kind columns without a cycle-app storage option, in drip's CSV
-/// order, with the token each renders as in the [pain] line; tenderBreasts
-/// and ovulationPain stay structured day flags.
-const _painKindColumns = <(String, String)>[
-  ('pain.cramps', 'cramps'),
-  ('pain.headache', 'headache'),
-  ('pain.backache', 'backache'),
-  ('pain.nausea', 'nausea'),
-  ('pain.migraine', 'migraine'),
-  ('pain.other', 'other'),
-];
-
-/// The mood-flag columns (no stored option for any of them), in drip's CSV
-/// order; each renders under its column suffix in the [mood] line.
-const _moodFlagColumns = [
-  'mood.happy',
-  'mood.sad',
-  'mood.stressed',
-  'mood.balanced',
-  'mood.fine',
-  'mood.anxious',
-  'mood.energetic',
-  'mood.fatigue',
-  'mood.angry',
-  'mood.other',
-];
 
 // The onset-replay lookback: one bleeding-free calendar day does not end
 // a bleeding episode — the rule and constant of drip: lib/cycle.js
