@@ -345,7 +345,7 @@ final class _CycleChartState extends State<_CycleChart> {
     // Only a range under ~0.15 K clamps, far below the settings' 1 K minimum.
     final badgeTop = ordinalBadgeTop(
       scale: scale,
-      peakRowOffsetK: peakDotCenterOffsetK,
+      rowCenterOffsetK: mucusRowCenterOffsetK,
       badgeHeight: _cycleBadgeHeight,
     );
 
@@ -800,7 +800,7 @@ String _shortMonthLabel(DateTime date, String locale) =>
 /// The day/cycle header line above the chart: day of month on top (the
 /// first-of-month column shows the localized short month instead — a
 /// CALENDAR-based, not cycle-based rule), day of cycle underneath. The
-/// "Zyklus N" ordinal renders inside the plot on the mucus-peak row
+/// "Zyklus N" ordinal renders inside the plot on the mucus-sign row
 /// (_CycleOrdinalBadges).
 final class _DayHeaderRow extends StatelessWidget {
   const _DayHeaderRow({

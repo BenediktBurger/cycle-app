@@ -1,7 +1,7 @@
 // Widget tests of the cycle ordinal on the cycle chart: every cycle
 // boundary day (the same isCycleBoundary predicate that draws the thick
 // separator line) renders the "Cycle N" ordinal as an in-plot badge on the
-// mucus-peak row, pinned to the cycle's first column, with N shifted by the
+// mucus-sign row, pinned to the cycle's first column, with N shifted by the
 // persisted "cycles observed outside this app" setting. The leading
 // pre-mark group carries no ordinal (the shared ordinal rule,
 // lib/domain/cycle_grouping.dart — the evaluation table numbers through the
@@ -10,12 +10,15 @@
 // Harness: the shared chart pump (chart_pump.dart) with the
 // observedCyclesOutsideApp provider pinned per test; nothing is written to
 // any database here (pure render-time display, ADR-0001).
+import 'package:cycle_app/domain/date_only.dart';
+import 'package:cycle_app/domain/infertile_start.dart';
 import 'package:cycle_app/domain/marks.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'support/fixtures.dart';
 import 'support/chart_pump.dart';
+import 'support/fixtures.dart';
 
 /// Twenty-one consecutive tracked days from 2026-01-01 with a repeating
 /// temperature run (the shared long-range fixture's first 21 days); the
@@ -57,7 +60,7 @@ void main() {
       findsOneWidget,
       reason:
           'the boundary day renders its ordinal label inside the plot '
-          'on the mucus-peak row',
+          'on the mucus-sign row',
     );
     expect(
       ordinalText(tester, 9),
@@ -181,5 +184,47 @@ void main() {
           'outside-app cycles shift every ordinal: prior count 2 '
           'makes the range\'s first day "Cycle 3"',
     );
+  });
+
+  testWidgets('the ordinal chip and the beginning-of-cycle label share the '
+      'same left inset at a cycle boundary, including the first column', (
+    tester,
+  ) async {
+    await pumpChart(
+      tester,
+      chartHarness(
+        entries: _entries,
+        marks: [_cycleStartAt(0), _cycleStartAt(9)],
+        infertileStartEntries: [
+          InfertileStartEntry(effectiveFrom: boundaryDay(0), days: 0),
+          InfertileStartEntry(effectiveFrom: boundaryDay(9), days: 0),
+        ],
+        locale: const Locale('de'),
+      ),
+    );
+
+    final plot = tester.getRect(find.byType(LineChart));
+    final columnWidth = plot.width / 21;
+    for (final index in [0, 9]) {
+      final iso = formatIsoDate(boundaryDay(index));
+      final chip = tester.getRect(
+        find.byKey(ValueKey('cycleOrdinalChip-$index')),
+      );
+      final label = tester.getRect(
+        find.byKey(ValueKey('infertileStartLabel-$iso')),
+      );
+      expect(
+        label.left,
+        closeTo(chip.left, 0.5),
+        reason:
+            'day-index $index: the label and chip share the same '
+            'cycle-boundary left inset',
+      );
+      expect(
+        label.left - plot.left,
+        closeTo(index * columnWidth + 2, 0.5),
+        reason: 'day-index $index: the shared left inset is 2 px',
+      );
+    }
   });
 }

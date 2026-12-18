@@ -1,6 +1,7 @@
 // The cycle chart's „Unfruchtbare Zeit am Zyklusanfang“ glyph overlay: the
-// horizontal span and vertical end tick in the top annotation band plus the
-// localized day-count label at day 1. Part of the cycle.dart library.
+// horizontal span on the shared annotation lane and vertical end tick from
+// the plot top down to that lane, plus the localized day-count label on the
+// mucus-peak row at day 1. Part of the cycle.dart library.
 
 part of 'cycle.dart';
 
@@ -25,6 +26,7 @@ extension _InfertileStartGlyphLayer on _CycleChartState {
       cellWidth: _columnWidth!,
       scale: scale,
       color: color,
+      windowEnd: _windowEnd,
     );
   }
 }
@@ -38,6 +40,7 @@ extension _InfertileStartChartEquality on _CycleChart {
 }
 
 const double _infertileStartGlyphBarWidth = 2;
+const double _infertileStartLabelHeight = 10;
 
 final class _InfertileStartGlyphOverlay extends StatelessWidget {
   const _InfertileStartGlyphOverlay({
@@ -46,6 +49,7 @@ final class _InfertileStartGlyphOverlay extends StatelessWidget {
     required this.cellWidth,
     required this.scale,
     required this.color,
+    required this.windowEnd,
   });
 
   final List<InfertileStartGlyph> glyphs;
@@ -53,12 +57,19 @@ final class _InfertileStartGlyphOverlay extends StatelessWidget {
   final double cellWidth;
   final CycleChartScale scale;
   final Color color;
+  final int windowEnd;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final bandHeight = scale.pixelFor(scale.max - suzBarHangSpanDegrees);
+    final laneCenter = scale.pixelFor(scale.max - suzArrowTopInsetDegrees);
+    final lineTop = laneCenter - _infertileStartGlyphBarWidth / 2;
+    final labelTop = ordinalBadgeTop(
+      scale: scale,
+      rowCenterOffsetK: peakDotCenterOffsetK,
+      badgeHeight: _infertileStartLabelHeight,
+    );
     final firstDay = days.firstDay;
     final dayCount = days.dayCount;
     final children = <Widget>[];
@@ -79,7 +90,7 @@ final class _InfertileStartGlyphOverlay extends StatelessWidget {
             left: span < _infertileStartGlyphBarWidth
                 ? startCenter - _infertileStartGlyphBarWidth / 2
                 : startCenter,
-            top: 0,
+            top: lineTop,
             width: span < _infertileStartGlyphBarWidth
                 ? _infertileStartGlyphBarWidth
                 : span,
@@ -96,7 +107,7 @@ final class _InfertileStartGlyphOverlay extends StatelessWidget {
               left: endCenter - _infertileStartGlyphBarWidth / 2,
               top: 0,
               width: _infertileStartGlyphBarWidth,
-              height: bandHeight,
+              height: laneCenter,
               child: ColoredBox(
                 key: ValueKey('infertileStartTick-$iso'),
                 color: color,
@@ -110,19 +121,22 @@ final class _InfertileStartGlyphOverlay extends StatelessWidget {
           : glyph.exceedsRuleBound
           ? l10n.cycleInfertileStartWarningOverBound
           : null;
-      final nextBoundary = nextCycleBoundaryIndex(
-        index: startIndex,
+      final span = ordinalBadgeSpan(
+        boundaryIndex: startIndex,
+        // Glyphs can sit beyond the built window; keep their clamp positive.
+        windowEnd: math.max(windowEnd, startIndex),
         dayCount: dayCount,
+        columnWidth: cellWidth,
+        columnInset: _cycleBoundaryColumnInset,
         isBoundary: days.isCycleBoundary,
       );
       children.add(
         Positioned(
-          left: startIndex * cellWidth,
-          top: _infertileStartGlyphBarWidth,
+          left: span.left,
+          top: labelTop,
+          height: _infertileStartLabelHeight,
           child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: (nextBoundary - startIndex) * cellWidth,
-            ),
+            constraints: BoxConstraints(maxWidth: span.maxWidth),
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,

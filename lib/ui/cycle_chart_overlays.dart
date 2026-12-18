@@ -7,11 +7,11 @@ part of 'cycle.dart';
 
 /// The in-plot "Zyklus N" chips: at every mark-opened cycle boundary a
 /// small chip renders in the boundary day's column, centered on the
-/// mucus-peak glyph row. The boundary separator at domain x = i − 0.5 sits
+/// mucus-sign glyph row. The boundary separator at domain x = i − 0.5 sits
 /// at pixel i · cellWidth — the chip's left edge pins there with an inset.
 /// The chip is free to shrink to its label; its cycle's column span is only
 /// the FittedBox's max width.
-const double _cycleBadgeColumnInset = 2;
+const double _cycleBoundaryColumnInset = 2;
 const double _cycleBadgeHeight = 14;
 
 final class _CycleOrdinalBadges extends StatelessWidget {
@@ -41,7 +41,7 @@ final class _CycleOrdinalBadges extends StatelessWidget {
         windowEnd: windowEnd,
         dayCount: days.dayCount,
         columnWidth: cellWidth,
-        columnInset: _cycleBadgeColumnInset,
+        columnInset: _cycleBoundaryColumnInset,
         isBoundary: days.isCycleBoundary,
       );
       chips.add(

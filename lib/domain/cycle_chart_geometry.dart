@@ -154,13 +154,14 @@ WeekendBandSpan weekendBandSpan({
   return (x1: x1, x2: x2);
 }
 
-/// The ordinal chip's top edge: centered on the mucus-peak row, clamped
+/// The ordinal chip's (or row label's) top edge: centered on the glyph row
+/// whose center sits [rowCenterOffsetK] °C below the scale max, clamped
 /// inside the plot.
 double ordinalBadgeTop({
   required CycleChartScale scale,
-  required double peakRowOffsetK,
+  required double rowCenterOffsetK,
   required double badgeHeight,
-}) => (scale.pixelFor(scale.max - peakRowOffsetK) - badgeHeight / 2).clamp(
+}) => (scale.pixelFor(scale.max - rowCenterOffsetK) - badgeHeight / 2).clamp(
   0.0,
   scale.plotHeight - badgeHeight,
 );
@@ -178,9 +179,9 @@ int nextCycleBoundaryIndex({
   return dayCount;
 }
 
-/// The ordinal chip's left edge and maximum width: pinned at the boundary
-/// column's start plus [columnInset], spanning up to the next boundary or the
-/// window's end, whichever comes first.
+/// The ordinal chip's (or beginning-of-cycle label's) left edge and maximum
+/// width: pinned at the boundary column's start plus [columnInset], spanning
+/// up to the next boundary or the window's end, whichever comes first.
 OrdinalBadgeSpan ordinalBadgeSpan({
   required int boundaryIndex,
   required int windowEnd,
