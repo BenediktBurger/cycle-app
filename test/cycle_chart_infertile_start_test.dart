@@ -109,8 +109,9 @@ double _laneCenterY(WidgetTester tester) {
 }
 
 void main() {
-  testWidgets('a reached limit draws a horizontal line from day 1 to the limit '
-      'column plus a vertical end tick and no arrow', (tester) async {
+  testWidgets('a reached limit draws a horizontal line from the cycle first '
+      'cell left border to the limit day right border plus a vertical tick '
+      'between the sex and peak rows and no arrow', (tester) async {
     await pumpChart(
       tester,
       chartHarness(
@@ -121,10 +122,15 @@ void main() {
     );
 
     final chartRect = _plotRect(tester);
+    final scale = _chartScale(tester);
     final laneCenterY = _laneCenterY(tester);
+    final sexRowY =
+        chartRect.top + scale.pixelFor(scale.max - sexRowCenterOffsetK);
+    final peakRowY =
+        chartRect.top + scale.pixelFor(scale.max - peakDotCenterOffsetK);
     final horizontal = tester.getRect(_line(_jan1));
-    expect(horizontal.left, closeTo(chartDotX(tester, 0), 0.5));
-    expect(horizontal.right, closeTo(chartDotX(tester, 7), 0.5));
+    expect(horizontal.left, closeTo(chartDayLeftEdge(tester, 0), 0.5));
+    expect(horizontal.right, closeTo(chartDayRightEdge(tester, 7), 0.5));
     expect(horizontal.center.dy, closeTo(laneCenterY, 0.5));
     expect(horizontal.top, greaterThan(chartRect.top));
     expect(horizontal.height, 2);
@@ -136,18 +142,86 @@ void main() {
     final tickFinder = _tick(_jan1);
     expect(tickFinder, findsOneWidget);
     final tick = tester.getRect(tickFinder);
-    expect(tick.center.dx, closeTo(chartDotX(tester, 7), 0.5));
-    expect(tick.top, closeTo(chartRect.top, 0.5));
-    expect(tick.bottom, closeTo(laneCenterY, 0.5));
+    final dayEdge = chartDayRightEdge(tester, 7);
+    expect(tick.center.dx, closeTo(dayEdge, 0.5));
+    expect(tick.left, closeTo(dayEdge - 1, 0.5));
+    expect(tick.right, closeTo(dayEdge + 1, 0.5));
+    expect(tick.top, closeTo(sexRowY, 0.5));
+    expect(tick.bottom, closeTo(peakRowY, 0.5));
+    expect(tick.center.dy, closeTo(laneCenterY, 0.5));
     expect(tick.width, 2);
-    expect(tick.height, greaterThan(2));
-    expect(tick.height, lessThan(chartRect.height / 4));
+    expect(tick.height, closeTo(peakRowY - sexRowY, 0.5));
+    expect(tick.top, greaterThan(chartRect.top));
     expect(
       tester.widget<ColoredBox>(tickFinder).color,
       chartScheme(tester).secondary,
     );
     expect(_hasSuzArrowPainter(tester), isFalse);
   });
+
+  testWidgets('a limit-day sex X and peak dot stay clear of the vertical '
+      'limit tick inside the sex-to-peak row band', (tester) async {
+    final limitDay = _jan1.add(const Duration(days: 7));
+    final entries = [
+      for (var i = 0; i < 10; i++)
+        DailyEntry(
+          date: _jan1.add(Duration(days: i)),
+          bbtC: 36.5,
+          sexTimings: i == 7 ? SexTiming.morning.bit : 0,
+        ),
+    ];
+    await pumpChart(
+      tester,
+      chartHarness(
+        entries: entries,
+        marks: [
+          ..._cycleStarts([_jan1]),
+          CycleMark(date: limitDay, type: CycleMarkTypes.mucusPeakDay),
+        ],
+        infertileStartEntries: [_entry(_jan1, 8)],
+      ),
+    );
+
+    final chartRect = _plotRect(tester);
+    final scale = _chartScale(tester);
+    final sexRowY =
+        chartRect.top + scale.pixelFor(scale.max - sexRowCenterOffsetK);
+    final peakRowY =
+        chartRect.top + scale.pixelFor(scale.max - peakDotCenterOffsetK);
+    final tick = tester.getRect(_tick(_jan1));
+    final sexX = tester.getRect(
+      find.byKey(const ValueKey('inPlotSex-7-morning')),
+    );
+    final peakDot = tester.getRect(
+      find.byKey(const ValueKey('inPlotPeakDot-7')),
+    );
+
+    expect(tick.top, closeTo(sexRowY, 0.5));
+    expect(tick.bottom, closeTo(peakRowY, 0.5));
+    expect(tick.top, greaterThan(chartRect.top));
+    expect(tick.overlaps(sexX), isFalse);
+    expect(tick.overlaps(peakDot), isFalse);
+  });
+
+  testWidgets(
+    'an interior cycle start draws its horizontal line from its first '
+    'cell left border to the limit day right border',
+    (tester) async {
+      await pumpChart(
+        tester,
+        chartHarness(
+          entries: _dailyEntries(_jan1, 20),
+          marks: _cycleStarts([_jan1, _jan15]),
+          infertileStartEntries: [_entry(_jan1, 0), _entry(_jan15, 4)],
+        ),
+      );
+
+      final horizontal = tester.getRect(_line(_jan15));
+      expect(horizontal.left, closeTo(chartDayLeftEdge(tester, 14), 0.5));
+      expect(horizontal.right, closeTo(chartDayRightEdge(tester, 17), 0.5));
+      expect(horizontal.center.dy, closeTo(_laneCenterY(tester), 0.5));
+    },
+  );
 
   testWidgets('the beginning horizontal line and the SUZ arrow anchor on the '
       'same shared annotation lane', (tester) async {
@@ -261,6 +335,33 @@ void main() {
   });
 
   testWidgets(
+    'the day-count label and ordinal chip painted text share the same '
+    'cycle-boundary left inset and annotation style at the first and an '
+    'interior boundary',
+    (tester) async {
+      await pumpChart(
+        tester,
+        chartHarness(
+          entries: _dailyEntries(_jan1, 20),
+          marks: _cycleStarts([_jan1, _jan15]),
+          infertileStartEntries: [_entry(_jan1, 8), _entry(_jan15, 4)],
+          locale: const Locale('de'),
+        ),
+      );
+
+      for (final (index, cycleStart) in [(0, _jan1), (14, _jan15)]) {
+        expectSharedChartAnnotationText(
+          tester: tester,
+          labelText: _label(cycleStart),
+          chipText: find.byKey(ValueKey('cycleOrdinal-$index')),
+          boundaryLeft: chartDayLeftEdge(tester, index),
+          scenario: 'day-index $index',
+        );
+      }
+    },
+  );
+
+  testWidgets(
     'a trailing cycle before its limit ends the line at today with no '
     'vertical tick and no future column',
     (tester) async {
@@ -276,8 +377,10 @@ void main() {
 
       final chartRect = tester.getRect(find.byType(LineChart));
       final horizontal = tester.getRect(_line(_jan1));
-      expect(horizontal.left, closeTo(chartDotX(tester, 0), 0.5));
-      expect(horizontal.right, closeTo(chartDotX(tester, 4), 0.5));
+      expect(horizontal.left, closeTo(chartDayLeftEdge(tester, 0), 0.5));
+      expect(horizontal.left, closeTo(chartRect.left, 0.5));
+      expect(horizontal.right, closeTo(chartDayRightEdge(tester, 4), 0.5));
+      expect(horizontal.right, closeTo(chartRect.right, 0.5));
       expect(_tick(_jan1), findsNothing);
       expect(dayLabel(5), findsNothing);
 
@@ -289,6 +392,35 @@ void main() {
       expect(labelRect.left, lessThan(chartRect.left + columnWidth));
     },
   );
+
+  testWidgets('a limit reached on today places the whole tick inside the plot '
+      'at the chart\'s right border and needs no future column', (
+    tester,
+  ) async {
+    await pumpChart(
+      tester,
+      chartHarness(
+        entries: _dailyEntries(_jan1, 6),
+        marks: _cycleStarts([_jan1]),
+        infertileStartEntries: [_entry(_jan1, 6)],
+        locale: const Locale('de'),
+      ),
+    );
+
+    final chartRect = _plotRect(tester);
+    final horizontal = tester.getRect(_line(_jan1));
+    expect(horizontal.right, closeTo(chartRect.right, 0.5));
+    final tickFinder = _tick(_jan1);
+    expect(tickFinder, findsOneWidget);
+    final tick = tester.getRect(tickFinder);
+    expect(tick.width, 2);
+    expect(tick.left, greaterThanOrEqualTo(chartRect.left));
+    expect(tick.right, lessThanOrEqualTo(chartRect.right + 0.5));
+    expect(tick.right, closeTo(chartRect.right, 0.5));
+    expect(tick.left, closeTo(chartRect.right - 2, 0.5));
+    expect(dayLabel(6), findsNothing);
+    expect(_labelText(tester, _jan1), '6 Tage');
+  });
 
   testWidgets(
     'a label at the rightmost cycle column stays inside its cycle span',
@@ -310,12 +442,13 @@ void main() {
       final labelRect = tester.getRect(_label(last));
       expect(
         labelRect.left,
-        closeTo(chartRect.left + 19 * colW + 2, 0.5),
-        reason: 'the label uses the shared cycle-boundary inset',
+        closeTo(chartRect.left + 19 * colW + 4, 0.5),
+        reason:
+            'the label painted text uses the shared 4 px cycle-boundary inset',
       );
       expect(
         labelRect.right,
-        lessThanOrEqualTo(chartRect.left + 20 * colW - 2 + 0.5),
+        lessThanOrEqualTo(chartRect.left + 20 * colW - 4 + 0.5),
         reason: 'the label stays clamped inside its cycle span',
       );
       expect(labelRect.left, greaterThanOrEqualTo(chartRect.left - 0.5));
@@ -511,9 +644,9 @@ void main() {
       );
 
       final horizontal = tester.getRect(_line(_jan1));
-      expect(horizontal.right, closeTo(chartDotX(tester, 13), 0.5));
+      expect(horizontal.right, closeTo(chartDayRightEdge(tester, 13), 0.5));
       final tick = tester.getRect(_tick(_jan1));
-      expect(tick.center.dx, closeTo(chartDotX(tester, 13), 0.5));
+      expect(tick.center.dx, closeTo(chartDayRightEdge(tester, 13), 0.5));
       expect(
         tester.widget<Text>(_label(_jan1)).style!.color,
         chartScheme(tester).error,

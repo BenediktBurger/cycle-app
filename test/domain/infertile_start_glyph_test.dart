@@ -118,6 +118,7 @@ void main() {
       expect(glyph.labelDays, 0);
       expect(glyph.hasLine, isFalse);
       expect(glyph.lineEndDay, isNull);
+      expect(glyph.lineEndBoundaryColumn, isNull);
       expect(glyph.limitDay, isNull);
       expect(glyph.hasVerticalTick, isFalse);
       expect(glyph.clampedToCycleEnd, isFalse);
@@ -144,6 +145,7 @@ void main() {
       expect(glyph.lineStartDay, DateOnly.normalize(DateTime(2026, 1, 1)));
       expect(glyph.lineEndDay, DateOnly.normalize(DateTime(2026, 1, 8)));
       expect(glyph.lineEndColumn, 7);
+      expect(glyph.lineEndBoundaryColumn, 8);
       expect(glyph.limitDay, DateOnly.normalize(DateTime(2026, 1, 8)));
       expect(glyph.reached, isTrue);
       expect(glyph.hasVerticalTick, isTrue);
@@ -167,6 +169,7 @@ void main() {
       expect(glyph.hasLine, isTrue);
       expect(glyph.lineEndDay, DateOnly.normalize(today));
       expect(glyph.lineEndColumn, 4);
+      expect(glyph.lineEndBoundaryColumn, 5);
       expect(glyph.limitDay, DateOnly.normalize(DateTime(2026, 1, 8)));
       expect(glyph.reached, isFalse);
       expect(glyph.hasVerticalTick, isFalse);
@@ -190,7 +193,30 @@ void main() {
       expect(glyph.hasLine, isTrue);
       expect(glyph.lineEndDay, DateOnly.normalize(DateTime(2026, 1, 8)));
       expect(glyph.lineEndColumn, 7);
+      expect(glyph.lineEndBoundaryColumn, 8);
       expect(glyph.limitDay, DateOnly.normalize(DateTime(2026, 1, 8)));
+      expect(glyph.reached, isTrue);
+      expect(glyph.hasVerticalTick, isTrue);
+      expect(glyph.clampedToCycleEnd, isFalse);
+    });
+
+    test('a limit reached on today places the boundary at today\'s right '
+        'column border', () {
+      final today = DateTime(2026, 1, 6);
+      final evaluations = _evaluations(
+        starts: [DateTime(2026, 1, 1)],
+        today: today,
+      );
+
+      final glyph = buildInfertileStartGlyphs(
+        evaluations: evaluations,
+        entries: [_entry(DateTime(2026, 1, 1), 6)],
+        today: today,
+      ).single;
+
+      expect(glyph.lineEndDay, DateOnly.normalize(today));
+      expect(glyph.lineEndColumn, 5);
+      expect(glyph.lineEndBoundaryColumn, 6);
       expect(glyph.reached, isTrue);
       expect(glyph.hasVerticalTick, isTrue);
       expect(glyph.clampedToCycleEnd, isFalse);
@@ -214,6 +240,7 @@ void main() {
       expect(glyph.limitDay, DateOnly.normalize(DateTime(2026, 2, 9)));
       expect(glyph.lineEndDay, DateOnly.normalize(DateTime(2026, 1, 28)));
       expect(glyph.lineEndColumn, 27);
+      expect(glyph.lineEndBoundaryColumn, 28);
       expect(glyph.reached, isFalse);
       expect(glyph.hasVerticalTick, isTrue);
       expect(glyph.clampedToCycleEnd, isTrue);
@@ -257,6 +284,7 @@ void main() {
       expect(glyph.hasLine, isTrue);
       expect(glyph.lineEndDay, DateOnly.normalize(today));
       expect(glyph.lineEndColumn, 4);
+      expect(glyph.lineEndBoundaryColumn, 5);
       expect(glyph.limitDay, DateOnly.normalize(DateTime(2026, 1, 30)));
       expect(glyph.hasVerticalTick, isFalse);
       expect(glyph.clampedToCycleEnd, isFalse);
@@ -305,6 +333,7 @@ void main() {
       expect(warned.lineStartDay, unestablished.lineStartDay);
       expect(warned.lineEndDay, unestablished.lineEndDay);
       expect(warned.lineEndColumn, unestablished.lineEndColumn);
+      expect(warned.lineEndBoundaryColumn, unestablished.lineEndBoundaryColumn);
       expect(warned.limitDay, unestablished.limitDay);
       expect(warned.hasVerticalTick, unestablished.hasVerticalTick);
       expect(warned.clampedToCycleEnd, isFalse);
@@ -352,6 +381,7 @@ void main() {
       expect(warned.lineStartDay, baseline.lineStartDay);
       expect(warned.lineEndDay, baseline.lineEndDay);
       expect(warned.lineEndColumn, baseline.lineEndColumn);
+      expect(warned.lineEndBoundaryColumn, baseline.lineEndBoundaryColumn);
       expect(warned.limitDay, baseline.limitDay);
       expect(warned.hasVerticalTick, baseline.hasVerticalTick);
       expect(warned.clampedToCycleEnd, baseline.clampedToCycleEnd);

@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/chart_pump.dart';
+import 'support/finders.dart';
 import 'support/fixtures.dart';
 
 /// Twenty-one consecutive tracked days from 2026-01-01 with a repeating
@@ -187,9 +188,8 @@ void main() {
   });
 
   testWidgets('the ordinal chip and the beginning-of-cycle label share the '
-      'same left inset at a cycle boundary, including the first column', (
-    tester,
-  ) async {
+      'same painted-text left edge and annotation style at a cycle boundary, '
+      'including the first column', (tester) async {
     await pumpChart(
       tester,
       chartHarness(
@@ -207,23 +207,12 @@ void main() {
     final columnWidth = plot.width / 21;
     for (final index in [0, 9]) {
       final iso = formatIsoDate(boundaryDay(index));
-      final chip = tester.getRect(
-        find.byKey(ValueKey('cycleOrdinalChip-$index')),
-      );
-      final label = tester.getRect(
-        find.byKey(ValueKey('infertileStartLabel-$iso')),
-      );
-      expect(
-        label.left,
-        closeTo(chip.left, 0.5),
-        reason:
-            'day-index $index: the label and chip share the same '
-            'cycle-boundary left inset',
-      );
-      expect(
-        label.left - plot.left,
-        closeTo(index * columnWidth + 2, 0.5),
-        reason: 'day-index $index: the shared left inset is 2 px',
+      expectSharedChartAnnotationText(
+        tester: tester,
+        labelText: find.byKey(ValueKey('infertileStartLabel-$iso')),
+        chipText: find.byKey(ValueKey('cycleOrdinal-$index')),
+        boundaryLeft: plot.left + index * columnWidth,
+        scenario: 'day-index $index',
       );
     }
   });

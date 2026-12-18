@@ -5,14 +5,26 @@
 
 part of 'cycle.dart';
 
-/// The in-plot "Zyklus N" chips: at every mark-opened cycle boundary a
-/// small chip renders in the boundary day's column, centered on the
-/// mucus-sign glyph row. The boundary separator at domain x = i − 0.5 sits
-/// at pixel i · cellWidth — the chip's left edge pins there with an inset.
-/// The chip is free to shrink to its label; its cycle's column span is only
-/// the FittedBox's max width.
+/// Shared annotation styling for the in-plot "Zyklus N" chips and the
+/// beginning-of-cycle day label. Both outer slots pin at the boundary
+/// column start plus [_cycleBoundaryColumnInset]; the inner horizontal
+/// padding moves both painted texts 2 px further in. The chip is free to
+/// shrink to its label; its cycle's column span is only the FittedBox's
+/// max width.
 const double _cycleBoundaryColumnInset = 2;
+const double _cycleAnnotationTextPadding = 2;
+const double _cycleAnnotationFontSize = 9;
+
+/// Explicit line height keeps the label's tight row from scaling its text
+/// below the chip's rendered size.
+const double _cycleAnnotationLineHeight = 1.0;
 const double _cycleBadgeHeight = 14;
+
+TextStyle _cycleAnnotationTextStyle({required Color color}) => TextStyle(
+  fontSize: _cycleAnnotationFontSize,
+  height: _cycleAnnotationLineHeight,
+  color: color,
+);
 
 final class _CycleOrdinalBadges extends StatelessWidget {
   const _CycleOrdinalBadges({
@@ -57,14 +69,16 @@ final class _CycleOrdinalBadges extends StatelessWidget {
                 color: scheme.surface.withValues(alpha: 0.9),
                 borderRadius: BorderRadius.circular(4),
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 4),
+              padding: const EdgeInsets.symmetric(
+                horizontal: _cycleAnnotationTextPadding,
+              ),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
                 child: Text(
                   l10n.cycleOrdinal(days.cycleOrdinalByStart[days.dayAt(i)]!),
                   key: ValueKey('cycleOrdinal-$i'),
-                  style: TextStyle(fontSize: 9, color: scheme.primary),
+                  style: _cycleAnnotationTextStyle(color: scheme.primary),
                 ),
               ),
             ),

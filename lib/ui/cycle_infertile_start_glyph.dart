@@ -1,7 +1,9 @@
 // The cycle chart's „Unfruchtbare Zeit am Zyklusanfang“ glyph overlay: the
-// horizontal span on the shared annotation lane and vertical end tick from
-// the plot top down to that lane, plus the localized day-count label on the
-// mucus-peak row at day 1. Part of the cycle.dart library.
+// horizontal span on the shared annotation lane from the cycle's first cell
+// left border to the limit day's right border, the vertical end tick between
+// the sex-row and mucus-peak-row centers around that lane, plus the localized
+// day-count label on the mucus-peak row at day 1. Part of the cycle.dart
+// library.
 
 part of 'cycle.dart';
 
@@ -75,6 +77,9 @@ final class _InfertileStartGlyphOverlay extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final laneCenter = scale.pixelFor(scale.max - suzArrowTopInsetDegrees);
     final lineTop = laneCenter - _infertileStartGlyphBarWidth / 2;
+    final tickTop = scale.pixelFor(scale.max - sexRowCenterOffsetK);
+    final tickBottom = scale.pixelFor(scale.max - peakDotCenterOffsetK);
+    final tickHeight = tickBottom - tickTop;
     final labelTop = ordinalBadgeTop(
       scale: scale,
       rowCenterOffsetK: peakDotCenterOffsetK,
@@ -87,19 +92,19 @@ final class _InfertileStartGlyphOverlay extends StatelessWidget {
       final startIndex = DateOnly.daysBetween(glyph.cycleStart, firstDay);
       if (startIndex < 0 || startIndex >= dayCount) continue;
       final iso = formatIsoDate(glyph.cycleStart);
-      final startCenter = (startIndex + 0.5) * cellWidth;
+      final startBoundary = startIndex * cellWidth;
       if (glyph.hasLine) {
         final endIndex = DateOnly.daysBetween(
           glyph.lineEndDay!,
           firstDay,
         ).clamp(0, dayCount - 1);
-        final endCenter = (endIndex + 0.5) * cellWidth;
-        final span = endCenter - startCenter;
+        final endBoundary = (endIndex + 1) * cellWidth;
+        final span = endBoundary - startBoundary;
         children.add(
           Positioned(
             left: span < _infertileStartGlyphBarWidth
-                ? startCenter - _infertileStartGlyphBarWidth / 2
-                : startCenter,
+                ? startBoundary - _infertileStartGlyphBarWidth / 2
+                : startBoundary,
             top: lineTop,
             width: span < _infertileStartGlyphBarWidth
                 ? _infertileStartGlyphBarWidth
@@ -112,12 +117,17 @@ final class _InfertileStartGlyphOverlay extends StatelessWidget {
           ),
         );
         if (glyph.hasVerticalTick) {
+          final plotWidth = dayCount * cellWidth;
+          final tickLeft = math.min(
+            endBoundary - _infertileStartGlyphBarWidth / 2,
+            plotWidth - _infertileStartGlyphBarWidth,
+          );
           children.add(
             Positioned(
-              left: endCenter - _infertileStartGlyphBarWidth / 2,
-              top: 0,
+              left: tickLeft,
+              top: tickTop,
               width: _infertileStartGlyphBarWidth,
-              height: laneCenter,
+              height: tickHeight,
               child: ColoredBox(
                 key: ValueKey('infertileStartTick-$iso'),
                 color: color,
@@ -147,34 +157,38 @@ final class _InfertileStartGlyphOverlay extends StatelessWidget {
           height: _infertileStartLabelHeight,
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: span.maxWidth),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    l10n.settingsInfertileStartDays(glyph.labelDays),
-                    key: ValueKey('infertileStartLabel-$iso'),
-                    style: TextStyle(
-                      fontSize: 9,
-                      color: warningText != null ? scheme.error : color,
-                    ),
-                  ),
-                  if (warningText != null)
-                    Semantics(
-                      label: warningText,
-                      child: Padding(
-                        padding: const EdgeInsets.only(left: 2),
-                        child: Icon(
-                          Icons.warning_amber_rounded,
-                          key: ValueKey('infertileStartWarning-$iso'),
-                          size: 10,
-                          color: scheme.error,
-                        ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: _cycleAnnotationTextPadding,
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      l10n.settingsInfertileStartDays(glyph.labelDays),
+                      key: ValueKey('infertileStartLabel-$iso'),
+                      style: _cycleAnnotationTextStyle(
+                        color: warningText != null ? scheme.error : color,
                       ),
                     ),
-                ],
+                    if (warningText != null)
+                      Semantics(
+                        label: warningText,
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 2),
+                          child: Icon(
+                            Icons.warning_amber_rounded,
+                            key: ValueKey('infertileStartWarning-$iso'),
+                            size: 10,
+                            color: scheme.error,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),

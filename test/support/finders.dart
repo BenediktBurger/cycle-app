@@ -357,6 +357,66 @@ double chartDotX(WidgetTester tester, int dayIndex) {
   return rect.left + t * rect.width;
 }
 
+/// The rendered global x of the left border of [dayIndex]'s chart column.
+double chartDayLeftEdge(WidgetTester tester, int dayIndex) {
+  final rect = tester.getRect(find.byType(LineChart));
+  final data = chartData(tester);
+  final t = (dayIndex - 0.5 - data.minX) / (data.maxX - data.minX);
+  return rect.left + t * rect.width;
+}
+
+/// The rendered global x of the right border of [dayIndex]'s chart column.
+double chartDayRightEdge(WidgetTester tester, int dayIndex) {
+  final rect = tester.getRect(find.byType(LineChart));
+  final data = chartData(tester);
+  final t = (dayIndex + 0.5 - data.minX) / (data.maxX - data.minX);
+  return rect.left + t * rect.width;
+}
+
+/// Asserts the shared painted-text contract for a beginning-of-cycle label
+/// and an ordinal chip text: both start at [boundaryLeft] plus the shared
+/// 4 px inset, render at the same height, and use the explicit 9 px / 1.0
+/// annotation style.
+void expectSharedChartAnnotationText({
+  required WidgetTester tester,
+  required Finder labelText,
+  required Finder chipText,
+  required double boundaryLeft,
+  required String scenario,
+}) {
+  final labelRect = tester.getRect(labelText);
+  final chipRect = tester.getRect(chipText);
+  final expectedLeft = boundaryLeft + 4;
+  expect(
+    labelRect.left,
+    closeTo(expectedLeft, 0.5),
+    reason:
+        '$scenario: the label painted text starts at the cycle boundary '
+        'plus the shared 4 px inset',
+  );
+  expect(
+    chipRect.left,
+    closeTo(expectedLeft, 0.5),
+    reason:
+        '$scenario: the ordinal painted text starts at the cycle boundary '
+        'plus the shared 4 px inset',
+  );
+  expect(
+    labelRect.height,
+    closeTo(chipRect.height, 0.5),
+    reason:
+        '$scenario: the tight label row must not scale the text below the '
+        'ordinal chip\'s rendered size',
+  );
+  for (final style in [
+    tester.widget<Text>(labelText).style!,
+    tester.widget<Text>(chipText).style!,
+  ]) {
+    expect(style.fontSize, 9);
+    expect(style.height, 1.0);
+  }
+}
+
 /// The in-plot mucus-peak dot of [dayIndex].
 Finder inPlotPeakDot(int dayIndex) =>
     find.byKey(ValueKey('inPlotPeakDot-$dayIndex'));

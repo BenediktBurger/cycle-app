@@ -50,14 +50,22 @@ final class InfertileStartGlyph {
   int? get lineEndColumn =>
       hasLine ? DateOnly.daysBetween(lineEndDay!, cycleStart) : null;
 
+  /// The 0-based column boundary at the right edge of [lineEndColumn]: the
+  /// vertical line and horizontal span end between day N and day N+1.
+  int? get lineEndBoundaryColumn {
+    final column = lineEndColumn;
+    return column == null ? null : column + 1;
+  }
+
   /// True when the drawn end is the nominal limit day itself (not a trailing
   /// today cut-off and not a cycle-end clamp).
   bool get reached =>
       hasLine && limitDay != null && DateOnly.sameDay(lineEndDay!, limitDay!);
 }
 
-/// The drawn limit day for a cycle with [days]: null for zero days, otherwise
-/// the nominal limit day clamped to the cycle's last calendar day.
+/// The last infertile day for a cycle with [days]: null for zero days,
+/// otherwise the nominal limit day clamped to the cycle's last calendar day.
+/// The vertical limit line sits on this day's column right border.
 DateTime? clampedInfertileStartLimitDay({
   required DateTime cycleStart,
   required DateTime cycleEnd,

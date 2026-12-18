@@ -3,13 +3,14 @@
 part of 'cycle_pdf.dart';
 
 /// Paints the beginning-of-cycle infertile-time limit line: the full plot
-/// height at the window column's center, in the curve overlay accent.
+/// height on the last infertile day column's right border, in the curve
+/// overlay accent.
 void _paintInfertileLimitLine(
   PdfGraphics canvas,
   double plotHeight,
-  int column,
+  int lastInfertileColumn,
 ) {
-  final x = (column + 0.5) * pdfColumnWidth;
+  final x = (lastInfertileColumn + 1) * pdfColumnWidth;
   canvas
     ..setStrokeColor(_markAccent)
     ..setLineWidth(2)

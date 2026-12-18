@@ -156,23 +156,32 @@ void main() {
   });
 
   group('vertical limit line (rendered PDF content)', () {
+    test('draws only a full-height vertical line on the right border of the '
+        'limit day column', () async {
+      final paths = await _plotPathsFor([_entry(_march(1), 8)]);
+      final strokes = _accentStrokesInPlot(paths);
+      expect(
+        strokes,
+        hasLength(1),
+        reason: 'no horizontal span joins the limit line',
+      );
+      final line = strokes.single;
+      final borderX = _x0 + 8.0 * pdfColumnWidth;
+      expect(line.minX, closeTo(borderX, 0.5));
+      expect(line.maxX, closeTo(borderX, 0.5));
+      expect(line.maxX - line.minX, lessThan(0.5));
+      expect(line.minY, closeTo(_plotBottom, 0.5));
+      expect(line.maxY, closeTo(pdfPlotTop, 0.5));
+    });
+
     test(
-      'draws only a full-height vertical line at the limit day column',
+      'a limit on the last tracked day sits on that day\'s right column border',
       () async {
-        final paths = await _plotPathsFor([_entry(_march(1), 8)]);
-        final strokes = _accentStrokesInPlot(paths);
-        expect(
-          strokes,
-          hasLength(1),
-          reason: 'no horizontal span joins the limit line',
-        );
-        final line = strokes.single;
-        final centerX = _x0 + 7.5 * pdfColumnWidth;
-        expect(line.minX, closeTo(centerX, 0.5));
-        expect(line.maxX, closeTo(centerX, 0.5));
-        expect(line.maxX - line.minX, lessThan(0.5));
-        expect(line.minY, closeTo(_plotBottom, 0.5));
-        expect(line.maxY, closeTo(pdfPlotTop, 0.5));
+        final paths = await _plotPathsFor([_entry(_march(1), 8)], dayCount: 8);
+        final line = _accentStrokesInPlot(paths).single;
+        final borderX = _x0 + 8.0 * pdfColumnWidth;
+        expect(line.minX, closeTo(borderX, 0.5));
+        expect(line.maxX, closeTo(borderX, 0.5));
       },
     );
 
@@ -203,7 +212,7 @@ void main() {
         final (_, paths) = extractPageContent(bytes);
         final lines = _verticalLimitLines(paths);
         expect(lines, hasLength(1));
-        expect(lines.single.minX, closeTo(_x0 + 27.5 * pdfColumnWidth, 0.5));
+        expect(lines.single.minX, closeTo(_x0 + 28.0 * pdfColumnWidth, 0.5));
       },
     );
 
@@ -222,7 +231,7 @@ void main() {
       final (_, secondPaths) = extractPageContent(bytes, page: 1);
       final lines = _verticalLimitLines(secondPaths);
       expect(lines, hasLength(1));
-      expect(lines.single.minX, closeTo(_x0 + 1.5 * pdfColumnWidth, 0.5));
+      expect(lines.single.minX, closeTo(_x0 + 2.0 * pdfColumnWidth, 0.5));
     });
 
     test('keeps the note in the header and out of the plot labels', () async {

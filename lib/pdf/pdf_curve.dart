@@ -191,9 +191,9 @@ final class PdfCurveDrawing {
   /// data-less column draws the dot without a mucus glyph).
   final Set<int> peakIndexes;
 
-  /// The window-relative column of the beginning-of-cycle infertile-time
-  /// limit line, or null when this page window carries none (no entry, zero
-  /// days, or the limit column belongs to another page).
+  /// The window-relative column of the last infertile day; the limit line
+  /// paints on its right border. Null when this page window carries none (no
+  /// entry, zero days, or the limit day belongs to another page).
   final int? infertileLimitColumn;
 }
 
