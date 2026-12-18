@@ -1207,6 +1207,8 @@
     "description": "Tooltip/semantics label of the close button on the non-modal day options panel below the cycle chart."
   },
   "cycleLegendIgnoreTemperature": "Ignored temperature (lighter; set in the day sheet)",
+  "cycleInfertileStartWarningOverBound": "Warning: longer than the rule suggestion",
+  "cycleInfertileStartWarningClamped": "Warning: extends past the cycle end",
   "statisticsShortest": "Shortest",
   "methodDialogTitle": "Measurement method",
   "@methodDialogTitle": {

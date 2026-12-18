@@ -43,6 +43,8 @@ import '../domain/decimal_display.dart';
 import '../domain/disturbances.dart';
 import '../domain/evaluation.dart';
 import '../domain/evaluation_overlay.dart';
+import '../domain/infertile_start.dart';
+import '../domain/infertile_start_glyph.dart';
 import '../domain/marks.dart';
 import '../domain/models.dart';
 import '../domain/temperature_range.dart';
@@ -59,6 +61,7 @@ part 'cycle_day_mapping.dart';
 part 'cycle_recording_rows.dart';
 part 'cycle_chart.dart';
 part 'cycle_chart_overlays.dart';
+part 'cycle_infertile_start_glyph.dart';
 
 /// Bottom inset between the docked day panel and the body's lower edge.
 const double cycleDayDockBottomInset = 12.0;
@@ -195,6 +198,16 @@ final class _ZyklusScreenState extends ConsumerState<ZyklusScreen> {
     final observedCyclesOutsideApp = ref.watch(
       observedCyclesOutsideAppProvider,
     );
+    final infertileStart = (
+      entries:
+          ref.watch(infertileStartEntriesProvider).value ??
+          const <InfertileStartEntry>[],
+      memoryBasis: ref.watch(cycleMemoryBasisProvider),
+      shortestCycleLengthOutsideApp: ref.watch(
+        shortestCycleLengthOutsideAppProvider,
+      ),
+      today: ref.watch(nowProvider)(),
+    );
     final panelDay = ref.watch(cycleDayPanelProvider);
     if (panelDay != null) _scheduleDockMeasure();
     return LayoutBuilder(
@@ -233,6 +246,7 @@ final class _ZyklusScreenState extends ConsumerState<ZyklusScreen> {
                       cycles: derived.cycles,
                       range: temperatureRange,
                       observedCyclesOutsideApp: observedCyclesOutsideApp,
+                      infertileStart: infertileStart,
                     ),
                     error: (e, s) => StreamLoadError(
                       scope: 'marks',
@@ -246,6 +260,7 @@ final class _ZyklusScreenState extends ConsumerState<ZyklusScreen> {
                       cycles: derived.cycles,
                       range: temperatureRange,
                       observedCyclesOutsideApp: observedCyclesOutsideApp,
+                      infertileStart: infertileStart,
                     ),
                   ),
                   const SizedBox(height: 12),

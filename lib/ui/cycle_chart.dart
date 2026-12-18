@@ -33,25 +33,21 @@ final class _CycleChart extends StatefulWidget {
     required this.cycles,
     required this.range,
     required this.observedCyclesOutsideApp,
+    required this.infertileStart,
   });
 
   final List<DailyEntry> entries;
 
-  /// The user-placed marks (the ignore-temperature keys and the drawn mark
-  /// glyphs ride on them directly).
+  /// The user-placed marks (their ignore keys and glyphs ride on them).
   final List<CycleMark> marks;
 
-  /// The dates carrying a measurement-method snapshot: the thermometer
-  /// glyphs' day anchors, mapped onto day indexes like the marks. The
-  /// glyph is route-agnostic, so the dates alone suffice.
+  /// The measurement-snapshot dates: the thermometer glyphs' day anchors.
   final Set<DateTime> methodSnapshotDates;
 
-  /// The per-cycle evaluations the overlay draws from — part of the shared
-  /// derived pass the screen watches, never re-derived here.
+  /// The per-cycle evaluations from the shared derived pass.
   final List<CycleEvaluation> evaluations;
 
-  /// The cycle groups of the SAME derived pass as [evaluations]
-  /// (index-aligned): the day/cycle mapping comes from them.
+  /// The cycle groups of the same derived pass as [evaluations].
   final List<Cycle> cycles;
 
   /// The settings-selected temperature display range: the chart's FIXED y
@@ -60,6 +56,8 @@ final class _CycleChart extends StatefulWidget {
 
   /// The outside-app observed-cycles setting: the boundary ordinals' shift.
   final int observedCyclesOutsideApp;
+
+  final _InfertileStartChartInput infertileStart;
 
   @override
   State<_CycleChart> createState() => _CycleChartState();
@@ -187,7 +185,8 @@ final class _CycleChartState extends State<_CycleChart> {
         !identical(oldWidget.marks, widget.marks) ||
         !identical(oldWidget.methodSnapshotDates, widget.methodSnapshotDates) ||
         !identical(oldWidget.cycles, widget.cycles) ||
-        oldWidget.observedCyclesOutsideApp != widget.observedCyclesOutsideApp) {
+        oldWidget.observedCyclesOutsideApp != widget.observedCyclesOutsideApp ||
+        !oldWidget.sameInfertileStart(widget)) {
       _days = _ChartDays(
         widget.entries,
         widget.marks,
@@ -741,6 +740,7 @@ final class _CycleChartState extends State<_CycleChart> {
                                   range: widget.range,
                                   scale: scale,
                                 ),
+                                _infertileLayer(_days, scale, evaluationColor),
                                 // The tap overlay covers the whole scroll
                                 // content and maps taps/long-presses to day
                                 // columns.
