@@ -42,7 +42,6 @@
 import '../domain/cycle_grouping.dart';
 import '../domain/date_only.dart';
 import '../domain/evaluation.dart';
-import '../domain/infertile_start_glyph.dart';
 import '../domain/pdf_export_model.dart';
 import '../domain/temperature_range.dart';
 import '../domain/cycle_curve.dart';
@@ -209,7 +208,7 @@ PdfCurveDrawing pdfCurveDrawing({
   required TemperatureRange range,
   required int windowFirstIndex,
   required int windowDayCount,
-  ({int days, String? note})? infertileStart,
+  DateTime? infertileLimitDay,
 }) {
   final days = cycleCalendarDays(cycle.cycle);
   final cycleStart = DateOnly.normalize(cycle.cycle.startDate);
@@ -369,17 +368,10 @@ PdfCurveDrawing pdfCurveDrawing({
   };
 
   int? infertileLimitColumn;
-  if (infertileStart != null) {
-    final limitDay = clampedInfertileStartLimitDay(
-      cycleStart: cycleStart,
-      cycleEnd: cycle.cycle.endDate,
-      days: infertileStart.days,
+  if (infertileLimitDay != null) {
+    infertileLimitColumn = windowPositionOf(
+      DateOnly.daysBetween(infertileLimitDay, cycleStart),
     );
-    if (limitDay != null) {
-      infertileLimitColumn = windowPositionOf(
-        DateOnly.daysBetween(limitDay, cycleStart),
-      );
-    }
   }
 
   return PdfCurveDrawing(

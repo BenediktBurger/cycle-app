@@ -64,11 +64,17 @@ List<({String label, String value})> pdfHeaderFacts({
   ];
 }
 
+const int _pdfInfertileStartNoteMaxChars = 60;
+
 String _infertileStartFactText(({int days, String? note})? start) {
   if (start == null) return '—';
   final value = start.days == 0 ? '0 Tage' : 'bis Tag ${start.days}';
   final note = start.note;
-  return note == null ? value : '$value — $note';
+  if (note == null) return value;
+  final displayNote = note.length <= _pdfInfertileStartNoteMaxChars
+      ? note
+      : '${note.substring(0, _pdfInfertileStartNoteMaxChars - 1).trimRight()}…';
+  return '$value — $displayNote';
 }
 
 /// The app identifier printed in every page header (German wording).

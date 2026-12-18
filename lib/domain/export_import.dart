@@ -61,14 +61,14 @@
 // The `infertileStarts` root key carries the effective-dated "Unfruchtbare
 // Zeit am Zyklusanfang" history as rows
 //
-//   [{"effective_from": "YYYY-MM-DD", "days": 0..n,
+//   [{"effective_from": "YYYY-MM-DD", "days": 0..400,
 //     "note": "<optional>", "rule_kind": "<optional token>",
 //     "rule_bound": <optional int>, "rule_inputs": {<optional snapshot>}}]
 //
 // — another additive root key emitted only when non-empty; a missing key
-// reads as an empty history. A valid ISO day and an integer `days >= 0`
-// are the row gates; an invalid optional rule snapshot is dropped
-// (informational) without dropping the stored value row.
+// reads as an empty history. A valid ISO day and an integer `days` in the
+// shared 0..400 bound are the row gates; an invalid optional rule snapshot
+// is dropped (informational) without dropping the stored value row.
 //
 // An EMPTY-STRING `notes` is non-null and thus KEPT — only null is omitted.
 // The reader accepts FULL maps just the same: extra keys and explicit
@@ -461,8 +461,8 @@ final class ImportSummary {
   /// entries merge rule).
   final int infertileStartsOverwritten;
 
-  /// Rows rejected for a broken ISO day or a missing/non-integer/negative
-  /// `days` value.
+  /// Rows rejected for a broken ISO day or a missing/non-integer/out-of-range
+  /// `days` value (shared 0..400 bound).
   final int infertileStartsInvalid;
 
   /// Rows whose same-day key appears twice IN the document itself; the
@@ -537,9 +537,9 @@ Map<String, Object?> infertileStartEntryToExportRow(InfertileStartEntry entry) {
 }
 
 /// Row map -> [InfertileStartEntry], or null when structurally invalid
-/// (broken/missing day or missing/non-integer/negative days). A malformed
-/// optional rule snapshot drops to null without dropping the value row; a
-/// non-string note likewise becomes null.
+/// (broken/missing day or missing/non-integer/out-of-range days, shared
+/// 0..400 bound). A malformed optional rule snapshot drops to null without
+/// dropping the value row; a non-string note likewise becomes null.
 InfertileStartEntry? tryInfertileStartEntryFromExport(
   Map<String, Object?> row,
 ) {
@@ -547,7 +547,9 @@ InfertileStartEntry? tryInfertileStartEntryFromExport(
       ? tryParseIsoDay(row['effective_from'] as String)
       : null;
   final days = row['days'];
-  if (day == null || days is! int || days < 0) return null;
+  if (day == null || days is! int || !isValidInfertileStartDays(days)) {
+    return null;
+  }
   return InfertileStartEntry(
     effectiveFrom: day,
     days: days,

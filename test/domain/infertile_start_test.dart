@@ -259,6 +259,21 @@ void main() {
       );
     });
 
+    test('legacy absurd days saturates the limit day instead of wrapping '
+        'into the past', () {
+      final start = DateTime(2026, 3, 1);
+      final today = DateTime(2026, 3, 5);
+      final cycles = cyclesStartingAt([start], today: today);
+      expect(
+        defaultInfertileStartEffectiveDate(
+          entries: [entry(start, 9223372036854775807)],
+          cycles: cycles,
+          today: today,
+        ),
+        DateOnly.normalize(start),
+      );
+    });
+
     test('current cycle after the limit day without a next cycle defaults '
         'to today', () {
       final cycles = cyclesStartingAt([

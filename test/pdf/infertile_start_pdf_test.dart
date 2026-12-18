@@ -196,6 +196,48 @@ void main() {
     });
 
     test(
+      'is omitted on a running cycle whose limit day is still ahead',
+      () async {
+        final start = _march(1);
+        final model = buildPdfExportModel(
+          entries: _dailyEntries(start, 3),
+          marks: _cycleStarts([start]),
+          infertileStartEntries: [_entry(start, 8)],
+          today: _march(3),
+        );
+        expect(model.cycles, hasLength(1));
+        final bytes = await _render(model);
+        final (_, paths) = extractPageContent(bytes);
+        expect(
+          _verticalLimitLines(paths),
+          isEmpty,
+          reason: 'day 3 is not the day 8 limit the header names',
+        );
+      },
+    );
+
+    test('is omitted on a running cycle when a future cycle-start mark already '
+        'exists', () async {
+      final start = _march(1);
+      final model = buildPdfExportModel(
+        entries: _dailyEntries(start, 5),
+        marks: _cycleStarts([start, DateTime.utc(2026, 4, 1)]),
+        infertileStartEntries: [_entry(start, 8)],
+        today: _march(5),
+      );
+      final bytes = await _render(model);
+      final pages = countPageMarkers(bytes);
+      for (var page = 0; page < pages; page++) {
+        final (_, paths) = extractPageContent(bytes, page: page);
+        expect(
+          _verticalLimitLines(paths),
+          isEmpty,
+          reason: 'the day 8 limit is still ahead on page $page',
+        );
+      }
+    });
+
+    test(
       'clamps to the last cycle column when the limit crosses the cycle end',
       () async {
         final start = _march(1);
@@ -204,7 +246,7 @@ void main() {
           marks: _cycleStarts([start, _march(29)]),
           infertileStartEntries: [_entry(start, 40)],
           exportStartsUpTo: _march(28),
-          today: _march(28),
+          today: _march(29),
         );
         expect(model.cycles, hasLength(1));
         final bytes = await _render(model);
@@ -232,6 +274,39 @@ void main() {
       final lines = _verticalLimitLines(secondPaths);
       expect(lines, hasLength(1));
       expect(lines.single.minX, closeTo(_x0 + 2.0 * pdfColumnWidth, 0.5));
+    });
+
+    test('a long note is bounded so the other header facts stay in the '
+        'header band', () async {
+      final start = _march(1);
+      final longNote = List.filled(80, 'Postpill').join(' ');
+      final model = buildPdfExportModel(
+        entries: _dailyEntries(start, 14),
+        marks: _cycleStarts([start]),
+        infertileStartEntries: [_entry(start, 8, note: longNote)],
+        today: _march(14),
+      );
+      final facts = pdfHeaderFacts(
+        model: model,
+        anonymized: false,
+        cycleIndex: 0,
+        cycleWindow: (first: start, last: _march(14)),
+      );
+      final bytes = await _render(model);
+      final (runs, _) = extractPageContent(bytes);
+      final headerText = [
+        for (final run in runs)
+          if ((run.fontSize - pdfHeaderFactFontSize).abs() < 0.05 &&
+              run.y > _headerBandTop)
+            run.text,
+      ].join();
+      for (final fact in facts) {
+        expect(
+          headerText,
+          contains(fact.label.replaceAll(' ', '')),
+          reason: 'header fact "${fact.label}" stays inside the header band',
+        );
+      }
     });
 
     test('keeps the note in the header and out of the plot labels', () async {

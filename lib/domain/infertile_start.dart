@@ -1,9 +1,30 @@
-// State history for "Unfruchtbare Zeit am Zyklusanfang": user-authored,
-// effective-dated entries whose latest date at or before a cycle's start
-// governs that cycle. Pure Dart — no Flutter/db imports.
+// Effective-dated history for "Unfruchtbare Zeit am Zyklusanfang". Pure Dart.
 
 import 'cycle_grouping.dart';
 import 'date_only.dart';
+
+/// Realistic upper bound for user-entered infertile-start days. Inputs and
+/// imports above it are rejected; legacy stored rows stay readable (the
+/// glyph/PDF arithmetic saturates instead of overflowing).
+const int maxInfertileStartDays = 400;
+
+bool isValidInfertileStartDays(int days) =>
+    days >= 0 && days <= maxInfertileStartDays;
+
+/// The nominal limit day `cycleStart + days - 1`; absurd legacy values
+/// saturate so date arithmetic stays safe.
+DateTime infertileStartLimitDay(DateTime cycleStart, int days) {
+  assert(days > 0);
+  final offset = days - 1;
+  final safeOffset = offset > maxInfertileStartDays
+      ? maxInfertileStartDays
+      : offset;
+  return DateOnly.addDays(cycleStart, safeOffset);
+}
+
+/// Input bound for the optional note; the full stored note remains readable
+/// in app history while paper output truncates the display.
+const int maxInfertileStartNoteLength = 200;
 
 /// The rule that produced a stored suggestion bound.
 enum InfertileStartRuleKind {
@@ -235,13 +256,13 @@ DateTime defaultInfertileStartEffectiveDate({
   required DateTime today,
 }) {
   final todayDay = DateOnly.normalize(today);
-  final current = _currentMarkOpenedCycle(cycles, todayDay);
+  final current = currentMarkOpenedCycle(cycles, todayDay);
   if (current == null) return todayDay;
   final currentStart = DateOnly.normalize(current.startDate);
   final effective = effectiveInfertileStartEntry(entries, currentStart);
   if (effective == null) return currentStart;
   if (effective.days > 0) {
-    final limitDay = DateOnly.addDays(currentStart, effective.days - 1);
+    final limitDay = infertileStartLimitDay(currentStart, effective.days);
     if (!todayDay.isAfter(limitDay)) return currentStart;
   }
   return _nextMarkOpenedCycleStart(cycles, currentStart) ?? todayDay;
@@ -259,8 +280,8 @@ final class InfertileStartPreview {
   /// resolves for, or null when it currently governs none.
   final DateTime? firstGovernedCycleStart;
 
-  /// True when the candidate changes the resolved entry (or its value) for
-  /// a cycle before the current cycle or for a cycle that ended before today.
+  /// True when the candidate changes the effective date, days or note for a
+  /// cycle before the current cycle or for a cycle that ended before today.
   final bool governsPastCycles;
 
   /// False when no existing mark-opened cycle starts at or after the
@@ -286,7 +307,7 @@ InfertileStartPreview previewInfertileStartCandidate({
     for (final cycle in cycles)
       if (cycle.startsAtMark) cycle,
   ]..sort((a, b) => DateOnly.daysBetween(a.startDate, b.startDate));
-  final current = _currentMarkOpenedCycle(markOpened, todayDay);
+  final current = currentMarkOpenedCycle(markOpened, todayDay);
   final currentStart = current == null
       ? null
       : DateOnly.normalize(current.startDate);
@@ -304,8 +325,9 @@ InfertileStartPreview previewInfertileStartCandidate({
     ).isBefore(todayDay);
     final beforeCurrent = currentStart != null && start.isBefore(currentStart);
     final effective = effectiveInfertileStartEntry(candidateSet, start);
+    final before = effectiveInfertileStartEntry(existingEntries, start);
     if ((endedBeforeToday || beforeCurrent) &&
-        effectiveInfertileStartEntry(existingEntries, start) != effective) {
+        !_samePastCycleEntry(before, effective)) {
       governsPast = true;
     }
     if (!identical(effective, candidate)) continue;
@@ -318,12 +340,21 @@ InfertileStartPreview previewInfertileStartCandidate({
   );
 }
 
-Cycle? _currentMarkOpenedCycle(List<Cycle> cycles, DateTime today) {
+bool _samePastCycleEntry(InfertileStartEntry? a, InfertileStartEntry? b) {
+  if (a == null || b == null) return a == b;
+  return DateOnly.sameDay(a.effectiveFrom, b.effectiveFrom) &&
+      a.days == b.days &&
+      a.note == b.note;
+}
+
+/// The latest mark-opened cycle whose start is at or before [today].
+Cycle? currentMarkOpenedCycle(List<Cycle> cycles, DateTime today) {
+  final todayDay = DateOnly.normalize(today);
   Cycle? current;
   for (final cycle in cycles) {
     if (!cycle.startsAtMark) continue;
     final start = DateOnly.normalize(cycle.startDate);
-    if (start.isAfter(today)) continue;
+    if (start.isAfter(todayDay)) continue;
     if (current == null ||
         start.isAfter(DateOnly.normalize(current.startDate))) {
       current = cycle;

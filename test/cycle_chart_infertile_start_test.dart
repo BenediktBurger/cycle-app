@@ -395,6 +395,29 @@ void main() {
     },
   );
 
+  testWidgets(
+    'a future cycle-start mark does not make the current cycle look reached '
+    'before its limit',
+    (tester) async {
+      final start = DateTime.utc(2026, 3, 1);
+      final today = DateTime.utc(2026, 3, 5);
+      await pumpChart(
+        tester,
+        chartHarness(
+          entries: _dailyEntries(start, 5),
+          marks: _cycleStarts([start, DateTime.utc(2026, 4, 1)]),
+          infertileStartEntries: [_entry(start, 8)],
+          now: () => today,
+        ),
+      );
+
+      expect(_line(start), findsOneWidget);
+      expect(_tick(start), findsNothing);
+      final horizontal = tester.getRect(_line(start));
+      expect(horizontal.right, closeTo(chartDayRightEdge(tester, 4), 0.5));
+    },
+  );
+
   testWidgets('a limit reached on today places the whole tick inside the plot '
       'at the chart\'s right border and needs no future column', (
     tester,

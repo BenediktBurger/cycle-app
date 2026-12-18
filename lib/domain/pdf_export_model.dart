@@ -36,6 +36,7 @@ import 'date_only.dart';
 import 'evaluation.dart';
 import 'evaluation_overlay.dart';
 import 'infertile_start.dart';
+import 'infertile_start_glyph.dart';
 import 'marks.dart';
 import 'measurement_method.dart';
 import 'models.dart';
@@ -126,6 +127,7 @@ final class PdfExportModel {
     required this.earliestFirstHigherCycleDays,
     this.measurementMethods = const [],
     this.infertileStarts = const [],
+    this.infertileLimitDays = const [],
     this.temperatureRange = TemperatureRange.defaults,
   });
 
@@ -230,6 +232,12 @@ final class PdfExportModel {
   /// its days and note, or null when no entry governs that cycle.
   final List<({int days, String? note})?> infertileStarts;
 
+  /// The per-cycle vertical limit-line day, PARALLEL to [cycles]: null when
+  /// the page draws no line (no entry, zero days, a running cycle whose
+  /// limit day is still ahead, or a cycle starting after today); otherwise
+  /// the shared glyph limit endpoint clamped to a completed cycle's span end.
+  final List<DateTime?> infertileLimitDays;
+
   /// The display ordinal ("Zyklus N") of the exported cycle at 0-based
   /// [index] — the cycle's REAL number: its mark-opened index in the
   /// whole record ([markOpenedIndexes]) through [cycleOrdinalNumber], so
@@ -332,7 +340,8 @@ PdfExportModel buildPdfExportModel({
   final selected = selectedStartDates == null
       ? null
       : {for (final d in selectedStartDates) DateOnly.normalize(d)};
-  final all = evaluateCycles(entries, marks, today: today);
+  final effectiveToday = DateOnly.normalize(today ?? DateTime.now());
+  final all = evaluateCycles(entries, marks, today: effectiveToday);
   // The exported cycle groups as the indexes they hold in `all` (the
   // attribution windows the overlay builder consults span the WHOLE list,
   // so an exported cycle's position in it matters — same call shape the
@@ -406,6 +415,8 @@ PdfExportModel buildPdfExportModel({
   final measurementMethods =
       <({MeasurementRoute route, String? thermometer})?>[];
   final infertileStarts = <({int days, String? note})?>[];
+  final infertileLimitDays = <DateTime?>[];
+  final trailingStart = latestMarkOpenedCycleStart(all, today: effectiveToday);
   for (var e = 0; e < exportedIndexes.length; e++) {
     final i = exportedIndexes[e];
     int? shortest;
@@ -442,6 +453,14 @@ PdfExportModel buildPdfExportModel({
     infertileStarts.add(
       infertile == null ? null : (days: infertile.days, note: infertile.note),
     );
+    infertileLimitDays.add(
+      _infertileLimitLineDay(
+        cycle: all[i].cycle,
+        entry: infertile,
+        trailingStart: trailingStart,
+        today: effectiveToday,
+      ),
+    );
   }
 
   final trimmedName = name?.trim();
@@ -462,8 +481,29 @@ PdfExportModel buildPdfExportModel({
     ),
     measurementMethods: List.unmodifiable(measurementMethods),
     infertileStarts: List.unmodifiable(infertileStarts),
+    infertileLimitDays: List.unmodifiable(infertileLimitDays),
     temperatureRange: temperatureRange,
   );
+}
+
+DateTime? _infertileLimitLineDay({
+  required Cycle cycle,
+  required InfertileStartEntry? entry,
+  required DateTime? trailingStart,
+  required DateTime today,
+}) {
+  if (entry == null || entry.days <= 0) return null;
+  final cycleStart = DateOnly.normalize(cycle.startDate);
+  if (cycleStart.isAfter(today)) return null;
+  final geometry = resolveInfertileStartLimitGeometry(
+    cycleStart: cycleStart,
+    cycleEnd: cycle.endDate,
+    days: entry.days,
+    isTrailing:
+        trailingStart != null && DateOnly.sameDay(cycleStart, trailingStart),
+    today: today,
+  );
+  return geometry.hasVerticalTick ? geometry.lineEndDay : null;
 }
 
 /// The cycle's full CALENDAR span as the overlay window's day count:

@@ -1,9 +1,5 @@
-// The cycle chart's „Unfruchtbare Zeit am Zyklusanfang“ glyph overlay: the
-// horizontal span on the shared annotation lane from the cycle's first cell
-// left border to the limit day's right border, the vertical end tick between
-// the sex-row and mucus-peak-row centers around that lane, plus the localized
-// day-count label on the mucus-peak row at day 1. Part of the cycle.dart
-// library.
+// The cycle chart's „Unfruchtbare Zeit am Zyklusanfang“ glyph overlay.
+// Part of the cycle.dart library.
 
 part of 'cycle.dart';
 
@@ -86,6 +82,23 @@ extension _InfertileStartChartEquality on _CycleChart {
 const double _infertileStartGlyphBarWidth = 2;
 const double _infertileStartLabelHeight = 10;
 
+double _infertileStartLabelNaturalWidth({
+  required BuildContext context,
+  required String text,
+  required TextStyle style,
+  required bool hasWarning,
+}) {
+  final painter = TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  return painter.width +
+      2 * _cycleAnnotationTextPadding +
+      (hasWarning ? 2 + 10 : 0);
+}
+
 final class _InfertileStartGlyphOverlay extends StatelessWidget {
   const _InfertileStartGlyphOverlay({
     required this.glyphs,
@@ -121,6 +134,8 @@ final class _InfertileStartGlyphOverlay extends StatelessWidget {
     );
     final firstDay = days.firstDay;
     final dayCount = days.dayCount;
+    final sortedPeaks = peakIndexes.toList()..sort();
+    const haloDotSize = _peakDotSize + 2 * chartMarkHaloStrokeWidth;
     final children = <Widget>[];
     for (final glyph in glyphs) {
       final startIndex = DateOnly.daysBetween(glyph.cycleStart, firstDay);
@@ -188,18 +203,32 @@ final class _InfertileStartGlyphOverlay extends StatelessWidget {
         columnInset: _cycleBoundaryColumnInset,
         isBoundary: days.isCycleBoundary,
       );
-      final labelLeft = peakIndexes.contains(startIndex)
-          ? math.max(
-              span.left,
-              startBoundary +
-                  cellWidth / 2 +
-                  (_peakDotSize + 2 * chartMarkHaloStrokeWidth) / 2,
-            )
-          : span.left;
-      final labelMaxWidth = math.max(
-        0.0,
-        span.left + span.maxWidth - labelLeft,
+      final labelText = l10n.settingsInfertileStartDays(glyph.labelDays);
+      final labelStyle = _cycleAnnotationTextStyle(
+        color: warningText != null ? scheme.error : color,
       );
+      final naturalLabelWidth = _infertileStartLabelNaturalWidth(
+        context: context,
+        text: labelText,
+        style: labelStyle,
+        hasWarning: warningText != null,
+      );
+      final maxRight = span.left + span.maxWidth;
+      var labelLeft = span.left;
+      for (final peakIndex in sortedPeaks) {
+        final dotLeft = centeredGlyphLeft(
+          dayIndex: peakIndex,
+          columnWidth: cellWidth,
+          glyphWidth: haloDotSize,
+        );
+        final dotRight = dotLeft + haloDotSize;
+        final available = math.max(0.0, maxRight - labelLeft);
+        final labelWidth = math.min(naturalLabelWidth, available);
+        if (labelLeft < dotRight && labelLeft + labelWidth > dotLeft) {
+          labelLeft = math.min(dotRight, maxRight);
+        }
+      }
+      final labelMaxWidth = math.max(0.0, maxRight - labelLeft);
       children.add(
         Positioned(
           left: labelLeft,
@@ -218,11 +247,9 @@ final class _InfertileStartGlyphOverlay extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      l10n.settingsInfertileStartDays(glyph.labelDays),
+                      labelText,
                       key: ValueKey('infertileStartLabel-$iso'),
-                      style: _cycleAnnotationTextStyle(
-                        color: warningText != null ? scheme.error : color,
-                      ),
+                      style: labelStyle,
                     ),
                     if (warningText != null)
                       Semantics(

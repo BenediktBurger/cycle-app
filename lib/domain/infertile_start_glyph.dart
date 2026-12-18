@@ -63,18 +63,67 @@ final class InfertileStartGlyph {
       hasLine && limitDay != null && DateOnly.sameDay(lineEndDay!, limitDay!);
 }
 
-/// The last infertile day for a cycle with [days]: null for zero days,
-/// otherwise the nominal limit day clamped to the cycle's last calendar day.
-/// The vertical limit line sits on this day's column right border.
-DateTime? clampedInfertileStartLimitDay({
+/// Shared limit-line geometry for the chart glyph and the PDF limit line.
+final class InfertileStartLimitGeometry {
+  const InfertileStartLimitGeometry({
+    required this.limitDay,
+    required this.lineEndDay,
+    required this.hasVerticalTick,
+    required this.clampedToCycleEnd,
+  });
+
+  final DateTime limitDay;
+  final DateTime lineEndDay;
+  final bool hasVerticalTick;
+  final bool clampedToCycleEnd;
+}
+
+InfertileStartLimitGeometry resolveInfertileStartLimitGeometry({
   required DateTime cycleStart,
   required DateTime cycleEnd,
   required int days,
+  required bool isTrailing,
+  required DateTime today,
 }) {
-  if (days <= 0) return null;
-  final limitDay = DateOnly.addDays(cycleStart, days - 1);
-  final end = DateOnly.normalize(cycleEnd);
-  return limitDay.isAfter(end) ? end : limitDay;
+  assert(days > 0);
+  final limitDay = infertileStartLimitDay(cycleStart, days);
+  final spanEnd = DateOnly.normalize(cycleEnd);
+  final todayDay = DateOnly.normalize(today);
+  if (isTrailing) {
+    final visibleEnd = spanEnd.isAfter(todayDay) ? todayDay : spanEnd;
+    final reached = !limitDay.isAfter(visibleEnd);
+    return InfertileStartLimitGeometry(
+      limitDay: limitDay,
+      lineEndDay: reached ? limitDay : visibleEnd,
+      hasVerticalTick: reached,
+      clampedToCycleEnd: false,
+    );
+  }
+  final clampedEnd = limitDay.isAfter(spanEnd) ? spanEnd : limitDay;
+  return InfertileStartLimitGeometry(
+    limitDay: limitDay,
+    lineEndDay: clampedEnd,
+    hasVerticalTick: true,
+    clampedToCycleEnd: !DateOnly.sameDay(clampedEnd, limitDay),
+  );
+}
+
+/// The latest mark-opened cycle start at or before [today] across the whole
+/// evaluation list; future marks do not displace the running cycle's cut-off.
+DateTime? latestMarkOpenedCycleStart(
+  List<CycleEvaluation> evaluations, {
+  required DateTime today,
+}) {
+  final todayDay = DateOnly.normalize(today);
+  DateTime? latest;
+  for (final evaluation in evaluations) {
+    final cycle = evaluation.cycle;
+    if (!cycle.startsAtMark) continue;
+    final start = DateOnly.normalize(cycle.startDate);
+    if (start.isAfter(todayDay)) continue;
+    if (latest == null || start.isAfter(latest)) latest = start;
+  }
+  return latest;
 }
 
 List<InfertileStartGlyph> buildInfertileStartGlyphs({
@@ -87,16 +136,10 @@ List<InfertileStartGlyph> buildInfertileStartGlyphs({
   int? earliestFirstHigherCycleDayOutsideApp,
 }) {
   final todayDay = DateOnly.normalize(today);
-  DateTime? trailingStart;
-  for (final evaluation in evaluations) {
-    final cycle = evaluation.cycle;
-    if (!cycle.startsAtMark) continue;
-    final start = DateOnly.normalize(cycle.startDate);
-    if (start.isAfter(todayDay)) continue;
-    if (trailingStart == null || start.isAfter(trailingStart)) {
-      trailingStart = start;
-    }
-  }
+  final trailingStart = latestMarkOpenedCycleStart(
+    evaluations,
+    today: todayDay,
+  );
   if (trailingStart == null) return const [];
 
   final glyphs = <InfertileStartGlyph>[];
@@ -136,40 +179,23 @@ List<InfertileStartGlyph> buildInfertileStartGlyphs({
       continue;
     }
 
-    final limitDay = DateOnly.addDays(cycleStart, entry.days - 1);
-    final spanEnd = DateOnly.normalize(cycle.endDate);
-    final isTrailing = DateOnly.sameDay(cycleStart, trailingStart);
-    final visibleEnd = isTrailing && spanEnd.isAfter(todayDay)
-        ? todayDay
-        : spanEnd;
-
-    final DateTime lineEnd;
-    final bool hasVerticalTick;
-    var clampedToCycleEnd = false;
-    if (isTrailing) {
-      final reachedLimit = !limitDay.isAfter(visibleEnd);
-      lineEnd = reachedLimit ? limitDay : visibleEnd;
-      hasVerticalTick = reachedLimit;
-    } else {
-      final clampedEnd = clampedInfertileStartLimitDay(
-        cycleStart: cycleStart,
-        cycleEnd: spanEnd,
-        days: entry.days,
-      )!;
-      lineEnd = clampedEnd;
-      clampedToCycleEnd = !DateOnly.sameDay(clampedEnd, limitDay);
-      hasVerticalTick = true;
-    }
+    final geometry = resolveInfertileStartLimitGeometry(
+      cycleStart: cycleStart,
+      cycleEnd: cycle.endDate,
+      days: entry.days,
+      isTrailing: DateOnly.sameDay(cycleStart, trailingStart),
+      today: todayDay,
+    );
 
     glyphs.add(
       InfertileStartGlyph(
         cycleStart: cycleStart,
         labelDays: entry.days,
         hasLine: true,
-        lineEndDay: lineEnd,
-        limitDay: limitDay,
-        hasVerticalTick: hasVerticalTick,
-        clampedToCycleEnd: clampedToCycleEnd,
+        lineEndDay: geometry.lineEndDay,
+        limitDay: geometry.limitDay,
+        hasVerticalTick: geometry.hasVerticalTick,
+        clampedToCycleEnd: geometry.clampedToCycleEnd,
         exceedsRuleBound: exceedsRuleBound,
       ),
     );

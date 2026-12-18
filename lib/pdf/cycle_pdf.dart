@@ -179,8 +179,8 @@ Future<List<int>> generatePdfBytes({
       range: model.temperatureRange,
       windowFirstIndex: window.firstDayIndex,
       windowDayCount: window.dayCount,
-      infertileStart: window.cycleIndex < model.infertileStarts.length
-          ? model.infertileStarts[window.cycleIndex]
+      infertileLimitDay: window.cycleIndex < model.infertileLimitDays.length
+          ? model.infertileLimitDays[window.cycleIndex]
           : null,
     );
     doc.addPage(
