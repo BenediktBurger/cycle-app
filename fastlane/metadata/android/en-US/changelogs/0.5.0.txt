@@ -1,0 +1,9 @@
+Statistics: help explains every number; cycle table shows high-phase duration from the temperature rise.
+
+Beginning-of-cycle infertile time: history, suggestion (MDR · Minus-20 · 6-day), shown in chart/PDF.
+
+Contraception (O): own row in diary, O in chart/PDF.
+
+Evaluation: only one excluded day per high phase; curve breaks on method change; cycle number on the mucus-peak row.
+
+Drip import: custom categories (mood, pain, sex), contraception as O. Web: share PDFs, online converter (Drip, CSV).

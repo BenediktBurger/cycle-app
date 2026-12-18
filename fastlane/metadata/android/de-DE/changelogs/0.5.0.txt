@@ -1,0 +1,9 @@
+Statistik: Hilfe zu jeder Zahl; Zyklentabelle: Hochlagen-Dauer ab Temperaturanstieg.
+
+Unfruchtbare Zeit am Zyklusanfang: Verlauf, Vorschlag (MDR · Minus-20 · 6-Tage), auch in Diagramm/PDF.
+
+Verhütung (O): Zeile im Tagebuch, O in Diagramm/PDF.
+
+Auswertung: nur ein ausgeschlossener Tag pro Hochlage; Kurve bricht bei Methodenwechsel; Zyklusnummer auf Schleimhöhepunkt-Zeile.
+
+Drip-Import: eigene Kategorien (Stimmung, Schmerz, Sex), Verhütung als O. Web: PDF teilen, Online-Konverter (Drip/CSV).
