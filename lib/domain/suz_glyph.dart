@@ -4,10 +4,11 @@
 // generation must stay material-free for the host smoke scripts,
 // tool/pdf_smoke.dart).
 //
-// The bar hangs DOWN from the plot's top border by [suzBarHangSpanDegrees];
-// the right-pointing arrow and the beginning-of-cycle horizontal line center
-// on the shared annotation lane at [suzArrowTopInsetDegrees] below that
-// border, between the sex X row above and the mucus-peak row below.
+// The vertical bars (the SUZ bar and the beginning-of-cycle limit tick) hang
+// DOWN from the plot's top border by [suzBarHangSpanDegrees]; the
+// right-pointing arrow and the beginning-of-cycle horizontal line center on
+// the shared annotation lane at [suzArrowTopInsetDegrees] below that border,
+// between the sex X row above and the mucus-peak row below.
 // TODO(user-review): both values are owner-eyeball rendering details, not
 // settled rules — no avoidance logic.
 const double suzBarHangSpanDegrees = 0.2;

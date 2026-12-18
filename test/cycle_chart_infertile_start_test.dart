@@ -20,10 +20,10 @@ import 'support/viewport.dart';
 
 // Widget tests of the „Unfruchtbare Zeit am Zyklusanfang“ glyph on the cycle
 // chart: the annotation span on the shared lane in the evaluation color, the
-// vertical end tick between the sex and peak rows when the limit is reached
-// (including a clamped completed-cycle end; no tick on a trailing cycle
-// before its limit), the localized day-count label at day 1, and the warning
-// state that keeps the geometry intact.
+// vertical end tick spanning the full sex and mucus-peak rows when the limit
+// is reached (including a clamped completed-cycle end; no tick on a trailing
+// cycle before its limit), the localized day-count label at day 1, and the
+// warning state that keeps the geometry intact.
 
 final _jan1 = DateTime.utc(2026, 1, 1);
 final _jan15 = DateTime.utc(2026, 1, 15);
@@ -104,16 +104,18 @@ CycleChartScale _chartScale(WidgetTester tester) {
   );
 }
 
-double _laneCenterY(WidgetTester tester) {
+double _rowY(WidgetTester tester, double offsetFromMaxK) {
   final scale = _chartScale(tester);
-  return _plotRect(tester).top +
-      scale.pixelFor(scale.max - suzArrowTopInsetDegrees);
+  return _plotRect(tester).top + scale.pixelFor(scale.max - offsetFromMaxK);
 }
+
+double _laneCenterY(WidgetTester tester) =>
+    _rowY(tester, suzArrowTopInsetDegrees);
 
 void main() {
   testWidgets('a reached limit draws a horizontal line from the cycle first '
       'cell left border to the limit day right border plus a vertical tick '
-      'between the sex and peak rows and no arrow', (tester) async {
+      'spanning the full sex and mucus-peak rows and no arrow', (tester) async {
     await pumpChart(
       tester,
       chartHarness(
@@ -124,12 +126,11 @@ void main() {
     );
 
     final chartRect = _plotRect(tester);
-    final scale = _chartScale(tester);
     final laneCenterY = _laneCenterY(tester);
-    final sexRowY =
-        chartRect.top + scale.pixelFor(scale.max - sexRowCenterOffsetK);
-    final peakRowY =
-        chartRect.top + scale.pixelFor(scale.max - peakDotCenterOffsetK);
+    final plotTopY = _rowY(tester, 0);
+    final rowBandBottomY = _rowY(tester, suzBarHangSpanDegrees);
+    final sexRowY = _rowY(tester, sexRowCenterOffsetK);
+    final peakRowY = _rowY(tester, peakDotCenterOffsetK);
     final horizontal = tester.getRect(_line(_jan1));
     expect(horizontal.left, closeTo(chartDayLeftEdge(tester, 0), 0.5));
     expect(horizontal.right, closeTo(chartDayRightEdge(tester, 7), 0.5));
@@ -148,12 +149,13 @@ void main() {
     expect(tick.center.dx, closeTo(dayEdge, 0.5));
     expect(tick.left, closeTo(dayEdge - 1, 0.5));
     expect(tick.right, closeTo(dayEdge + 1, 0.5));
-    expect(tick.top, closeTo(sexRowY, 0.5));
-    expect(tick.bottom, closeTo(peakRowY, 0.5));
+    expect(tick.top, closeTo(plotTopY, 0.5));
+    expect(tick.bottom, closeTo(rowBandBottomY, 0.5));
     expect(tick.center.dy, closeTo(laneCenterY, 0.5));
     expect(tick.width, 2);
-    expect(tick.height, closeTo(peakRowY - sexRowY, 0.5));
-    expect(tick.top, greaterThan(chartRect.top));
+    expect(tick.height, closeTo(rowBandBottomY - plotTopY, 0.5));
+    expect(tick.top, lessThanOrEqualTo(sexRowY));
+    expect(tick.bottom, greaterThanOrEqualTo(peakRowY));
     expect(
       tester.widget<ColoredBox>(tickFinder).color,
       chartScheme(tester).secondary,
@@ -161,8 +163,45 @@ void main() {
     expect(_hasSuzArrowPainter(tester), isFalse);
   });
 
-  testWidgets('a limit-day sex X and peak dot stay clear of the vertical '
-      'limit tick inside the sex-to-peak row band', (tester) async {
+  testWidgets('the beginning-of-cycle tick spans the same full row band as '
+      'the SUZ vertical bar', (tester) async {
+    final suzDay = _jan1.add(const Duration(days: 3));
+    await pumpChart(
+      tester,
+      chartHarness(
+        entries: _dailyEntries(_jan1, 12),
+        marks: [
+          ..._cycleStarts([_jan1]),
+          CycleMark(date: suzDay, type: CycleMarkTypes.suzMorning),
+        ],
+        infertileStartEntries: [_entry(_jan1, 4)],
+      ),
+    );
+
+    final data = chartData(tester);
+    final suzBar = data.lineBarsData.singleWhere(
+      (bar) =>
+          bar.color == chartScheme(tester).secondary &&
+          bar.spots.length == 2 &&
+          bar.spots.first.x == bar.spots.last.x &&
+          bar.spots.first.y == data.maxY,
+    );
+    expect(
+      suzBar.spots.last.y,
+      closeTo(data.maxY - suzBarHangSpanDegrees, 1e-9),
+    );
+    final suzTopY = _rowY(tester, data.maxY - suzBar.spots.first.y);
+    final suzBottomY = _rowY(tester, data.maxY - suzBar.spots.last.y);
+    final tick = tester.getRect(_tick(_jan1));
+
+    expect(tick.top, closeTo(suzTopY, 0.5));
+    expect(tick.bottom, closeTo(suzBottomY, 0.5));
+    expect(tick.height, closeTo(suzBottomY - suzTopY, 0.5));
+    expect(tick.center.dy, closeTo(_laneCenterY(tester), 0.5));
+  });
+
+  testWidgets('a limit-day sex X and peak dot stay clear of the full-row '
+      'vertical limit tick', (tester) async {
     final limitDay = _jan1.add(const Duration(days: 7));
     final entries = [
       for (var i = 0; i < 10; i++)
@@ -184,12 +223,10 @@ void main() {
       ),
     );
 
-    final chartRect = _plotRect(tester);
-    final scale = _chartScale(tester);
-    final sexRowY =
-        chartRect.top + scale.pixelFor(scale.max - sexRowCenterOffsetK);
-    final peakRowY =
-        chartRect.top + scale.pixelFor(scale.max - peakDotCenterOffsetK);
+    final plotTopY = _rowY(tester, 0);
+    final rowBandBottomY = _rowY(tester, suzBarHangSpanDegrees);
+    final sexRowY = _rowY(tester, sexRowCenterOffsetK);
+    final peakRowY = _rowY(tester, peakDotCenterOffsetK);
     final tick = tester.getRect(_tick(_jan1));
     final sexX = tester.getRect(
       find.byKey(const ValueKey('inPlotSex-7-morning')),
@@ -198,9 +235,10 @@ void main() {
       find.byKey(const ValueKey('inPlotPeakDot-7')),
     );
 
-    expect(tick.top, closeTo(sexRowY, 0.5));
-    expect(tick.bottom, closeTo(peakRowY, 0.5));
-    expect(tick.top, greaterThan(chartRect.top));
+    expect(tick.top, closeTo(plotTopY, 0.5));
+    expect(tick.bottom, closeTo(rowBandBottomY, 0.5));
+    expect(tick.top, lessThanOrEqualTo(sexRowY));
+    expect(tick.bottom, greaterThanOrEqualTo(peakRowY));
     expect(tick.overlaps(sexX), isFalse);
     expect(tick.overlaps(peakDot), isFalse);
   });
@@ -285,8 +323,6 @@ void main() {
       ),
     );
 
-    final chartRect = _plotRect(tester);
-    final scale = _chartScale(tester);
     final line = tester.getRect(_line(_jan1));
     final label = tester.getRect(_label(_jan1));
     final chip = tester.getRect(
@@ -300,18 +336,12 @@ void main() {
 
     expect(
       label.center.dy,
-      closeTo(
-        chartRect.top + scale.pixelFor(scale.max - peakDotCenterOffsetK),
-        0.5,
-      ),
+      closeTo(_rowY(tester, peakDotCenterOffsetK), 0.5),
       reason: 'the day-count label sits on the mucus-peak row',
     );
     expect(
       chip.center.dy,
-      closeTo(
-        chartRect.top + scale.pixelFor(scale.max - mucusRowCenterOffsetK),
-        0.5,
-      ),
+      closeTo(_rowY(tester, mucusRowCenterOffsetK), 0.5),
       reason: 'the ordinal chip sits on the mucus-sign row',
     );
     expect(sexX.center.dy, lessThan(laneCenterY));

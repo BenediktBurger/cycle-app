@@ -124,8 +124,8 @@ final class _InfertileStartGlyphOverlay extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final laneCenter = scale.pixelFor(scale.max - suzArrowTopInsetDegrees);
     final lineTop = laneCenter - _infertileStartGlyphBarWidth / 2;
-    final tickTop = scale.pixelFor(scale.max - sexRowCenterOffsetK);
-    final tickBottom = scale.pixelFor(scale.max - peakDotCenterOffsetK);
+    final tickTop = scale.pixelFor(scale.max);
+    final tickBottom = scale.pixelFor(scale.max - suzBarHangSpanDegrees);
     final tickHeight = tickBottom - tickTop;
     final labelTop = ordinalBadgeTop(
       scale: scale,
