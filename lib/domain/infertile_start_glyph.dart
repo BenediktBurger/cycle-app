@@ -56,6 +56,19 @@ final class InfertileStartGlyph {
       hasLine && limitDay != null && DateOnly.sameDay(lineEndDay!, limitDay!);
 }
 
+/// The drawn limit day for a cycle with [days]: null for zero days, otherwise
+/// the nominal limit day clamped to the cycle's last calendar day.
+DateTime? clampedInfertileStartLimitDay({
+  required DateTime cycleStart,
+  required DateTime cycleEnd,
+  required int days,
+}) {
+  if (days <= 0) return null;
+  final limitDay = DateOnly.addDays(cycleStart, days - 1);
+  final end = DateOnly.normalize(cycleEnd);
+  return limitDay.isAfter(end) ? end : limitDay;
+}
+
 List<InfertileStartGlyph> buildInfertileStartGlyphs({
   required List<CycleEvaluation> evaluations,
   required List<InfertileStartEntry> entries,
@@ -127,13 +140,13 @@ List<InfertileStartGlyph> buildInfertileStartGlyphs({
       lineEnd = reachedLimit ? limitDay : visibleEnd;
       hasVerticalTick = reachedLimit;
     } else {
-      final reachedLimit = !limitDay.isAfter(spanEnd);
-      if (reachedLimit) {
-        lineEnd = limitDay;
-      } else {
-        lineEnd = spanEnd;
-        clampedToCycleEnd = true;
-      }
+      final clampedEnd = clampedInfertileStartLimitDay(
+        cycleStart: cycleStart,
+        cycleEnd: spanEnd,
+        days: entry.days,
+      )!;
+      lineEnd = clampedEnd;
+      clampedToCycleEnd = !DateOnly.sameDay(clampedEnd, limitDay);
       hasVerticalTick = true;
     }
 

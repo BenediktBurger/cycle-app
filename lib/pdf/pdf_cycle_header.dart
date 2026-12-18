@@ -28,6 +28,9 @@ List<({String label, String value})> pdfHeaderFacts({
   final method = cycleIndex < model.measurementMethods.length
       ? model.measurementMethods[cycleIndex]
       : null;
+  final infertileStart = cycleIndex < model.infertileStarts.length
+      ? model.infertileStarts[cycleIndex]
+      : null;
   return [
     if (anonymized) (label: 'Anonymisierung', value: 'anonymisiert'),
     (label: 'Name', value: anonymized ? 'anonymisiert' : (model.name ?? '—')),
@@ -47,6 +50,10 @@ List<({String label, String value})> pdfHeaderFacts({
           ? '—'
           : pdfMethodFactText(method.route, method.thermometer),
     ),
+    (
+      label: 'Unfruchtbare Zeit am Zyklusanfang',
+      value: _infertileStartFactText(infertileStart),
+    ),
     if (cycleWindow != null)
       (
         label: 'Zykluszeitraum',
@@ -55,6 +62,13 @@ List<({String label, String value})> pdfHeaderFacts({
             '${_formatDate(DateOnly.normalize(cycleWindow.last))}',
       ),
   ];
+}
+
+String _infertileStartFactText(({int days, String? note})? start) {
+  if (start == null) return '—';
+  final value = start.days == 0 ? '0 Tage' : 'bis Tag ${start.days}';
+  final note = start.note;
+  return note == null ? value : '$value — $note';
 }
 
 /// The app identifier printed in every page header (German wording).

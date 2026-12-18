@@ -230,7 +230,9 @@ Future<void> seedInfertileStartEntries(
 /// [lastExportAt] / [backupReminderInterval] pin the export card's reminder
 /// state (null leaves the provider default — never exported / quarterly);
 /// [now] pins the clock, [memoryBasis] / [observedCyclesOutsideApp] /
-/// [shortestCycleLengthOutsideApp] pin the live rule-check inputs.
+/// [shortestCycleLengthOutsideApp] pin the live rule-check inputs;
+/// [overrides] adds test-specific provider overrides (stream seams,
+/// document-builder stubs) on top.
 Widget settingsHarness({
   Locale locale = const Locale('de'),
   bool packageInfoFailure = false,
@@ -242,6 +244,7 @@ Widget settingsHarness({
   CycleMemoryBasis? memoryBasis,
   int? observedCyclesOutsideApp,
   int? shortestCycleLengthOutsideApp,
+  List<Override> overrides = const [],
 }) {
   _answerPackageInfo(failure: packageInfoFailure);
   return ProviderScope(
@@ -256,6 +259,7 @@ Widget settingsHarness({
         observedCyclesPin(observedCyclesOutsideApp),
       if (shortestCycleLengthOutsideApp != null)
         paperShortestPin(shortestCycleLengthOutsideApp),
+      ...overrides,
     ],
     child: _harnessApp(locale: locale, home: const EinstellungenScreen()),
   );

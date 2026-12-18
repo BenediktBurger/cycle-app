@@ -14,6 +14,7 @@ import 'dart:async';
 
 import 'package:cycle_app/db/cycle_database.dart';
 import 'package:cycle_app/db/settings_store.dart';
+import 'package:cycle_app/domain/infertile_start.dart';
 import 'package:cycle_app/domain/marks.dart';
 import 'package:cycle_app/domain/measurement_method.dart';
 import 'package:cycle_app/domain/models.dart';
@@ -96,6 +97,8 @@ void main() {
     List<CycleMark> marks = const [],
     List<MeasurementMethodSnapshot> measurementSnapshots = const [],
     Stream<List<MeasurementMethodSnapshot>>? measurementSnapshotsStream,
+    List<InfertileStartEntry> infertileStartEntries = const [],
+    Stream<List<InfertileStartEntry>>? infertileStartEntriesStream,
     List<CapturedRun>? runSink,
     VoidCallback? onExport,
     TemperatureRange? temperatureRange,
@@ -114,6 +117,11 @@ void main() {
         measurementMethodsProvider.overrideWith(
           (ref) =>
               measurementSnapshotsStream ?? Stream.value(measurementSnapshots),
+        ),
+        infertileStartEntriesProvider.overrideWith(
+          (ref) =>
+              infertileStartEntriesStream ??
+              Stream.value(infertileStartEntries),
         ),
         // The grouping's injected clock (see nowProvider — test seam):
         // pinned so fixtures far from the wall clock stay deterministic.

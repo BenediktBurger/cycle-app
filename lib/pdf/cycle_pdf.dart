@@ -79,6 +79,7 @@ import 'pdf_layout.dart';
 import 'pdf_symbols.dart';
 
 part 'pdf_cycle_header.dart';
+part 'pdf_curve_paint.dart';
 
 /// Per-export generation options. `anonymized` is the per-export toggle:
 /// NOT persisted anywhere, it decides the identifying values' fate for
@@ -178,6 +179,9 @@ Future<List<int>> generatePdfBytes({
       range: model.temperatureRange,
       windowFirstIndex: window.firstDayIndex,
       windowDayCount: window.dayCount,
+      infertileStart: window.cycleIndex < model.infertileStarts.length
+          ? model.infertileStarts[window.cycleIndex]
+          : null,
     );
     doc.addPage(
       pw.Page(
@@ -1026,30 +1030,14 @@ void _paintCurveBlock(
       ..closePath()
       ..fillPath();
   }
+
+  if (drawing.infertileLimitColumn case final column?) {
+    _paintInfertileLimitLine(canvas, plotHeight, column);
+  }
 }
 
 double _columnCenterX(int windowColumn) =>
     (windowColumn + 0.5) * pdfColumnWidth;
-
-/// Fills a circle centered at (x, y) with the given radius.
-///
-/// SEMANTICS PIN: PdfGraphics.drawEllipse(x, y, radiusX, radiusY) draws an
-/// ellipse CENTERED on (x, y) with the two radii as HALF-axes —
-/// corner+size arithmetic drifts every circle off-center and double its
-/// size (pinned byte-level in test/pdf/pdf_circle_geometry_test.dart).
-void pdfFillCircle(PdfGraphics canvas, double x, double y, double radius) {
-  canvas
-    ..drawEllipse(x, y, radius, radius)
-    ..fillPath();
-}
-
-/// Strokes a circle centered at (x, y) with the given radius (see
-/// [pdfFillCircle] for the drawEllipse semantics pin).
-void pdfStrokeCircle(PdfGraphics canvas, double x, double y, double radius) {
-  canvas
-    ..drawEllipse(x, y, radius, radius)
-    ..strokePath();
-}
 
 /// The measurement-time row: the recorded time-of-day as a vertical
 /// "HH:mm" (the ~18 pt paper column cannot hold "08:33" lying down).

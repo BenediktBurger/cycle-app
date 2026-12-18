@@ -42,6 +42,7 @@
 import '../domain/cycle_grouping.dart';
 import '../domain/date_only.dart';
 import '../domain/evaluation.dart';
+import '../domain/infertile_start_glyph.dart';
 import '../domain/pdf_export_model.dart';
 import '../domain/temperature_range.dart';
 import '../domain/cycle_curve.dart';
@@ -161,6 +162,7 @@ final class PdfCurveDrawing {
     required this.arrows,
     required this.lowNumbers,
     required this.peakIndexes,
+    this.infertileLimitColumn,
   });
 
   /// The measured, in-window temperature dots (sorted by column index).
@@ -188,6 +190,11 @@ final class PdfCurveDrawing {
   /// dots in their own in-plot row above the mucus letters row — a
   /// data-less column draws the dot without a mucus glyph).
   final Set<int> peakIndexes;
+
+  /// The window-relative column of the beginning-of-cycle infertile-time
+  /// limit line, or null when this page window carries none (no entry, zero
+  /// days, or the limit column belongs to another page).
+  final int? infertileLimitColumn;
 }
 
 /// Builds one page window's curve/overlay draw list.
@@ -202,6 +209,7 @@ PdfCurveDrawing pdfCurveDrawing({
   required TemperatureRange range,
   required int windowFirstIndex,
   required int windowDayCount,
+  ({int days, String? note})? infertileStart,
 }) {
   final days = cycleCalendarDays(cycle.cycle);
   final cycleStart = DateOnly.normalize(cycle.cycle.startDate);
@@ -360,6 +368,20 @@ PdfCurveDrawing pdfCurveDrawing({
     for (final index in overlay.peakIndexes) ?windowPositionOf(index),
   };
 
+  int? infertileLimitColumn;
+  if (infertileStart != null) {
+    final limitDay = clampedInfertileStartLimitDay(
+      cycleStart: cycleStart,
+      cycleEnd: cycle.cycle.endDate,
+      days: infertileStart.days,
+    );
+    if (limitDay != null) {
+      infertileLimitColumn = windowPositionOf(
+        DateOnly.daysBetween(limitDay, cycleStart),
+      );
+    }
+  }
+
   return PdfCurveDrawing(
     dots: dots,
     pieces: pieces,
@@ -369,5 +391,6 @@ PdfCurveDrawing pdfCurveDrawing({
     arrows: arrows,
     lowNumbers: lowNumbers,
     peakIndexes: peaks,
+    infertileLimitColumn: infertileLimitColumn,
   );
 }

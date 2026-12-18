@@ -3,6 +3,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/date_only.dart';
+import '../../domain/infertile_start.dart';
 import '../../domain/marks.dart';
 import '../../domain/measurement_method.dart';
 import '../../domain/models.dart';
@@ -48,9 +49,10 @@ final class _PdfExportCardState extends ConsumerState<PdfExportCard> {
   var _anonymized = false;
   var _running = false;
 
-  /// The snapshot list watched at the last build; the export run picks it
+  /// The snapshot lists watched at the last build; the export run picks them
   /// up from here (a run is an event handler — it cannot watch).
   List<MeasurementMethodSnapshot> _measurementSnapshots = const [];
+  List<InfertileStartEntry> _infertileStartEntries = const [];
 
   @override
   Widget build(BuildContext context) {
@@ -63,11 +65,20 @@ final class _PdfExportCardState extends ConsumerState<PdfExportCard> {
     final methods = ref.watch(measurementMethodsProvider);
     _measurementSnapshots =
         methods.value ?? const <MeasurementMethodSnapshot>[];
-    // The hand-offs unlock only once the stream DELIVERED its history
+    final infertileStarts = ref.watch(infertileStartEntriesProvider);
+    _infertileStartEntries =
+        infertileStarts.value ?? const <InfertileStartEntry>[];
+    // The hand-offs unlock only once both streams DELIVERED their history
     // (never on the loading or failed state): an export on the masked
-    // empty default would silently export without the method facts.
+    // empty default would silently export without the method or
+    // infertile-start facts.
     final methodsReady =
         methods.hasValue && !methods.isLoading && !methods.hasError;
+    final infertileStartsReady =
+        infertileStarts.hasValue &&
+        !infertileStarts.isLoading &&
+        !infertileStarts.hasError;
+    final historyReady = methodsReady && infertileStartsReady;
     final outside = ref.watch(observedCyclesOutsideAppProvider);
     final choices = exportableCycles(
       entries,
@@ -132,7 +143,7 @@ final class _PdfExportCardState extends ConsumerState<PdfExportCard> {
               children: [
                 FilledButton.icon(
                   key: const ValueKey('pdfExportButton'),
-                  onPressed: _running || !methodsReady
+                  onPressed: _running || !historyReady
                       ? null
                       : () => _runExport(context, share: false),
                   icon: const Icon(Icons.save_outlined),
@@ -141,7 +152,7 @@ final class _PdfExportCardState extends ConsumerState<PdfExportCard> {
                 if (canShareFile)
                   FilledButton.tonalIcon(
                     key: const ValueKey('pdfExportShareButton'),
-                    onPressed: _running || !methodsReady
+                    onPressed: _running || !historyReady
                         ? null
                         : () => _runExport(context, share: true),
                     icon: const Icon(Icons.share_outlined),
@@ -244,6 +255,7 @@ final class _PdfExportCardState extends ConsumerState<PdfExportCard> {
         earliestFirstHigherCycleDayOutsideAppProvider,
       ),
       measurementSnapshots: _measurementSnapshots,
+      infertileStartEntries: _infertileStartEntries,
       name: ref.read(pdfExportNameProvider),
       birthDate: ref.read(pdfExportBirthDateProvider),
       selectedStartDates: selected,
