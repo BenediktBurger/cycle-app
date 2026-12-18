@@ -20,6 +20,7 @@ import '../domain/backup_reminder.dart';
 import '../domain/custom_categories.dart';
 import '../domain/date_only.dart';
 import '../domain/diary_track.dart';
+import '../domain/infertile_start.dart';
 import '../domain/temperature_range.dart';
 import 'cycle_database.dart';
 
@@ -63,6 +64,12 @@ abstract final class SettingKeys {
   /// [shortestCycleLengthOutsideApp].
   static const earliestFirstHigherCycleDayOutsideApp =
       'cyclesOutsideApp.earliestFirstHigherCycleDay';
+
+  /// The user's remembered cycle regularity for the "Unfruchtbare Zeit am
+  /// Zyklusanfang" memory path, as a [CycleMemoryBasis] enum-name token
+  /// ('aboutFourWeeks', 'aboutThreeWeeks', 'notGiven'). Nothing stored (or a
+  /// corrupt row) means [CycleMemoryBasis.notGiven].
+  static const infertileStartMemoryBasis = 'infertileStart.memoryBasis';
 
   /// First-start gate of the welcome/about page: the flag is a plain JSON
   /// boolean. NOTHING stored (or a corrupt row) means "not completed", so
@@ -128,6 +135,7 @@ final class PersistedSettings {
     this.observedCyclesOutsideApp = 0,
     this.shortestCycleLengthOutsideApp,
     this.earliestFirstHigherCycleDayOutsideApp,
+    this.cycleMemoryBasis = CycleMemoryBasis.notGiven,
     this.onboardingCompleted = false,
     this.pdfExportName,
     this.pdfExportBirthDate,
@@ -163,6 +171,10 @@ final class PersistedSettings {
   /// One recorded paper fact — statistics and the PDF export min-combine
   /// it with the in-app circled measurement's cycle day.
   final int? earliestFirstHigherCycleDayOutsideApp;
+
+  /// The user's remembered cycle regularity for the infertile-start memory
+  /// path, or [CycleMemoryBasis.notGiven] when not answered.
+  final CycleMemoryBasis cycleMemoryBasis;
 
   /// Whether the onboarding page has been confirmed ("Weiter" tapped at
   /// least once). The absence of a row — this field's default — is also the
@@ -211,6 +223,7 @@ final class PersistedSettings {
       other.shortestCycleLengthOutsideApp == shortestCycleLengthOutsideApp &&
       other.earliestFirstHigherCycleDayOutsideApp ==
           earliestFirstHigherCycleDayOutsideApp &&
+      other.cycleMemoryBasis == cycleMemoryBasis &&
       other.onboardingCompleted == onboardingCompleted &&
       other.pdfExportName == pdfExportName &&
       other.pdfExportBirthDate == pdfExportBirthDate &&
@@ -231,6 +244,7 @@ final class PersistedSettings {
     observedCyclesOutsideApp,
     shortestCycleLengthOutsideApp,
     earliestFirstHigherCycleDayOutsideApp,
+    cycleMemoryBasis,
     onboardingCompleted,
     pdfExportName,
     pdfExportBirthDate,
@@ -264,6 +278,7 @@ final class SettingsStore {
     var observedCyclesOutsideApp = 0;
     int? shortestCycleLengthOutsideApp;
     int? earliestFirstHigherCycleDayOutsideApp;
+    var cycleMemoryBasis = CycleMemoryBasis.notGiven;
     var onboardingCompleted = false;
     String? pdfExportName;
     DateTime? pdfExportBirthDate;
@@ -296,6 +311,8 @@ final class SettingsStore {
             earliestFirstHigherCycleDayOutsideApp = _paperHistoryIntFromStored(
               decoded,
             );
+          case SettingKeys.infertileStartMemoryBasis:
+            cycleMemoryBasis = _cycleMemoryBasisFromStored(decoded);
           case SettingKeys.onboardingCompleted:
             onboardingCompleted = _onboardingFromStored(decoded);
           case SettingKeys.pdfExportName:
@@ -331,6 +348,7 @@ final class SettingsStore {
       shortestCycleLengthOutsideApp: shortestCycleLengthOutsideApp,
       earliestFirstHigherCycleDayOutsideApp:
           earliestFirstHigherCycleDayOutsideApp,
+      cycleMemoryBasis: cycleMemoryBasis,
       onboardingCompleted: onboardingCompleted,
       pdfExportName: pdfExportName,
       pdfExportBirthDate: pdfExportBirthDate,
@@ -416,6 +434,10 @@ final class SettingsStore {
         SettingKeys.earliestFirstHigherCycleDayOutsideApp,
         (value == null || value < 1) ? null : value,
       );
+
+  /// Persists the remembered cycle regularity under its enum-name token.
+  Future<void> persistCycleMemoryBasis(CycleMemoryBasis basis) =>
+      writeSetting(SettingKeys.infertileStartMemoryBasis, basis.name);
 
   /// Persists the onboarding completion flag as a plain JSON boolean. Only
   /// the "continue" action writes true in practice; the absent row is the
@@ -507,6 +529,11 @@ int _observedCyclesFromStored(Object? decoded) =>
 /// an error.
 int? _paperHistoryIntFromStored(Object? decoded) =>
     decoded is int && decoded >= 1 ? decoded : null;
+
+/// Memory-basis decode: the three enum-name tokens only. Unknown tokens and
+/// non-strings decode to notGiven, never an error.
+CycleMemoryBasis _cycleMemoryBasisFromStored(Object? decoded) =>
+    tryParseCycleMemoryBasis(decoded) ?? CycleMemoryBasis.notGiven;
 
 /// Onboarding-flag decode: explicit JSON true only. Anything else (false,
 /// null, strings, numbers) decodes to not-completed — the welcome page then

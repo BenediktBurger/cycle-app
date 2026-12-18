@@ -50,7 +50,8 @@ final class FaultyCycleDatabase extends CycleDatabase {
   MeasurementMethodsDao get measurementMethodsDao => _faultyMethodsDao;
 
   @override
-  Future<({int entries, int marks, int methods})> deleteAllTrackedData() {
+  Future<({int entries, int marks, int methods, int infertileStarts})>
+  deleteAllTrackedData() {
     if (failWipe) {
       throw StateError('injected wipe failure');
     }

@@ -684,12 +684,12 @@
   },
   "settingsDeleteData": "Delete data",
   "@settingsDeleteData": {
-    "description": "Title of the danger-tinted card that wipes ALL tracked data (entries + marks + method snapshots) after an explicit confirmation; settings and the onboarding flag survive by design."
+    "description": "Title of the danger-tinted card that wipes ALL tracked data (entries + marks + method snapshots + infertile-start entries) after an explicit confirmation; settings and the onboarding flag survive by design."
   },
-  "settingsDeleteDataNote": "Removes all diary entries, marks and measurement methods. Your settings are kept. If you want to keep the data: export first (see Export).",
+  "settingsDeleteDataNote": "Removes all diary entries, marks, measurement methods and infertile-start entries. Your settings are kept. If you want to keep the data: export first (see Export).",
   "settingsDeleteDataButton": "Delete all data …",
   "deleteDataDialogTitle": "Delete data?",
-  "deleteDataDialogBody": "{entries, plural, =1{1 diary entry} other{{entries} diary entries}}, {marks, plural, =1{1 mark} other{{marks} marks}} and {methods, plural, =1{1 measurement method} other{{methods} measurement methods}} will be deleted. Settings are kept. If you want to keep the data: export first (see Export).",
+  "deleteDataDialogBody": "{entries, plural, =1{1 diary entry} other{{entries} diary entries}}, {marks, plural, =1{1 mark} other{{marks} marks}}, {methods, plural, =1{1 measurement method} other{{methods} measurement methods}} and {infertileStarts, plural, =1{1 infertile-start entry} other{{infertileStarts} infertile-start entries}} will be deleted. Settings are kept. If you want to keep the data: export first (see Export).",
   "@deleteDataDialogBody": {
     "placeholders": {
       "entries": {
@@ -700,11 +700,14 @@
       },
       "methods": {
         "type": "int"
+      },
+      "infertileStarts": {
+        "type": "int"
       }
     }
   },
   "deleteDataConfirm": "Delete",
-  "deleteDataDone": "{entries, plural, =1{1 diary entry} other{{entries} diary entries}}, {marks, plural, =1{1 mark} other{{marks} marks}} and {methods, plural, =1{1 measurement method} other{{methods} measurement methods}} deleted.",
+  "deleteDataDone": "{entries, plural, =1{1 diary entry} other{{entries} diary entries}}, {marks, plural, =1{1 mark} other{{marks} marks}}, {methods, plural, =1{1 measurement method} other{{methods} measurement methods}} and {infertileStarts, plural, =1{1 infertile-start entry} other{{infertileStarts} infertile-start entries}} deleted.",
   "@deleteDataDone": {
     "placeholders": {
       "entries": {
@@ -714,6 +717,9 @@
         "type": "int"
       },
       "methods": {
+        "type": "int"
+      },
+      "infertileStarts": {
         "type": "int"
       }
     }
@@ -958,7 +964,7 @@
   "importApply": "Apply import",
   "importInvalid": "Invalid document (not a valid cycle-app export).",
   "importFailed": "Import failed — the data was not changed.",
-  "importSummary": "{newDays, plural, =1{1 day} other{{newDays} days}} new, {overwritten, plural, =1{1 day} other{{overwritten} days}} overwritten, {duplicates, plural, =1{1 duplicate row} other{{duplicates} duplicate rows}} in document, {invalid, plural, =1{1 invalid row} other{{invalid} invalid rows}}, {newMarks, plural, =1{1 mark} other{{newMarks} marks}} new, {skipped, plural, =1{1 mark} other{{skipped} marks}} skipped, {newMethods, plural, =1{1 method} other{{newMethods} methods}} new, {methodsOverwritten, plural, =1{1 method} other{{methodsOverwritten} methods}} overwritten.",
+  "importSummary": "{newDays, plural, =1{1 day} other{{newDays} days}} new, {overwritten, plural, =1{1 day} other{{overwritten} days}} overwritten, {duplicates, plural, =1{1 duplicate row} other{{duplicates} duplicate rows}} in document, {invalid, plural, =1{1 invalid row} other{{invalid} invalid rows}}, {newMarks, plural, =1{1 mark} other{{newMarks} marks}} new, {skipped, plural, =1{1 mark} other{{skipped} marks}} skipped, {newMethods, plural, =1{1 method} other{{newMethods} methods}} new, {methodsOverwritten, plural, =1{1 method} other{{methodsOverwritten} methods}} overwritten, {newInfertileStarts, plural, =1{1 infertile-start entry} other{{newInfertileStarts} infertile-start entries}} new, {infertileStartsOverwritten, plural, =1{1 infertile-start entry} other{{infertileStartsOverwritten} infertile-start entries}} overwritten.",
   "importEmpty": "Import: nothing to change (document empty or already identical).",
   "importOverwriteWarning": "{days, plural, =1{1 day will be overwritten.} other{{days} days will be overwritten.}}",
   "@importOverwriteWarning": {
@@ -1074,6 +1080,12 @@
         "type": "int"
       },
       "methodsOverwritten": {
+        "type": "int"
+      },
+      "newInfertileStarts": {
+        "type": "int"
+      },
+      "infertileStartsOverwritten": {
         "type": "int"
       }
     }

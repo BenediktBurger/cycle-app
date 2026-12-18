@@ -5,6 +5,7 @@ library;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../db/mappers.dart';
+import '../domain/infertile_start.dart';
 import '../domain/marks.dart';
 import '../domain/measurement_method.dart';
 import '../domain/models.dart';
@@ -46,6 +47,17 @@ Stream<List<MeasurementMethodSnapshot>> measurementMethods(Ref ref) async* {
   final db = await ref.watch(databaseProvider.future);
   yield* db.measurementMethodsDao.watchAll().map(
     (rows) => rows.map(measurementSnapshotFromDrift).toList(),
+  );
+}
+
+/// Live stream of the "Unfruchtbare Zeit am Zyklusanfang" entries (as pure
+/// domain models). Re-emits on every write; consumers derive the per-cycle
+/// effective entry from it (effectiveInfertileStartEntry).
+@riverpod
+Stream<List<InfertileStartEntry>> infertileStartEntries(Ref ref) async* {
+  final db = await ref.watch(databaseProvider.future);
+  yield* db.infertileStartEntriesDao.watchAll().map(
+    (rows) => rows.map(infertileStartEntryFromDrift).toList(),
   );
 }
 

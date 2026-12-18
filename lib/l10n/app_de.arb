@@ -597,12 +597,12 @@
   },
   "settingsDeleteData": "Daten löschen",
   "@settingsDeleteData": {
-    "description": "Title of the danger-tinted card that wipes ALL tracked data (entries + marks + method snapshots) after an explicit confirmation; settings and the onboarding flag survive by design."
+    "description": "Title of the danger-tinted card that wipes ALL tracked data (entries + marks + method snapshots + infertile-start entries) after an explicit confirmation; settings and the onboarding flag survive by design."
   },
-  "settingsDeleteDataNote": "Entfernt alle Tagebucheinträge, Markierungen und Messmethoden. Deine Einstellungen bleiben erhalten. Wenn du die Daten behalten willst: vorher exportieren (siehe Export).",
+  "settingsDeleteDataNote": "Entfernt alle Tagebucheinträge, Markierungen, Messmethoden und Einträge zur unfruchtbaren Zeit. Deine Einstellungen bleiben erhalten. Wenn du die Daten behalten willst: vorher exportieren (siehe Export).",
   "settingsDeleteDataButton": "Alle Daten löschen …",
   "deleteDataDialogTitle": "Daten löschen?",
-  "deleteDataDialogBody": "Es werden {entries, plural, =1{1 Tagebucheintrag} other{{entries} Tagebucheinträge}}, {marks, plural, =1{1 Markierung} other{{marks} Markierungen}} und {methods, plural, =1{1 Messmethode} other{{methods} Messmethoden}} gelöscht. Einstellungen bleiben erhalten. Wenn du die Daten behalten willst: vorher exportieren (siehe Export).",
+  "deleteDataDialogBody": "Es werden {entries, plural, =1{1 Tagebucheintrag} other{{entries} Tagebucheinträge}}, {marks, plural, =1{1 Markierung} other{{marks} Markierungen}}, {methods, plural, =1{1 Messmethode} other{{methods} Messmethoden}} und {infertileStarts, plural, =1{1 Eintrag zur unfruchtbaren Zeit} other{{infertileStarts} Einträge zur unfruchtbaren Zeit}} gelöscht. Einstellungen bleiben erhalten. Wenn du die Daten behalten willst: vorher exportieren (siehe Export).",
   "@deleteDataDialogBody": {
     "placeholders": {
       "entries": {
@@ -613,11 +613,14 @@
       },
       "methods": {
         "type": "int"
+      },
+      "infertileStarts": {
+        "type": "int"
       }
     }
   },
   "deleteDataConfirm": "Löschen",
-  "deleteDataDone": "{entries, plural, =1{1 Tagebucheintrag} other{{entries} Tagebucheinträge}}, {marks, plural, =1{1 Markierung} other{{marks} Markierungen}} und {methods, plural, =1{1 Messmethode} other{{methods} Messmethoden}} gelöscht.",
+  "deleteDataDone": "{entries, plural, =1{1 Tagebucheintrag} other{{entries} Tagebucheinträge}}, {marks, plural, =1{1 Markierung} other{{marks} Markierungen}}, {methods, plural, =1{1 Messmethode} other{{methods} Messmethoden}} und {infertileStarts, plural, =1{1 Eintrag zur unfruchtbaren Zeit} other{{infertileStarts} Einträge zur unfruchtbaren Zeit}} gelöscht.",
   "@deleteDataDone": {
     "placeholders": {
       "entries": {
@@ -627,6 +630,9 @@
         "type": "int"
       },
       "methods": {
+        "type": "int"
+      },
+      "infertileStarts": {
         "type": "int"
       }
     }
@@ -892,7 +898,7 @@
   "importApply": "Import durchführen",
   "importInvalid": "Ungültiges Dokument (kein gültiger cycle-app-Export).",
   "importFailed": "Import fehlgeschlagen — die Daten wurden nicht geändert.",
-  "importSummary": "{newDays, plural, =1{1 Tag} other{{newDays} Tage}} neu, {overwritten, plural, =1{1 Tag} other{{overwritten} Tage}} überschrieben, {duplicates, plural, =1{1 doppelte Zeile} other{{duplicates} doppelte Zeilen}} im Dokument, {invalid, plural, =1{1 ungültige Zeile} other{{invalid} ungültige Zeilen}}, {newMarks, plural, =1{1 Markierung} other{{newMarks} Markierungen}} neu, {skipped, plural, =1{1 Markierung} other{{skipped} Markierungen}} übersprungen, {newMethods, plural, =1{1 Methode} other{{newMethods} Methoden}} neu, {methodsOverwritten, plural, =1{1 Methode} other{{methodsOverwritten} Methoden}} überschrieben.",
+  "importSummary": "{newDays, plural, =1{1 Tag} other{{newDays} Tage}} neu, {overwritten, plural, =1{1 Tag} other{{overwritten} Tage}} überschrieben, {duplicates, plural, =1{1 doppelte Zeile} other{{duplicates} doppelte Zeilen}} im Dokument, {invalid, plural, =1{1 ungültige Zeile} other{{invalid} ungültige Zeilen}}, {newMarks, plural, =1{1 Markierung} other{{newMarks} Markierungen}} neu, {skipped, plural, =1{1 Markierung} other{{skipped} Markierungen}} übersprungen, {newMethods, plural, =1{1 Methode} other{{newMethods} Methoden}} neu, {methodsOverwritten, plural, =1{1 Methode} other{{methodsOverwritten} Methoden}} überschrieben, {newInfertileStarts, plural, =1{1 Eintrag zur unfruchtbaren Zeit} other{{newInfertileStarts} Einträge zur unfruchtbaren Zeit}} neu, {infertileStartsOverwritten, plural, =1{1 Eintrag zur unfruchtbaren Zeit} other{{infertileStartsOverwritten} Einträge zur unfruchtbaren Zeit}} überschrieben.",
   "importEmpty": "Import: nichts zu ändern (Dokument leer oder bereits identisch).",
   "importOverwriteWarning": "{days, plural, =1{1 Tag wird überschrieben.} other{{days} Tage werden überschrieben.}}",
   "@importOverwriteWarning": {

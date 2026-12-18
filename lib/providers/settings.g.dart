@@ -546,6 +546,77 @@ abstract class _$EarliestFirstHigherCycleDayOutsideAppNotifier
   }
 }
 
+/// The user's remembered cycle regularity for the "Unfruchtbare Zeit am
+/// Zyklusanfang" memory path; [CycleMemoryBasis.notGiven] until answered.
+///
+/// Persisted exactly as [localeProvider] (registrar-table entry below).
+
+@ProviderFor(CycleMemoryBasisNotifier)
+final cycleMemoryBasisProvider = CycleMemoryBasisNotifierProvider._();
+
+/// The user's remembered cycle regularity for the "Unfruchtbare Zeit am
+/// Zyklusanfang" memory path; [CycleMemoryBasis.notGiven] until answered.
+///
+/// Persisted exactly as [localeProvider] (registrar-table entry below).
+final class CycleMemoryBasisNotifierProvider
+    extends $NotifierProvider<CycleMemoryBasisNotifier, CycleMemoryBasis> {
+  /// The user's remembered cycle regularity for the "Unfruchtbare Zeit am
+  /// Zyklusanfang" memory path; [CycleMemoryBasis.notGiven] until answered.
+  ///
+  /// Persisted exactly as [localeProvider] (registrar-table entry below).
+  CycleMemoryBasisNotifierProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'cycleMemoryBasisProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$cycleMemoryBasisNotifierHash();
+
+  @$internal
+  @override
+  CycleMemoryBasisNotifier create() => CycleMemoryBasisNotifier();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(CycleMemoryBasis value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<CycleMemoryBasis>(value),
+    );
+  }
+}
+
+String _$cycleMemoryBasisNotifierHash() =>
+    r'c40b3951189358979294eb7aada5d67380006a11';
+
+/// The user's remembered cycle regularity for the "Unfruchtbare Zeit am
+/// Zyklusanfang" memory path; [CycleMemoryBasis.notGiven] until answered.
+///
+/// Persisted exactly as [localeProvider] (registrar-table entry below).
+
+abstract class _$CycleMemoryBasisNotifier extends $Notifier<CycleMemoryBasis> {
+  CycleMemoryBasis build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<CycleMemoryBasis, CycleMemoryBasis>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<CycleMemoryBasis, CycleMemoryBasis>,
+              CycleMemoryBasis,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 /// Whether the onboarding page has been completed ("Weiter" tapped). The
 /// default false shows the shared about-content page full-page once the
 /// database is open; the continue action flips it to true, and the shell

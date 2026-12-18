@@ -160,7 +160,8 @@ String _intervalLabel(AppLocalizations l10n, BackupReminderInterval interval) =>
 String _summaryMessage(AppLocalizations l10n, ImportSummary summary) {
   if (summary.entriesWritten > 0 ||
       summary.marksNew > 0 ||
-      summary.methodsWritten > 0) {
+      summary.methodsWritten > 0 ||
+      summary.infertileStartsWritten > 0) {
     return l10n.importSummary(
       summary.entriesNew,
       summary.entriesOverwritten,
@@ -170,6 +171,8 @@ String _summaryMessage(AppLocalizations l10n, ImportSummary summary) {
       summary.marksSkipped,
       summary.methodsNew,
       summary.methodsOverwritten,
+      summary.infertileStartsNew,
+      summary.infertileStartsOverwritten,
     );
   }
   if (summary.customCategoriesChanged) {

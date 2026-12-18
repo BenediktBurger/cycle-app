@@ -95,6 +95,14 @@ every rule detail of the book has been audited page by page.
   start (through the last tracked day for the trailing cycle), the marked
   day included; a rise-only cycle feeds this card. See “Statistics ruling”
   below.
+- **Unfruchtbare Zeit am Zyklusanfang**: user-authored effective-dated
+  history; a cycle is governed by the latest entry whose effective date is
+  at or before the cycle's start date (same day counts; a mid-cycle date
+  waits for the next cycle). Rule selection reads only mark-opened cycles
+  strictly before the governed cycle in observation order — the governed
+  cycle's own first circled higher measurement is excluded and feeds the
+  next cycle. Modifizierte Döring-Regel takes precedence over
+  Minus-20-Regel; otherwise the 6-Tage-Regel/memory path applies.
 
 ## Implementation map
 
@@ -114,6 +122,8 @@ every rule detail of the book has been audited page by page.
 | computed „sicher unfruchtbare Zeit“ trigger | `suzBegins` / `cycleSheetSuzSuggestion*`                                                                    |
 | statistics earliest first higher            | `earliestFirstHigherCycleDay` / `firstCircledCandidateDay`                                                  |
 | statistics high-phase duration              | `cycleFacts` / `CycleEvaluation.riseDay` / `riseMarkUntilCycleEnd*`                                         |
+| infertile-start effective resolution        | `effectiveInfertileStartEntry`                                                                              |
+| infertile-start rule selection              | `evaluateInfertileStartRule` / `_markOpenedStrictPrefix`                                                    |
 | paper-history statistics fold               | `minRecordedFact`                                                                                           |
 
 ## Settled interpretations

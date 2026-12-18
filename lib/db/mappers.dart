@@ -9,6 +9,7 @@ import 'package:drift/drift.dart';
 import '../domain/cervix.dart';
 import '../domain/custom_marks.dart';
 import '../domain/date_only.dart';
+import '../domain/infertile_start.dart';
 import '../domain/marks.dart';
 import '../domain/measurement_method.dart';
 import '../domain/models.dart';
@@ -119,5 +120,53 @@ MeasurementMethodSnapshot measurementSnapshotFromDrift(MeasurementMethod m) {
     date: m.date,
     route: route,
     thermometer: m.thermometer,
+  );
+}
+
+/// InfertileStartEntries row -> domain entry. A malformed optional rule
+/// snapshot is dropped (it is informational) without losing the stored value.
+InfertileStartEntry infertileStartEntryFromDrift(InfertileStartEntryRow row) {
+  return InfertileStartEntry(
+    effectiveFrom: row.effectiveFrom,
+    days: row.days,
+    note: row.note,
+    ruleAtEntry: _ruleSnapshotFromDrift(row),
+  );
+}
+
+RuleSnapshot? _ruleSnapshotFromDrift(InfertileStartEntryRow row) {
+  if (row.ruleKind == null) return null;
+  Object? inputs;
+  final rawInputs = row.ruleInputs;
+  if (rawInputs != null) {
+    try {
+      inputs = jsonDecode(rawInputs);
+    } on FormatException {
+      return null;
+    }
+  }
+  return RuleSnapshot.tryFromJson({
+    'rule_kind': row.ruleKind,
+    'rule_bound': row.ruleBound,
+    'rule_inputs': inputs,
+  });
+}
+
+/// Domain entry -> companion. Every domain field is written explicitly
+/// (Value(null) for nulls), so the DAO upsert is a genuine FULL replacement
+/// of the effective day's entry rather than a sparse patch.
+InfertileStartEntriesCompanion infertileStartEntryToCompanion(
+  InfertileStartEntry entry,
+) {
+  final snapshotJson = entry.ruleAtEntry?.toJson();
+  return InfertileStartEntriesCompanion(
+    effectiveFrom: Value(DateOnly.normalize(entry.effectiveFrom)),
+    days: Value(entry.days),
+    note: Value(entry.note),
+    ruleKind: Value(entry.ruleAtEntry?.kind.name),
+    ruleBound: Value(entry.ruleAtEntry?.bound),
+    ruleInputs: Value(
+      snapshotJson == null ? null : jsonEncode(snapshotJson['rule_inputs']),
+    ),
   );
 }

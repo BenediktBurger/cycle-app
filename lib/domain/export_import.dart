@@ -58,6 +58,18 @@
 // and a broken day or method makes the ROW invalid (the row-killer rule
 // of bleeding), never a silent collapse.
 //
+// The `infertileStarts` root key carries the effective-dated "Unfruchtbare
+// Zeit am Zyklusanfang" history as rows
+//
+//   [{"effective_from": "YYYY-MM-DD", "days": 0..n,
+//     "note": "<optional>", "rule_kind": "<optional token>",
+//     "rule_bound": <optional int>, "rule_inputs": {<optional snapshot>}}]
+//
+// — another additive root key emitted only when non-empty; a missing key
+// reads as an empty history. A valid ISO day and an integer `days >= 0`
+// are the row gates; an invalid optional rule snapshot is dropped
+// (informational) without dropping the stored value row.
+//
 // An EMPTY-STRING `notes` is non-null and thus KEPT — only null is omitted.
 // The reader accepts FULL maps just the same: extra keys and explicit
 // neutral values (a level-0 `bleeding`, false pain flags, null fields)
@@ -163,6 +175,7 @@ import 'dart:convert';
 
 import 'custom_categories.dart';
 import 'date_only.dart';
+import 'infertile_start.dart';
 import 'measurement_method.dart';
 import 'models.dart';
 
@@ -220,6 +233,7 @@ final class ExportBlob {
     required this.entries,
     required this.marks,
     this.methods = const [],
+    this.infertileStarts = const [],
     this.customCategories = const [],
     required this.exportedAt,
   });
@@ -228,6 +242,8 @@ final class ExportBlob {
   final List<Map<String, Object?>> marks;
 
   final List<Map<String, Object?>> methods;
+
+  final List<Map<String, Object?>> infertileStarts;
 
   final List<Map<String, Object?>> customCategories;
 
@@ -266,6 +282,10 @@ String buildExportJson(ExportBlob blob) {
     'marks': blob.marks,
     // Snapshot-free datasets stay byte-identical to the pinned four-key shape.
     if (blob.methods.isNotEmpty) 'methods': blob.methods,
+    // History-free datasets keep that shape too: the key exists only when
+    // the exporter has infertile-start entries.
+    if (blob.infertileStarts.isNotEmpty)
+      'infertileStarts': blob.infertileStarts,
     // Definitions-free datasets keep that shape too: the key exists only
     // when the exporter has category definitions.
     if (blob.customCategories.isNotEmpty)
@@ -335,6 +355,10 @@ ExportBlob parseExportJson(String raw) {
     methods: decoded.containsKey('methods')
         ? _listOfMaps(decoded['methods'], 'methods')
         : const [],
+    // Same additive-root-key gate as methods: absent key = no history.
+    infertileStarts: decoded.containsKey('infertileStarts')
+        ? _listOfMaps(decoded['infertileStarts'], 'infertileStarts')
+        : const [],
     // Same additive-root-key gate as methods: absent key = no definitions
     // (old documents and definitions-free exports); a present key fails
     // the document loudly when it is not a list of JSON objects.
@@ -377,6 +401,10 @@ final class ImportSummary {
     this.methodsOverwritten = 0,
     this.methodsInvalid = 0,
     this.duplicateMethodRows = 0,
+    this.infertileStartsNew = 0,
+    this.infertileStartsOverwritten = 0,
+    this.infertileStartsInvalid = 0,
+    this.duplicateInfertileStartRows = 0,
     this.customCategories = const [],
     this.customCategoriesChanged = false,
     this.customCategoriesAdded = 0,
@@ -426,6 +454,21 @@ final class ImportSummary {
   /// first occurrence wins.
   final int duplicateMethodRows;
 
+  /// Infertile-start entries absent on this device (to insert).
+  final int infertileStartsNew;
+
+  /// Infertile-start entries present on this device (to overwrite, per the
+  /// entries merge rule).
+  final int infertileStartsOverwritten;
+
+  /// Rows rejected for a broken ISO day or a missing/non-integer/negative
+  /// `days` value.
+  final int infertileStartsInvalid;
+
+  /// Rows whose same-day key appears twice IN the document itself; the
+  /// first occurrence wins.
+  final int duplicateInfertileStartRows;
+
   /// The definitions the device holds after merging the document's
   /// `customCategories` rows into the stored ones (see
   /// [mergeCustomCategoryDefinitions]); the stored list when the document
@@ -459,6 +502,10 @@ final class ImportSummary {
 
   /// Total rows that end up stored for the methods table.
   int get methodsWritten => methodsNew + methodsOverwritten;
+
+  /// Total rows that end up stored for the infertile-start history.
+  int get infertileStartsWritten =>
+      infertileStartsNew + infertileStartsOverwritten;
 }
 
 /// Stable key of an entry row for the day uniqueness (the ISO day itself);
@@ -473,6 +520,41 @@ String importMarkKey(String isoDay, String markType) => '$isoDay|$markType';
 /// itself, like [importEntryKey]); also part of the adapter contract (the
 /// db layer looks up existing snapshots by exactly this key).
 String importMethodKey(String isoDay) => isoDay;
+
+/// Stable key of an infertile-start entry for its effective-day uniqueness
+/// (the ISO day itself).
+String importInfertileStartKey(String isoDay) => isoDay;
+
+/// Domain entry -> export row map. A null note and missing rule snapshot are
+/// omitted; both otherwise ride under the documented additive keys.
+Map<String, Object?> infertileStartEntryToExportRow(InfertileStartEntry entry) {
+  return {
+    'effective_from': formatIsoDay(entry.effectiveFrom),
+    'days': entry.days,
+    if (entry.note != null) 'note': entry.note,
+    ...?entry.ruleAtEntry?.toJson(),
+  };
+}
+
+/// Row map -> [InfertileStartEntry], or null when structurally invalid
+/// (broken/missing day or missing/non-integer/negative days). A malformed
+/// optional rule snapshot drops to null without dropping the value row; a
+/// non-string note likewise becomes null.
+InfertileStartEntry? tryInfertileStartEntryFromExport(
+  Map<String, Object?> row,
+) {
+  final day = row['effective_from'] is String
+      ? tryParseIsoDay(row['effective_from'] as String)
+      : null;
+  final days = row['days'];
+  if (day == null || days is! int || days < 0) return null;
+  return InfertileStartEntry(
+    effectiveFrom: day,
+    days: days,
+    note: row['note'] is String ? row['note'] as String : null,
+    ruleAtEntry: RuleSnapshot.tryFromJson(row),
+  );
+}
 
 /// Row map -> [MeasurementMethodSnapshot], or null when structurally
 /// invalid (bad/missing day, unknown `method` token). SHARED by the merge
@@ -637,6 +719,7 @@ ImportSummary planMerge(
   required Set<String> existingEntryKeys,
   required Set<String> existingMarkKeys,
   required Set<String> existingMethodKeys,
+  Set<String> existingInfertileStartKeys = const {},
   required List<CustomCategory> existingCustomCategories,
 }) {
   var entriesNew = 0;
@@ -650,9 +733,14 @@ ImportSummary planMerge(
   var methodsOverwritten = 0;
   var methodsInvalid = 0;
   var duplicateMethodRows = 0;
+  var infertileStartsNew = 0;
+  var infertileStartsOverwritten = 0;
+  var infertileStartsInvalid = 0;
+  var duplicateInfertileStartRows = 0;
 
   final seenEntryKeys = <String>{};
   final seenMethodKeys = <String>{};
+  final seenInfertileStartKeys = <String>{};
 
   for (final row in doc.entries) {
     // Same field-level gates as the shared export-row decoder
@@ -724,6 +812,25 @@ ImportSummary planMerge(
     }
   }
 
+  for (final row in doc.infertileStarts) {
+    final entry = tryInfertileStartEntryFromExport(row);
+    if (entry == null) {
+      infertileStartsInvalid++;
+      continue;
+    }
+    final key = importInfertileStartKey(formatIsoDay(entry.effectiveFrom));
+    if (seenInfertileStartKeys.contains(key)) {
+      duplicateInfertileStartRows++;
+      continue;
+    }
+    seenInfertileStartKeys.add(key);
+    if (existingInfertileStartKeys.contains(key)) {
+      infertileStartsOverwritten++;
+    } else {
+      infertileStartsNew++;
+    }
+  }
+
   final categories = mergeCustomCategoryDefinitions(
     existingCustomCategories,
     doc.customCategories,
@@ -741,6 +848,10 @@ ImportSummary planMerge(
     methodsOverwritten: methodsOverwritten,
     methodsInvalid: methodsInvalid,
     duplicateMethodRows: duplicateMethodRows,
+    infertileStartsNew: infertileStartsNew,
+    infertileStartsOverwritten: infertileStartsOverwritten,
+    infertileStartsInvalid: infertileStartsInvalid,
+    duplicateInfertileStartRows: duplicateInfertileStartRows,
     customCategories: categories.categories,
     customCategoriesChanged: categories.changed,
     customCategoriesAdded: categories.added,

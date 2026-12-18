@@ -1,7 +1,8 @@
-// The app's drift database (schema version 15, profile-free).
+// The app's drift database (schema version 16, profile-free).
 //
 // File organization: the DAO files (entries_dao.dart, marks_dao.dart,
-// measurement_methods_dao.dart, settings_dao.dart) are
+// measurement_methods_dao.dart, infertile_start_entries_dao.dart,
+// settings_dao.dart) are
 // PARTS of this library. That is the standard drift layout when DAOs
 // reference generated data classes — drift writes all data
 // classes/companions and the _$DaoMixin classes into a single
@@ -16,6 +17,7 @@
 import 'package:drift/drift.dart';
 
 import '../domain/date_only.dart';
+import '../domain/infertile_start.dart';
 import '../domain/measurement_method.dart';
 import '../domain/models.dart';
 import 'converters.dart';
@@ -25,13 +27,26 @@ import 'tables.dart';
 part 'cycle_database.g.dart';
 
 part 'entries_dao.dart';
+part 'infertile_start_entries_dao.dart';
 part 'marks_dao.dart';
 part 'measurement_methods_dao.dart';
 part 'settings_dao.dart';
 
 @DriftDatabase(
-  tables: [CycleEntries, UserMarks, AppSettings, MeasurementMethods],
-  daos: [EntriesDao, MarksDao, MeasurementMethodsDao, SettingsDao],
+  tables: [
+    CycleEntries,
+    UserMarks,
+    AppSettings,
+    MeasurementMethods,
+    InfertileStartEntries,
+  ],
+  daos: [
+    EntriesDao,
+    MarksDao,
+    MeasurementMethodsDao,
+    InfertileStartEntriesDao,
+    SettingsDao,
+  ],
 )
 class CycleDatabase extends _$CycleDatabase {
   // Accepts any QueryExecutor; tests pass NativeDatabase.memory(), the
@@ -40,25 +55,32 @@ class CycleDatabase extends _$CycleDatabase {
   CycleDatabase(super.executor);
 
   /// A UI-level reset (the settings pane's danger card): deletes everything
-  /// from the TRACKED data tables — cycle_entries, user_marks and
-  /// measurement_methods, all inside ONE transaction (all-or-nothing) —
-  /// and reports the removed row counts. It is deliberately NOT part of
-  /// the domain export/import module
+  /// from the TRACKED data tables — cycle_entries, user_marks,
+  /// measurement_methods and infertile_start_entries, all inside ONE
+  /// transaction (all-or-nothing) — and reports the removed row counts. It
+  /// is deliberately NOT part of the domain export/import module
   /// (that one transfers data; this wipes it) and it deliberately touches
   /// NO app_settings row: settings are user choices (language, theme,
   /// temperature range…), and the onboarding flag must stay so the
   /// completed welcome page does not replay after a data wipe.
-  Future<({int entries, int marks, int methods})> deleteAllTrackedData() {
+  Future<({int entries, int marks, int methods, int infertileStarts})>
+  deleteAllTrackedData() {
     return transaction(() async {
       final entries = await entriesDao.deleteAll();
       final marks = await marksDao.deleteAll();
       final methods = await measurementMethodsDao.deleteAll();
-      return (entries: entries, marks: marks, methods: methods);
+      final infertileStarts = await infertileStartEntriesDao.deleteAll();
+      return (
+        entries: entries,
+        marks: marks,
+        methods: methods,
+        infertileStarts: infertileStarts,
+      );
     });
   }
 
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 16;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -144,6 +166,14 @@ class CycleDatabase extends _$CycleDatabase {
           "UPDATE user_marks SET mark_type = 'temperatureRise' "
           "WHERE mark_type = 'firstHigherMeasurement'",
         );
+      }
+
+      if (from < 16) {
+        // The infertile-start history table is NEW in v16; existing tracked
+        // data is untouched. Its effective-day unique index belongs to the
+        // same delta and is created with the table.
+        await m.createTable(infertileStartEntries);
+        await m.createIndex(infertileStartEntriesEffectiveFromUnique);
       }
     },
     // SQLite only enforces FOREIGN KEY constraints when the pragma is

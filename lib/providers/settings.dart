@@ -14,6 +14,7 @@ import '../domain/backup_reminder.dart';
 import '../domain/custom_categories.dart';
 import '../domain/diary_track.dart';
 import '../domain/export_import.dart';
+import '../domain/infertile_start.dart';
 import '../domain/temperature_range.dart';
 import 'backup.dart';
 import 'database.dart';
@@ -127,6 +128,19 @@ class EarliestFirstHigherCycleDayOutsideAppNotifier
   int? build() => null;
   @override
   void set(int? value) => state = value;
+}
+
+/// The user's remembered cycle regularity for the "Unfruchtbare Zeit am
+/// Zyklusanfang" memory path; [CycleMemoryBasis.notGiven] until answered.
+///
+/// Persisted exactly as [localeProvider] (registrar-table entry below).
+@Riverpod(keepAlive: true)
+class CycleMemoryBasisNotifier extends _$CycleMemoryBasisNotifier
+    implements SettableSetting<CycleMemoryBasis> {
+  @override
+  CycleMemoryBasis build() => CycleMemoryBasis.notGiven;
+  @override
+  void set(CycleMemoryBasis value) => state = value;
 }
 
 /// Whether the onboarding page has been completed ("Weiter" tapped). The
@@ -303,6 +317,13 @@ final _persistedSettings = <PersistedSetting>[
     fromSnapshot: (snapshot) => snapshot.earliestFirstHigherCycleDayOutsideApp,
     persist: (store, value) =>
         store.persistEarliestFirstHigherCycleDayOutsideApp(value),
+  ),
+  PersistedSetting.bind(
+    provider: cycleMemoryBasisProvider,
+    notifier: cycleMemoryBasisProvider.notifier,
+    untouched: CycleMemoryBasis.notGiven,
+    fromSnapshot: (snapshot) => snapshot.cycleMemoryBasis,
+    persist: (store, value) => store.persistCycleMemoryBasis(value),
   ),
   PersistedSetting.bind(
     provider: pdfExportNameProvider,
