@@ -97,8 +97,6 @@ void main() {
     List<CycleMark> marks = const [],
     List<MeasurementMethodSnapshot> measurementSnapshots = const [],
     Stream<List<MeasurementMethodSnapshot>>? measurementSnapshotsStream,
-    List<InfertileStartEntry> infertileStartEntries = const [],
-    Stream<List<InfertileStartEntry>>? infertileStartEntriesStream,
     List<CapturedRun>? runSink,
     VoidCallback? onExport,
     TemperatureRange? temperatureRange,
@@ -119,9 +117,7 @@ void main() {
               measurementSnapshotsStream ?? Stream.value(measurementSnapshots),
         ),
         infertileStartEntriesProvider.overrideWith(
-          (ref) =>
-              infertileStartEntriesStream ??
-              Stream.value(infertileStartEntries),
+          (ref) => Stream.value(const <InfertileStartEntry>[]),
         ),
         // The grouping's injected clock (see nowProvider — test seam):
         // pinned so fixtures far from the wall clock stay deterministic.

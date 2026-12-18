@@ -13,11 +13,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/chart_pump.dart';
 import 'support/finders.dart';
+import 'support/viewport.dart';
 
 // Widget tests of the „Unfruchtbare Zeit am Zyklusanfang“ glyph on the cycle
 // chart: the top annotation span in the evaluation color, the vertical end
-// tick only when the limit is reached, the localized day-count label at day
-// 1, and the warning state that keeps the geometry intact.
+// tick when the limit is reached (including a clamped completed-cycle end;
+// no tick on a trailing cycle before its limit), the localized day-count
+// label at day 1, and the warning state that keeps the geometry intact.
 
 final _jan1 = DateTime.utc(2026, 1, 1);
 final _jan15 = DateTime.utc(2026, 1, 15);
@@ -127,6 +129,30 @@ void main() {
       final labelRect = tester.getRect(_label(_jan1));
       expect(labelRect.left, greaterThanOrEqualTo(chartRect.left - 0.5));
       expect(labelRect.left, lessThan(chartRect.left + columnWidth));
+    },
+  );
+
+  testWidgets(
+    'a label at the rightmost cycle column stays inside its cycle span',
+    (tester) async {
+      useNarrowPhoneViewport(tester);
+      final last = _jan1.add(const Duration(days: 19));
+      await pumpChart(
+        tester,
+        chartHarness(
+          entries: _dailyEntries(_jan1, 20),
+          marks: _cycleStarts([_jan1, last]),
+          infertileStartEntries: [_entry(last, 8)],
+          locale: const Locale('de'),
+        ),
+      );
+
+      final chartRect = tester.getRect(find.byType(LineChart));
+      final labelRect = tester.getRect(_label(last));
+      expect(labelRect.left, greaterThanOrEqualTo(chartRect.left - 0.5));
+      expect(labelRect.right, lessThanOrEqualTo(chartRect.right + 0.5));
+      expect(_labelText(tester, last), '8 Tage');
+      expect(tester.takeException(), isNull);
     },
   );
 

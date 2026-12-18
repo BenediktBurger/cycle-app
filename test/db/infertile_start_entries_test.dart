@@ -36,7 +36,7 @@ void main() {
         effectiveFrom: DateTime(2026, 3, 1),
         days: 6,
       );
-      expect(
+      await expectLater(
         db.customStatement(
           'INSERT INTO infertile_start_entries (effective_from, days) '
           'VALUES (20513, 4)',

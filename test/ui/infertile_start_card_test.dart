@@ -208,13 +208,10 @@ void main() {
       );
 
       expect(currentValue(), findsOneWidget);
-      final value = textOf(tester, currentValue());
       expect(
-        value,
-        anyOf(
-          de.settingsInfertileStartNoEntry,
-          de.settingsInfertileStartNoCurrentCycle,
-        ),
+        textOf(tester, currentValue()),
+        de.settingsInfertileStartNoEntry,
+        reason: 'a seeded current cycle exists, so the state is no entry',
       );
     });
 

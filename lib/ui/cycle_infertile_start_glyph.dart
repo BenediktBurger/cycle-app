@@ -23,8 +23,7 @@ extension _InfertileStartGlyphLayer on _CycleChartState {
             widget.infertileStart.shortestCycleLengthOutsideApp,
         memoryBasis: widget.infertileStart.memoryBasis,
       ),
-      firstDay: days.firstDay,
-      dayCount: days.dayCount,
+      days: days,
       cellWidth: _columnWidth!,
       scale: scale,
       color: color,
@@ -38,7 +37,7 @@ extension _InfertileStartChartEquality on _CycleChart {
       other.infertileStart.memoryBasis == infertileStart.memoryBasis &&
       other.infertileStart.shortestCycleLengthOutsideApp ==
           infertileStart.shortestCycleLengthOutsideApp &&
-      other.infertileStart.today == infertileStart.today;
+      DateOnly.sameDay(other.infertileStart.today, infertileStart.today);
 }
 
 const double _infertileStartGlyphBarWidth = 2;
@@ -46,16 +45,14 @@ const double _infertileStartGlyphBarWidth = 2;
 final class _InfertileStartGlyphOverlay extends StatelessWidget {
   const _InfertileStartGlyphOverlay({
     required this.glyphs,
-    required this.firstDay,
-    required this.dayCount,
+    required this.days,
     required this.cellWidth,
     required this.scale,
     required this.color,
   });
 
   final List<InfertileStartGlyph> glyphs;
-  final DateTime firstDay;
-  final int dayCount;
+  final _ChartDays days;
   final double cellWidth;
   final CycleChartScale scale;
   final Color color;
@@ -65,6 +62,8 @@ final class _InfertileStartGlyphOverlay extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final bandHeight = scale.pixelFor(scale.max - suzBarHangSpanDegrees);
+    final firstDay = days.firstDay;
+    final dayCount = days.dayCount;
     final children = <Widget>[];
     for (final glyph in glyphs) {
       final startIndex = DateOnly.daysBetween(glyph.cycleStart, firstDay);
@@ -114,35 +113,49 @@ final class _InfertileStartGlyphOverlay extends StatelessWidget {
           : glyph.exceedsRuleBound
           ? l10n.cycleInfertileStartWarningOverBound
           : null;
+      final nextBoundary = nextCycleBoundaryIndex(
+        index: startIndex,
+        dayCount: dayCount,
+        isBoundary: days.isCycleBoundary,
+      );
       children.add(
         Positioned(
           left: startIndex * cellWidth,
           top: _infertileStartGlyphBarWidth,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                l10n.settingsInfertileStartDays(glyph.labelDays),
-                key: ValueKey('infertileStartLabel-$iso'),
-                style: TextStyle(
-                  fontSize: 9,
-                  color: warningText != null ? scheme.error : color,
-                ),
-              ),
-              if (warningText != null)
-                Semantics(
-                  label: warningText,
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 2),
-                    child: Icon(
-                      Icons.warning_amber_rounded,
-                      key: ValueKey('infertileStartWarning-$iso'),
-                      size: 10,
-                      color: scheme.error,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: (nextBoundary - startIndex) * cellWidth,
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    l10n.settingsInfertileStartDays(glyph.labelDays),
+                    key: ValueKey('infertileStartLabel-$iso'),
+                    style: TextStyle(
+                      fontSize: 9,
+                      color: warningText != null ? scheme.error : color,
                     ),
                   ),
-                ),
-            ],
+                  if (warningText != null)
+                    Semantics(
+                      label: warningText,
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 2),
+                        child: Icon(
+                          Icons.warning_amber_rounded,
+                          key: ValueKey('infertileStartWarning-$iso'),
+                          size: 10,
+                          color: scheme.error,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
       );

@@ -206,7 +206,7 @@ final class _ZyklusScreenState extends ConsumerState<ZyklusScreen> {
       shortestCycleLengthOutsideApp: ref.watch(
         shortestCycleLengthOutsideAppProvider,
       ),
-      today: ref.watch(nowProvider)(),
+      today: DateOnly.normalize(ref.watch(nowProvider)()),
     );
     final panelDay = ref.watch(cycleDayPanelProvider);
     if (panelDay != null) _scheduleDockMeasure();

@@ -704,11 +704,12 @@ CustomCategoryMerge mergeCustomCategoryDefinitions(
 
 /// Plans the import of [doc] into an existing dataset.
 ///
-/// [existingEntryKeys] / [existingMarkKeys] / [existingMethodKeys] contain
-/// the keys of all rows already on the device (built with
-/// [importEntryKey]/[importMarkKey]/[importMethodKey]);
-/// [existingCustomCategories] is the definitions list the settings row
-/// holds. The `profile_id` / `profiles` keys of old documents are NOT read
+/// [existingEntryKeys] / [existingMarkKeys] / [existingMethodKeys] /
+/// [existingInfertileStartKeys] contain the keys of all rows already on the
+/// device (built with [importEntryKey]/[importMarkKey]/[importMethodKey]/
+/// [importInfertileStartKey]); [existingCustomCategories] is the definitions
+/// list the settings row holds. The `profile_id` / `profiles` keys of old
+/// documents are NOT read
 /// here (accepted and ignored — rows merge by day / (day, mark_type), and
 /// two rows that differ only by profile on the same day collapse onto one
 /// key: first occurrence wins, extras count as duplicates). Only counts
@@ -719,7 +720,7 @@ ImportSummary planMerge(
   required Set<String> existingEntryKeys,
   required Set<String> existingMarkKeys,
   required Set<String> existingMethodKeys,
-  Set<String> existingInfertileStartKeys = const {},
+  required Set<String> existingInfertileStartKeys,
   required List<CustomCategory> existingCustomCategories,
 }) {
   var entriesNew = 0;

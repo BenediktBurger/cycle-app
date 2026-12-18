@@ -1,6 +1,6 @@
 // The cycle screen's temperature curve: chart widget and scroll-window
-// state, day header, ordinal badges, temperature scale, frozen left rail,
-// half-degree formatting. Part of the cycle.dart library.
+// state, day header, temperature scale, frozen left rail, half-degree
+// formatting. Part of the cycle.dart library.
 
 part of 'cycle.dart';
 

@@ -22,6 +22,21 @@ import 'package:cycle_app/domain/models.dart';
 import 'package:cycle_app/domain/mucus.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+ImportSummary planMergeWithDefaults(
+  ExportBlob doc, {
+  Set<String> existingEntryKeys = const {},
+  Set<String> existingMarkKeys = const {},
+  Set<String> existingMethodKeys = const {},
+  List<CustomCategory> existingCustomCategories = const [],
+}) => planMerge(
+  doc,
+  existingEntryKeys: existingEntryKeys,
+  existingMarkKeys: existingMarkKeys,
+  existingMethodKeys: existingMethodKeys,
+  existingInfertileStartKeys: const {},
+  existingCustomCategories: existingCustomCategories,
+);
+
 void main() {
   // A real-world export (from the actual app, bleeding values 4/3 and all)
   // must keep loading through the whole evolution — canary, not coverage.
@@ -175,7 +190,7 @@ void main() {
         exportedAt: DateTime.utc(2026, 9, 15),
       );
 
-      final summary = planMerge(
+      final summary = planMergeWithDefaults(
         doc,
         existingEntryKeys: {'2026-03-05'},
         existingMarkKeys: {'2026-03-03|baseline'},
@@ -205,13 +220,7 @@ void main() {
         exportedAt: DateTime.utc(2026, 9, 15),
       );
 
-      final summary = planMerge(
-        doc,
-        existingEntryKeys: {},
-        existingMarkKeys: {},
-        existingMethodKeys: {},
-        existingCustomCategories: const [],
-      );
+      final summary = planMergeWithDefaults(doc);
 
       // The plan counts EXACTLY what the writer will write: the two
       // unparsable rows land in the invalid bucket, only the valid one is
@@ -232,13 +241,7 @@ void main() {
         exportedAt: DateTime.utc(2026, 9, 15),
       );
 
-      final summary = planMerge(
-        doc,
-        existingEntryKeys: {},
-        existingMarkKeys: {},
-        existingMethodKeys: {},
-        existingCustomCategories: const [],
-      );
+      final summary = planMergeWithDefaults(doc);
       expect(summary.duplicateEntryRows, 1);
       // The first occurrence wins; the later one is the counted duplicate.
       expect(summary.entriesNew, 1);
@@ -264,13 +267,7 @@ void main() {
         exportedAt: DateTime.utc(2026, 9, 15),
       );
 
-      final summary = planMerge(
-        doc,
-        existingEntryKeys: {},
-        existingMarkKeys: {},
-        existingMethodKeys: {},
-        existingCustomCategories: const [],
-      );
+      final summary = planMergeWithDefaults(doc);
 
       expect(summary.entriesNew, 1, reason: 'the second row is a duplicate');
       expect(summary.duplicateEntryRows, 1);
@@ -378,13 +375,7 @@ void main() {
           '"marks": []}';
 
       final doc = parseExportJson(sparseJson);
-      final summary = planMerge(
-        doc,
-        existingEntryKeys: {},
-        existingMarkKeys: {},
-        existingMethodKeys: {},
-        existingCustomCategories: const [],
-      );
+      final summary = planMergeWithDefaults(doc);
       expect(summary.entriesInvalid, 0);
       expect(summary.entriesNew, 2);
       expect(summary.entriesWritten, 2);
@@ -472,7 +463,7 @@ void main() {
     );
 
     test('planner: out-of-vocabulary mucus tokens never invalidate a row', () {
-      final summary = planMerge(
+      final summary = planMergeWithDefaults(
         docWithMucus(const {'mucus_sign': 'zzz', 'mucus_quality': 'qqq'}),
         existingEntryKeys: {},
         existingMarkKeys: {},
@@ -558,7 +549,7 @@ void main() {
     test(
       'planner gates unchanged: the minutes field never invalidates a row',
       () {
-        final summary = planMerge(
+        final summary = planMergeWithDefaults(
           ExportBlob(
             entries: const <Map<String, Object?>>[
               {
@@ -698,7 +689,7 @@ void main() {
     });
 
     test('planner: legacy pain/unknown pain keys never invalidate a row', () {
-      final summary = planMerge(
+      final summary = planMergeWithDefaults(
         ExportBlob(
           entries: const <Map<String, Object?>>[
             {
@@ -822,7 +813,7 @@ void main() {
       });
 
       test('planner: sex_timings / cervix_firmness never invalidate a row', () {
-        final summary = planMerge(
+        final summary = planMergeWithDefaults(
           ExportBlob(
             entries: [
               rowWith({'sex_timings': 8, 'cervix_firmness': 'zzz'}),
@@ -900,13 +891,7 @@ void main() {
       );
 
       final doc = parseExportJson(json);
-      final summary = planMerge(
-        doc,
-        existingEntryKeys: {},
-        existingMarkKeys: {},
-        existingMethodKeys: {},
-        existingCustomCategories: const [],
-      );
+      final summary = planMergeWithDefaults(doc);
       expect(
         summary.entriesInvalid,
         0,
@@ -934,13 +919,7 @@ void main() {
           '"entries": [{"date": "2026-03-02", "bleeding": 0}], '
           '"marks": []}';
       final doc = parseExportJson(fullMap);
-      final summary = planMerge(
-        doc,
-        existingEntryKeys: {},
-        existingMarkKeys: {},
-        existingMethodKeys: {},
-        existingCustomCategories: const [],
-      );
+      final summary = planMergeWithDefaults(doc);
       expect(summary.entriesInvalid, 0);
       expect(summary.entriesWritten, 1);
       expect(
@@ -987,13 +966,7 @@ void main() {
 
       for (final version in const [1, 2]) {
         final doc = parseExportJson(jsonEncode(tokenDoc(version).single));
-        final summary = planMerge(
-          doc,
-          existingEntryKeys: {},
-          existingMarkKeys: {},
-          existingMethodKeys: {},
-          existingCustomCategories: const [],
-        );
+        final summary = planMergeWithDefaults(doc);
         expect(
           summary.entriesInvalid,
           1,
@@ -1060,13 +1033,7 @@ void main() {
       expect(doc.marks, markRows);
 
       // First import: both rows count as new writes.
-      final first = planMerge(
-        doc,
-        existingEntryKeys: {},
-        existingMarkKeys: {},
-        existingMethodKeys: {},
-        existingCustomCategories: const [],
-      );
+      final first = planMergeWithDefaults(doc);
       expect(first.marksNew, 2);
       expect(first.marksSkipped, 0);
 
@@ -1080,7 +1047,7 @@ void main() {
             row['mark_type'] as String,
           ),
       };
-      final second = planMerge(
+      final second = planMergeWithDefaults(
         doc,
         existingEntryKeys: const {'2026-01-01', '2026-02-01'},
         existingMarkKeys: existingMarkKeys,
@@ -1165,7 +1132,7 @@ void main() {
     test('planner: the temp_disturbances mask never invalidates a row', () {
       // Coercible field, like mucus/sex_timings: broken junk collapses to
       // 0, the row stays a counted write.
-      final summary = planMerge(
+      final summary = planMergeWithDefaults(
         ExportBlob(
           entries: const <Map<String, Object?>>[
             {
@@ -1255,7 +1222,7 @@ void main() {
 
     test('planner: old exclude_*/mood/desire rows count exactly what the '
         'writer writes', () {
-      final summary = planMerge(
+      final summary = planMergeWithDefaults(
         ExportBlob(
           entries: const <Map<String, Object?>>[
             {
@@ -1286,7 +1253,7 @@ void main() {
         'anything', () {
       // The planner ignores the profile keys entirely (they are not read);
       // only the day / (day, mark_type) gates remain.
-      final summary = planMerge(
+      final summary = planMergeWithDefaults(
         ExportBlob(
           entries: const <Map<String, Object?>>[
             {'profile_id': 7, 'date': '2026-03-01', 'bleeding': 'none'},
@@ -1422,13 +1389,7 @@ void main() {
           '"marks": []}';
       final doc = parseExportJson(oldJson);
       expect(doc.methods, isEmpty);
-      final summary = planMerge(
-        doc,
-        existingEntryKeys: {},
-        existingMarkKeys: {},
-        existingMethodKeys: {},
-        existingCustomCategories: const [],
-      );
+      final summary = planMergeWithDefaults(doc);
       expect(summary.methodsNew, 0);
     });
 
@@ -1460,7 +1421,7 @@ void main() {
     });
 
     test('planMerge counts method rows by the day-keyed overwrite rule', () {
-      final summary = planMerge(
+      final summary = planMergeWithDefaults(
         ExportBlob(
           entries: const [],
           marks: const [],
@@ -1508,7 +1469,7 @@ void main() {
         'method': 'vaginal',
         'thermometer': '   ',
       };
-      final summary = planMerge(
+      final summary = planMergeWithDefaults(
         ExportBlob(
           entries: const [],
           marks: const [],
@@ -1654,7 +1615,7 @@ void main() {
     ImportSummary plan(
       List<CustomCategory> stored,
       List<Map<String, Object?>> rows,
-    ) => planMerge(
+    ) => planMergeWithDefaults(
       ExportBlob(
         entries: const [],
         marks: const [],
@@ -1816,7 +1777,7 @@ void main() {
       expect(absent.customCategories, stored);
       expect(absent.customCategoriesChanged, isFalse);
 
-      final explicitEmpty = planMerge(
+      final explicitEmpty = planMergeWithDefaults(
         parseExportJson(
           '{"schema_version": $exportSchemaVersion, '
           '"exported_at": "2026-09-15T12:00:00Z", '
