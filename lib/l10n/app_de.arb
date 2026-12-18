@@ -470,22 +470,23 @@
   "@settingsObservedCyclesOutsideApp": {
     "description": "Settings card title for the count of cycles the user observed before using this app (e.g. on paper). It shifts the cycle ordinals on the cycle page."
   },
-  "settingsObservedCyclesOutsideAppHelper": "Wie viele Zyklen du vor dieser App beobachtet hast (z. B. auf Papier). Die Zyklus-Nummern auf der Zyklusseite fangen erst nach dieser Zahl an zu zählen.",
   "settingsObservedCyclesOutsideAppError": "Bitte eine ganze Zahl ≥ 0 eingeben",
   "settingsPaperHistory": "Papierhistorie (Zyklen außerhalb dieser App)",
-  "settingsPaperHistoryHelper": "Optional — Werte aus deinem Papierformular (oder einem früheren Tracker). Beobachtete Zyklen, kürzester Zyklus und früheste erste höhere Messung fließen in Statistik und PDF-Export ein. Für den berechneten Vorschlag am Zyklusanfang zählen beobachtete Außenzyklen als abgeschlossene Zyklen (Minus-20); ausgewertete Außenzyklen zählen nur, wenn du sie ausdrücklich einträgst (MDR).",
+  "settingsPaperHistoryHelper": "Optional — Werte aus deinem Papierformular (oder einem früheren Tracker).",
+  "settingsPaperHistoryInfo": "Hier trägst du Zyklen ein, die du außerhalb dieser App beobachtet hast – zum Beispiel auf Papier oder in einem früheren Tracker.\n\nBeobachtete Zyklen sind alle Zyklen, die du außerhalb der App notiert hast. Sie verschieben die Zyklusnummern in der App, fließen in Statistik und PDF-Export ein und zählen beim Vorschlag für die unfruchtbare Zeit am Zyklusanfang als abgeschlossene Zyklen. Der kürzeste Zyklus ist die kürzeste Zykluslänge in Tagen; die früheste erste höhere Messung ist der Zyklustag (ab 1 gezählt), an dem deine Temperatur zum ersten Mal höher liegt. Beide fließen in Statistik und PDF-Export ein. Der kürzeste Zyklus wird außerdem für die Minus-20-Regel gebraucht: Fehlt er, obwohl du beobachtete Zyklen außerhalb eingetragen hast, kann die App den kürzesten Zyklus nicht kennen.\n\nAusgewertet sind nur Zyklen, die du selbst nach der Natürlichen Empfängnisregelung (NER) ausgewertet hast – mit einer Temperaturkurve und einem S in deinem Papierformular. Ein beobachteter Zyklus ist nicht automatisch auch ausgewertet; die App leitet das nicht aus anderen Angaben ab. Ausgewertete Zyklen außerhalb der App fließen in die Hinweise zur unfruchtbaren Zeit am Zyklusanfang ein und zählen mit, wenn die Modifizierte Döring-Regel (MDR) ab zwölf ausgewerteten Zyklen greift. Für die MDR-Regel wird die früheste erste höhere Messung außerhalb nur gebraucht, wenn du ausgewertete Zyklen außerhalb der App einträgst. Fehlt sie dann, kann die App den MDR-Wert nicht berechnen.",
   "settingsEvaluatedCyclesOutsideApp": "Ausgewertete Zyklen außerhalb dieser App",
-  "settingsEvaluatedCyclesOutsideAppHelper": "Nur wenn du eine Temperaturkurve mit S-Auswertung (nach NER) außerhalb dieser App selbst ausgewertet hast und die Zahl hier ausdrücklich einträgst; die App leitet sie nicht aus anderen Angaben ab. Ausgewertete Außenzyklen sind eine Teilmenge deiner beobachteten Außenzyklen und zählen für die 12-Zyklen-Grenze der MDR-Regel — beobachtete Zyklen außerhalb zählen nie als ausgewertet.",
   "settingsEvaluatedCyclesOutsideAppError": "Bitte eine ganze Zahl ≥ 0 eingeben",
   "settingsInfertileStartTitle": "Unfruchtbare Zeit am Zyklusanfang",
-  "settingsInfertileStartRuleHelper": "Berechneter Vorschlag: MDR · Minus-20 · 6-Tage aus deinen erfassten Zyklen. Die App rechnet und warnt, ändert deinen Wert aber nie. Dein Wissen über Zykluslängen aus Buch oder Kurs kannst du als eigene Grundlage nutzen — die App fragt es nicht mehr ab. Unfruchtbare Zeit am Zyklusanfang ist nicht 100 % sicher.",
-  "settingsInfertileStartCurrentValueSummary": "Aktueller Wert: {value} ({rule})",
-  "settingsInfertileStartCurrentValueNoRule": "Aktueller Wert: {value}",
+  "settingsInfertileStartSafetyHint": "Die App unterstützt dich mit Hinweisen, entscheidet aber nicht. Die unfruchtbare Zeit am Zyklusanfang ist nach den NER-Regeln nicht 100 % sicher.",
+  "settingsInfertileStartInfo": "Hier legst du fest, wie viele Tage du am Anfang eines Zyklus als unfruchtbar annimmst. Die App unterstützt dich mit Hinweisen, entscheidet aber nicht: Die unfruchtbare Zeit am Zyklusanfang ist nach den NER-Regeln nicht 100 % sicher.\n\nDie Hinweise basieren auf MDR · Minus-20 · 6-Tage.\n\nDie Modifizierte Döring-Regel (MDR) gilt ab zwölf ausgewerteten Zyklen – also Zyklen, die du selbst nach der Natürlichen Empfängnisregelung (NER) mit einer Temperaturkurve und einem S ausgewertet hast. Sie nutzt die früheste erste höhere Messung – den frühesten Zyklustag, an dem deine Temperatur höher liegt. Zyklen außerhalb der App zählen dabei nur, wenn du sie in der Papierhistorie einträgst; beobachtete Zyklen außerhalb der App sind nie automatisch ausgewertet.\n\nDie Minus-20-Regel gilt ab zwölf abgeschlossenen Zyklen (früheren Zyklen) und nutzt den kürzesten Zyklus, also die kürzeste Zykluslänge in Tagen. Beobachtete Zyklen außerhalb der App zählen als abgeschlossene Zyklen; der kürzeste Zyklus außerhalb fließt mit ein.\n\nDie 6-Tage-Regel begrenzt das Ergebnis auf höchstens sechs Tage.\n\nFehlen nötige Angaben zu Zyklen außerhalb der App, kann die App die betroffene Regel nicht anwenden; dann greift eine andere Regel oder sie zeigt keinen berechneten Vorschlag.",
+  "settingsInfertileStartRuleHelper": "Wie viele Tage du am Anfang eines Zyklus als unfruchtbar annimmst – basierend auf MDR · Minus-20 · 6-Tage. Die App unterstützt dich mit Hinweisen, entscheidet aber nicht. Die unfruchtbare Zeit am Zyklusanfang ist nach den NER-Regeln nicht 100 % sicher.",
+  "settingsInfertileStartCurrentValue": "Aktueller Wert: {value}",
+  "settingsInfertileStartNoteSuffix": "({note})",
   "settingsInfertileStartCurrentNoEntry": "Aktueller Wert: Kein Eintrag",
   "settingsInfertileStartCurrentNoCycle": "Aktueller Wert: Noch kein Zyklus vorhanden.",
   "settingsInfertileStartValidSince": "Gültig seit {date}",
   "settingsInfertileStartDays": "{days, plural, =1{1 Tag} other{{days} Tage}}",
-  "settingsInfertileStartRuleDoring": "MDR",
+  "settingsInfertileStartRuleDoring": "Modifizierte Döring-Regel (MDR)",
   "settingsInfertileStartRuleMinus20": "Minus-20-Regel",
   "settingsInfertileStartRuleSixDay": "6-Tage-Regel",
   "settingsInfertileStartRuleNotEstablished": "nicht gesichert",
@@ -495,7 +496,6 @@
   "settingsInfertileStartHistoryStoredRule": "Beim Speichern: {rule}",
   "settingsInfertileStartLiveRuleCheck": "Berechneter Vorschlag: {rule}",
   "settingsInfertileStartWarning": "Gespeicherter Wert: {days} — über dem berechneten Vorschlag ({rule}). Der Wert bleibt unverändert erhalten.",
-  "settingsInfertileStartPaperHistoryNote": "Papierhistorie wird hier nur gelesen: Beobachtete Zyklen außerhalb der App zählen als abgeschlossene Zyklen für die Minus-20-Regel, aber nie als ausgewertete Zyklen. Ausgewertete Zyklen außerhalb zählen nur, wenn du sie im Papierformular ausdrücklich einträgst, und dann für die 12-Zyklen-Grenze der MDR-Regel. Ein kürzester Zyklus außerhalb fließt in Minus-20 ein; fehlt er bei vorhandenen Außenzyklen, bleibt der kürzeste Zyklus unbekannt. Die früheste erste höhere Messung außerhalb fließt nur in die MDR-Regel ein, wenn ausgewertete Außenzyklen eingetragen sind; fehlt sie dann, bleibt der MDR-Wert unbekannt. Unfruchtbare Zeit am Zyklusanfang ist nicht 100 % sicher.",
   "settingsInfertileStartAdd": "Eintrag hinzufügen",
   "settingsInfertileStartAddNew": "Neuen Eintrag anlegen",
   "settingsInfertileStartEdit": "Eintrag bearbeiten",
@@ -511,10 +511,10 @@
   "settingsInfertileStartDialogWarning": "{days} — über dem berechneten Vorschlag ({rule}). Du kannst den Wert unverändert speichern.",
   "settingsPaperShortestCycleLength": "Kürzester Zyklus",
   "settingsPaperShortestCycleLengthError": "Bitte eine ganze Zahl ≥ 1 eingeben",
-  "settingsPaperShortestCycleLengthHelper": "Der kürzeste Zyklus aus deinem Papierformular, als Länge in Tagen.",
+  "settingsPaperShortestCycleLengthHelper": "Länge in Tagen.",
   "settingsPaperEarliestFirstHigher": "Früheste erste höhere Messung",
   "settingsPaperEarliestFirstHigherError": "Bitte eine ganze Zahl ≥ 1 eingeben",
-  "settingsPaperEarliestFirstHigherHelper": "Die früheste erste höhere Messung aus deinem Papierformular, als Zyklustag (Zählung ab 1). Sie fließt nur in die MDR-Regel ein, wenn ausgewertete Zyklen außerhalb dieser App eingetragen sind; fehlt sie dann, bleibt der MDR-Wert unbekannt.",
+  "settingsPaperEarliestFirstHigherHelper": "Zyklustag (Zählung ab 1).",
   "cycleOrdinal": "Zyklus {n}",
   "@cycleOrdinal": {
     "placeholders": {
@@ -1064,7 +1064,7 @@
         "type": "String"
       }
     },
-    "description": "Tooltip- und Semantics-Label der Info-Schaltfläche an einer Abschnittsüberschrift des Tagebuch-Eingabeformulars; als {topic} wird der jeweilige Abschnittstitel eingesetzt."
+    "description": "Tooltip- und Semantics-Label der Info-Schaltfläche an einer Abschnitts- oder Kartenüberschrift (Tagebuch-Eingabeformular und Einstellungen); als {topic} wird der jeweilige Titel eingesetzt."
   },
   "termCervix": "Muttermund",
   "@termCervix": {

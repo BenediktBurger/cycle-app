@@ -18,10 +18,11 @@ import 'support/finders.dart';
 import 'support/viewport.dart';
 
 // Widget tests of the „Unfruchtbare Zeit am Zyklusanfang“ glyph on the cycle
-// chart: the top annotation span in the evaluation color, the vertical end
-// tick when the limit is reached (including a clamped completed-cycle end;
-// no tick on a trailing cycle before its limit), the localized day-count
-// label at day 1, and the warning state that keeps the geometry intact.
+// chart: the annotation span on the shared lane in the evaluation color, the
+// vertical end tick between the sex and peak rows when the limit is reached
+// (including a clamped completed-cycle end; no tick on a trailing cycle
+// before its limit), the localized day-count label at day 1, and the warning
+// state that keeps the geometry intact.
 
 final _jan1 = DateTime.utc(2026, 1, 1);
 final _jan15 = DateTime.utc(2026, 1, 15);

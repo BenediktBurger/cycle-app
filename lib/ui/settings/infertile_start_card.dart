@@ -9,24 +9,19 @@ import '../../domain/infertile_start_rule.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../infertile_start_dialog.dart';
+import '../section_header.dart';
 
 String _currentValueLabel(
   AppLocalizations l10n,
   Cycle? currentCycle,
   InfertileStartEntry? currentEntry,
-  InfertileStartRuleResult? liveRule,
 ) {
   if (currentCycle == null) return l10n.settingsInfertileStartCurrentNoCycle;
   if (currentEntry == null) {
     return l10n.settingsInfertileStartCurrentNoEntry;
   }
-  final days = l10n.settingsInfertileStartDays(currentEntry.days);
-  if (liveRule == null) {
-    return l10n.settingsInfertileStartCurrentValueNoRule(days);
-  }
-  return l10n.settingsInfertileStartCurrentValueSummary(
-    days,
-    infertileStartRuleName(l10n, liveRule.kind),
+  return l10n.settingsInfertileStartCurrentValue(
+    l10n.settingsInfertileStartDays(currentEntry.days),
   );
 }
 
@@ -91,21 +86,38 @@ final class InfertileStartCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              l10n.settingsInfertileStartTitle,
-              style: Theme.of(context).textTheme.titleSmall,
+            SectionHeader(
+              title: l10n.settingsInfertileStartTitle,
+              info: l10n.settingsInfertileStartInfo,
+              infoKey: const ValueKey('infertileStartInfo'),
             ),
             const SizedBox(height: 4),
             Text(
-              l10n.settingsInfertileStartRuleHelper,
-              key: const ValueKey('infertileStartRuleHelper'),
+              l10n.settingsInfertileStartSafetyHint,
+              key: const ValueKey('infertileStartSafetyHint'),
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 8),
-            Text(
-              _currentValueLabel(l10n, currentCycle, currentEntry, liveRule),
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: _currentValueLabel(l10n, currentCycle, currentEntry),
+                  ),
+                  if (currentEntry?.note case final note?) ...[
+                    const TextSpan(text: ' '),
+                    TextSpan(
+                      text: l10n.settingsInfertileStartNoteSuffix(note),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        fontStyle: FontStyle.italic,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
               key: const ValueKey('infertileStartCurrentValue'),
-              style: Theme.of(context).textTheme.titleMedium,
+              style: Theme.of(context).textTheme.bodyMedium,
             ),
             if (currentEntry != null)
               Text(
@@ -115,12 +127,6 @@ final class InfertileStartCard extends ConsumerWidget {
                   ),
                 ),
                 key: const ValueKey('infertileStartValidSince'),
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            if (currentEntry?.note case final note?)
-              Text(
-                note,
-                key: const ValueKey('infertileStartCurrentNote'),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             if (liveRule != null)
@@ -156,12 +162,6 @@ final class InfertileStartCard extends ConsumerWidget {
               onPressed: () => showInfertileStartDialog(context),
               icon: const Icon(Icons.add),
               label: Text(l10n.settingsInfertileStartAddNew),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              l10n.settingsInfertileStartPaperHistoryNote,
-              key: const ValueKey('infertileStartPaperHistoryNote'),
-              style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 12),
             Text(

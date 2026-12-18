@@ -449,10 +449,20 @@ void main() {
       expect(ruleHelper(), findsOneWidget);
       final helperText = textOf(tester, ruleHelper())!;
       expect(helperText, contains('MDR · Minus-20 · 6-Tage'));
-      expect(helperText, contains('Berechneter Vorschlag'));
-      expect(helperText, contains('Buch'));
-      expect(helperText, contains('Kurs'));
-      expect(helperText, contains('nicht 100 % sicher'));
+      expect(
+        helperText,
+        contains(
+          'Die App unterstützt dich mit Hinweisen, entscheidet aber nicht',
+        ),
+      );
+      expect(helperText, contains('nach den NER-Regeln nicht 100 % sicher'));
+      expect(helperText, isNot(contains('gibt nur Hinweise')));
+      expect(helperText, isNot(contains('ausdrücklich')));
+      expect(helperText, isNot(contains('SUZ')));
+      expect(helperText, isNot(contains('Buch')));
+      expect(helperText, isNot(contains('Kurs')));
+      expect(helperText, isNot(contains('fragt es nicht mehr ab')));
+      expect(helperText, isNot(contains('Berechneter Vorschlag')));
       expect(helperText, isNot(contains('Regelvorschlag')));
       expect(helperText, isNot(contains('Live-Prüfung')));
       expect(
@@ -493,11 +503,26 @@ void main() {
       await openAddDialog(tester);
 
       final helperText = textOf(tester, ruleHelper())!;
-      expect(helperText, contains('Calculated suggestion'));
+      expect(
+        helperText,
+        contains(
+          'How many days at the beginning of a cycle you assume to be '
+          'infertile',
+        ),
+      );
       expect(helperText, contains('MDR · Minus-20 · 6-Tage'));
-      expect(helperText, contains('book'));
-      expect(helperText, contains('course'));
-      expect(helperText, contains('not 100% safe'));
+      expect(
+        helperText,
+        contains('The app supports you with hints but does not decide'),
+      );
+      expect(helperText, contains('not 100% safe under the NER rules'));
+      expect(helperText, isNot(contains('only gives hints')));
+      expect(helperText, isNot(contains('explicitly')));
+      expect(helperText, isNot(contains('SUZ')));
+      expect(helperText, isNot(contains('book')));
+      expect(helperText, isNot(contains('course')));
+      expect(helperText, isNot(contains('no longer asks')));
+      expect(helperText, isNot(contains('Calculated suggestion')));
       expect(helperText, isNot(contains('Rule suggestion')));
       expect(
         textOf(tester, liveCheck()),
@@ -530,10 +555,14 @@ void main() {
 
       expect(
         textOf(tester, liveCheck()),
-        'Berechneter Vorschlag: '
-        '${ruleText(de.settingsInfertileStartRuleDoring, 6)}',
+        'Berechneter Vorschlag: Modifizierte Döring-Regel (MDR) — '
+        'höchstens 6 Tage',
       );
       expect(warning(), findsOneWidget);
+      expect(
+        textOf(tester, warning()),
+        contains('Modifizierte Döring-Regel (MDR)'),
+      );
       expect(
         tester.widget<FilledButton>(saveButton()).onPressed,
         isNotNull,

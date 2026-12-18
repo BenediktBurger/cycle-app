@@ -102,11 +102,11 @@ every rule detail of the book has been audited page by page.
   strictly before the governed cycle in observation order — the governed
   cycle's own first circled higher measurement is excluded and feeds the
   next cycle. Rule selection is data-based with no remembered-cycle-length
-  setting: the user's knowledge of cycle lengths from the book or course
-  remains their own basis and is not asked for. Modifizierte Döring-Regel
-  takes precedence at twelve evaluated cycles with known `E`; evaluated
-  cycles are in-app evaluated mark-opened cycles plus the explicitly entered
-  paper-history count (`evaluatedCyclesOutsideApp`). Döring's `E` folds in
+  setting. Modifizierte Döring-Regel (MDR) takes precedence at twelve
+  evaluated cycles with known `E`; evaluated cycles are in-app evaluated
+  mark-opened cycles plus the explicitly entered paper-history count
+  (`evaluatedCyclesOutsideApp`), and evaluated outside cycles feed the
+  beginning-of-cycle infertility hints. Döring's `E` folds in
   the outside earliest first-higher day (`minRecordedFact`) only when
   evaluated cycles outside are entered; if evaluated outside cycles exist
   but that day is missing, `E` stays unknown and Döring does not fire. The
@@ -116,9 +116,13 @@ every rule detail of the book has been audited page by page.
   the 6-day bound through the capped Minus-20 result (the stored/exported
   `sixDay` token is legacy read/display only and is never produced by a new
   evaluation). Otherwise no bound is established — never a silent 6-day
-  assumption. Settings copy presents the computed bound as a calculated
-  suggestion and states that beginning-of-cycle infertile time is not 100%
-  safe.
+  assumption. Settings copy presents the app as hint-only — it gives hints
+  but does not decide — states that beginning-of-cycle infertile time is
+  not 100% safe, shows only the stored day count on the current-value line,
+  and lets the calculated suggestion carry the rule; the suggestion,
+  warnings and saved history use the full localized Döring name (de
+  „Modifizierte Döring-Regel (MDR)“, en „Modified Döring rule (MDR)“) while
+  the helper keeps the compact `MDR · Minus-20 · 6-Tage` rule list.
 
 ## Implementation map
 

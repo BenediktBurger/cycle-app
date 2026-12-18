@@ -1,7 +1,7 @@
-// The dedicated "Unfruchtbare Zeit am Zyklusanfang" settings card: prominent
-// current value, effective-dated history with stored rule snapshots,
-// add/edit/delete actions through the provider CRUD seam, the read-only
-// paper-history honesty note and the calculated suggestion with its
+// The dedicated "Unfruchtbare Zeit am Zyklusanfang" settings card: title with
+// info affordance and short safety hint, current value with inline user note,
+// effective-dated history with stored rule snapshots, add/edit/delete actions
+// through the provider CRUD seam and the calculated suggestion with its
 // persistent warning that never rewrites the stored value.
 import 'package:cycle_app/db/cycle_database.dart';
 import 'package:cycle_app/domain/date_only.dart';
@@ -18,17 +18,81 @@ import '../support/database.dart';
 import '../support/viewport.dart';
 
 final de = lookupAppLocalizations(const Locale('de'));
+final en = lookupAppLocalizations(const Locale('en'));
+
+const deSafetyHint =
+    'Die App unterstützt dich mit Hinweisen, entscheidet aber nicht. '
+    'Die unfruchtbare Zeit am Zyklusanfang ist nach den NER-Regeln '
+    'nicht 100 % sicher.';
+const enSafetyHint =
+    'The app supports you with hints but does not decide. '
+    'Beginning-of-cycle infertile time is not 100% safe under the NER rules.';
+
+const deInfoFragments = [
+  'MDR · Minus-20 · 6-Tage',
+  'Modifizierte Döring-Regel (MDR)',
+  'Minus-20-Regel',
+  '6-Tage-Regel',
+  'zwölf ausgewerteten Zyklen',
+  'Natürlichen Empfängnisregelung (NER)',
+  'früheste erste höhere Messung',
+  'kürzesten Zyklus',
+  'Beobachtete Zyklen außerhalb der App',
+  'Papierhistorie',
+  'Die App unterstützt dich mit Hinweisen',
+  'entscheidet aber nicht',
+  'nicht 100 % sicher',
+  'nach den NER-Regeln',
+];
+
+const enInfoFragments = [
+  'MDR · Minus-20 · 6-Tage',
+  'Modified Döring rule (MDR)',
+  'Minus-20 rule',
+  '6-day rule',
+  'evaluated cycles',
+  'Natural Family Planning rules (NER)',
+  'earliest first higher measurement',
+  'shortest cycle',
+  'Observed cycles outside the app',
+  'paper history',
+  'The app supports you with hints',
+  'does not decide',
+  'not 100% safe',
+  'under the NER rules',
+];
+
+const deRemovedFragments = [
+  'gibt nur Hinweise',
+  'nur Hinweise, aber entscheidet nicht',
+  'ausdrücklich',
+  'explizit',
+  'Außenwerte',
+  'Schwelle',
+  'SUZ',
+  'sicher unfruchtbare',
+];
+
+const enRemovedFragments = [
+  'only gives hints',
+  'explicitly',
+  'explicit',
+  'outside values',
+  'threshold',
+  'SUZ',
+  'safely infertile',
+];
 
 Finder card() => find.byKey(const ValueKey('infertileStartCard'));
-Finder helper() => find.byKey(const ValueKey('infertileStartRuleHelper'));
+Finder infoButton() => find.byKey(const ValueKey('infertileStartInfo'));
+Finder safetyHint() => find.byKey(const ValueKey('infertileStartSafetyHint'));
 Finder currentValue() =>
     find.byKey(const ValueKey('infertileStartCurrentValue'));
+Finder standaloneCurrentNote() =>
+    find.byKey(const ValueKey('infertileStartCurrentNote'));
 Finder validSince() => find.byKey(const ValueKey('infertileStartValidSince'));
-Finder currentNote() => find.byKey(const ValueKey('infertileStartCurrentNote'));
 Finder liveCheck() => find.byKey(const ValueKey('infertileStartLiveRuleCheck'));
 Finder liveWarning() => find.byKey(const ValueKey('infertileStartLiveWarning'));
-Finder paperHistoryNote() =>
-    find.byKey(const ValueKey('infertileStartPaperHistoryNote'));
 Finder addButton() => find.byKey(const ValueKey('infertileStartAddButton'));
 Finder row(String iso) => find.byKey(ValueKey('infertileStartRow-$iso'));
 Finder rowDate(String iso) =>
@@ -107,76 +171,271 @@ Future<CycleDatabase> openCard(
   return db!;
 }
 
-String? textOf(WidgetTester tester, Finder finder) =>
-    tester.widget<Text>(finder).data;
+String? textOf(WidgetTester tester, Finder finder) {
+  final text = tester.widget<Text>(finder);
+  return text.data ?? text.textSpan?.toPlainText();
+}
+
+TextSpan noteSpan(WidgetTester tester, String note) {
+  final root = tester.widget<Text>(currentValue()).textSpan! as TextSpan;
+  return root.children!.whereType<TextSpan>().singleWhere(
+    (span) => (span.text ?? '').contains(note),
+  );
+}
+
+Iterable<String> cardTextContents(WidgetTester tester) sync* {
+  for (final text in tester.widgetList<Text>(
+    find.descendant(of: card(), matching: find.byType(Text)),
+  )) {
+    yield text.data ?? text.textSpan?.toPlainText() ?? '';
+  }
+}
+
+Future<void> openInfoSheet(WidgetTester tester) async {
+  await tester.ensureVisible(infoButton());
+  await tester.pumpAndSettle();
+  await tester.tap(infoButton());
+  await tester.pumpAndSettle();
+}
 
 void main() {
   final cycleStart = DateTime.utc(2026, 3, 1);
   final today = DateTime.utc(2026, 3, 5);
 
   group('card structure and honesty', () {
-    testWidgets('renders the dedicated title, rule helper and read-only '
-        'paper-history note while the paper-history card stays', (
+    testWidgets(
+      'renders the dedicated title, short safety hint and no long '
+      'rule helper or paper-history note while the paper-history card stays',
+      (WidgetTester tester) async {
+        await openCard(
+          tester,
+          seed: (db) => seedCycleStart(db, cycleStart),
+          now: () => today,
+        );
+
+        expect(card(), findsOneWidget);
+        expect(find.text('Unfruchtbare Zeit am Zyklusanfang'), findsOneWidget);
+        expect(safetyHint(), findsOneWidget);
+        expect(textOf(tester, safetyHint()), deSafetyHint);
+        expect(
+          find.byKey(const ValueKey('infertileStartRuleHelper')),
+          findsNothing,
+        );
+        expect(find.text(de.settingsInfertileStartRuleHelper), findsNothing);
+        expect(
+          find.byKey(const ValueKey('infertileStartPaperHistoryNote')),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: card(),
+            matching: find.textContaining(
+              'Papierhistorie wird hier nur gelesen',
+            ),
+          ),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: card(),
+            matching: find.textContaining('MDR · Minus-20 · 6-Tage'),
+          ),
+          findsNothing,
+          reason: 'the full rule list lives in the info sheet, not the card',
+        );
+        expect(
+          find.descendant(
+            of: card(),
+            matching: find.textContaining('12-Zyklen-Grenze'),
+          ),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('paperHistoryCard')),
+          findsOneWidget,
+          reason: 'the existing paper-history card stays in place',
+        );
+      },
+    );
+
+    for (final (locale, l10n, fragments, removed, fullRuleName) in [
+      (
+        const Locale('de'),
+        de,
+        deInfoFragments,
+        deRemovedFragments,
+        'Modifizierte Döring-Regel (MDR)',
+      ),
+      (
+        const Locale('en'),
+        en,
+        enInfoFragments,
+        enRemovedFragments,
+        'Modified Döring rule (MDR)',
+      ),
+    ]) {
+      testWidgets('card title exposes one localized ${locale.languageCode} '
+          'info affordance with tooltip and 48 dp tap target opening the '
+          'full rule sheet, and dismissing leaves no state behind', (
+        WidgetTester tester,
+      ) async {
+        await openCard(tester, locale: locale);
+
+        expect(
+          find.descendant(
+            of: card(),
+            matching: find.byIcon(Icons.info_outline),
+          ),
+          findsOneWidget,
+        );
+        expect(infoButton(), findsOneWidget);
+        final tooltip = l10n.sectionInfoTooltip(
+          l10n.settingsInfertileStartTitle,
+        );
+        expect(find.byTooltip(tooltip), findsOneWidget);
+        expect(
+          tester.getSemantics(infoButton()).getSemanticsData().tooltip,
+          tooltip,
+        );
+        final size = tester.getSize(infoButton());
+        expect(size.width, greaterThanOrEqualTo(48));
+        expect(size.height, greaterThanOrEqualTo(48));
+        expect(
+          find.descendant(
+            of: card(),
+            matching: find.textContaining(fullRuleName),
+          ),
+          findsNothing,
+          reason: 'the full rule explanation is hidden until the sheet opens',
+        );
+
+        await openInfoSheet(tester);
+
+        final sheet = find.byType(BottomSheet);
+        expect(sheet, findsOneWidget);
+        expect(
+          find.descendant(of: sheet, matching: find.byType(Scrollable)),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: sheet,
+            matching: find.text(l10n.settingsInfertileStartTitle),
+          ),
+          findsOneWidget,
+        );
+        for (final fragment in fragments) {
+          expect(
+            find.descendant(of: sheet, matching: find.textContaining(fragment)),
+            findsOneWidget,
+            reason: 'the sheet states "$fragment"',
+          );
+        }
+        for (final fragment in removed) {
+          expect(
+            find.descendant(of: sheet, matching: find.textContaining(fragment)),
+            findsNothing,
+            reason: 'the sheet does not state "$fragment"',
+          );
+        }
+
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(BottomSheet), findsNothing);
+        expect(infoButton(), findsOneWidget);
+        expect(safetyHint(), findsOneWidget);
+      });
+    }
+
+    for (final (locale, expectedSafety, safetyCopy, longCopy) in [
+      (
+        const Locale('de'),
+        deSafetyHint,
+        'nicht 100 % sicher',
+        '12-Zyklen-Grenze',
+      ),
+      (const Locale('en'), enSafetyHint, 'not 100% safe', '12-cycle threshold'),
+    ]) {
+      testWidgets('${locale.languageCode} card shows exactly one short '
+          'safety hint carrying the hint-only/not-100%-safe caveat', (
+        WidgetTester tester,
+      ) async {
+        await openCard(tester, locale: locale);
+
+        expect(safetyHint(), findsOneWidget);
+        expect(textOf(tester, safetyHint()), expectedSafety);
+        expect(
+          cardTextContents(
+            tester,
+          ).where((text) => text.contains(safetyCopy)).toList(),
+          [expectedSafety],
+          reason: 'the 100%-safety caveat appears once on the visible card',
+        );
+        expect(
+          find.byKey(const ValueKey('infertileStartRuleHelper')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('infertileStartPaperHistoryNote')),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: card(),
+            matching: find.textContaining('MDR · Minus-20 · 6-Tage'),
+          ),
+          findsNothing,
+        );
+        expect(
+          find.descendant(of: card(), matching: find.textContaining(longCopy)),
+          findsNothing,
+        );
+      });
+    }
+
+    testWidgets('renders English safety hint, inline current note and full '
+        'Döring rule name in suggestion, warning and history', (
       WidgetTester tester,
     ) async {
+      final first = DateTime.utc(2026, 1, 1);
+      final currentStart = DateOnly.addDays(first, 12 * 28);
       await openCard(
         tester,
-        seed: (db) => seedCycleStart(db, cycleStart),
-        now: () => today,
+        locale: const Locale('en'),
+        seed: (db) async {
+          await seedEvaluatedCycles(db, count: 12, firstStart: first);
+          await seedCycleStart(db, currentStart);
+          await seedInfertileStartEntries(db, [
+            InfertileStartEntry(
+              effectiveFrom: currentStart,
+              days: 13,
+              note: 'Note',
+              ruleAtEntry: storedSnapshot(bound: 12),
+            ),
+          ]);
+        },
+        now: () => DateOnly.addDays(currentStart, 5),
       );
 
-      expect(card(), findsOneWidget);
-      expect(find.text('Unfruchtbare Zeit am Zyklusanfang'), findsOneWidget);
-      expect(helper(), findsOneWidget);
-      final helperText = textOf(tester, helper())!;
+      expect(textOf(tester, safetyHint()), enSafetyHint);
+      expect(textOf(tester, currentValue()), 'Current value: 13 days (Note)');
+      expect(textOf(tester, currentValue()), isNot(contains('MDR')));
+      expect(standaloneCurrentNote(), findsNothing);
       expect(
-        helperText,
-        contains('MDR · Minus-20 · 6-Tage'),
-        reason: 'the helper names the three rule families',
-      );
-      expect(helperText, contains('Berechneter Vorschlag'));
-      expect(helperText, contains('Buch'));
-      expect(helperText, contains('Kurs'));
-      expect(helperText, contains('nicht 100 % sicher'));
-      expect(helperText, isNot(contains('Regelvorschlag')));
-      expect(helperText, isNot(contains('Live-Prüfung')));
-      expect(
-        find.descendant(
-          of: card(),
-          matching: find.byWidgetPredicate(
-            (widget) => widget is Tooltip && widget.message == helperText,
-          ),
-        ),
-        findsNothing,
-        reason: 'the helper text is not repeated in a tooltip',
+        textOf(tester, liveCheck()),
+        'Calculated suggestion: Modified Döring rule (MDR) — '
+        'at most 12 days',
       );
       expect(
-        find.descendant(of: card(), matching: find.text(helperText)),
-        findsOneWidget,
-        reason: 'the helper appears once on the card',
+        textOf(tester, liveWarning()),
+        contains('Modified Döring rule (MDR)'),
       );
-      expect(find.textContaining('Regelvorschlag'), findsNothing);
-      expect(find.textContaining('Live-Prüfung'), findsNothing);
-      expect(paperHistoryNote(), findsOneWidget);
-      final noteText = textOf(tester, paperHistoryNote())!;
       expect(
-        noteText,
-        de.settingsInfertileStartPaperHistoryNote,
-        reason: 'the card explains the read-only paper-history stance',
+        textOf(tester, rowRule(iso(currentStart))),
+        'At save: Modified Döring rule (MDR) — at most 12 days',
       );
-      expect(noteText, contains('abgeschlossene'));
-      expect(noteText, contains('ausgewertete'));
-      expect(noteText, contains('ausdrücklich'));
-      expect(noteText, contains('12-Zyklen-Grenze'));
-      expect(noteText, contains('nur'));
-      expect(noteText, contains('fehlt'));
-      expect(noteText, contains('unbekannt'));
-      expect(noteText, contains('nicht 100 % sicher'));
-      expect(
-        find.byKey(const ValueKey('paperHistoryCard')),
-        findsOneWidget,
-        reason: 'the existing paper-history card stays in place',
-      );
+      expect(textOf(tester, rowNote(iso(currentStart))), 'Note');
     });
 
     testWidgets('renders the current value and history rows with date, days, '
@@ -199,13 +458,18 @@ void main() {
 
       expect(
         textOf(tester, currentValue()),
-        'Aktueller Wert: 8 Tage (nicht gesichert)',
+        'Aktueller Wert: 8 Tage (Postpill)',
       );
+      expect(
+        textOf(tester, currentValue()),
+        isNot(contains('nicht gesichert')),
+      );
+      expect(textOf(tester, currentValue()), isNot(contains('MDR')));
       expect(
         textOf(tester, validSince()),
         'Gültig seit ${dateText(cycleStart)}',
       );
-      expect(textOf(tester, currentNote()), 'Postpill');
+      expect(standaloneCurrentNote(), findsNothing);
 
       final isoDay = iso(cycleStart);
       expect(row(isoDay), findsOneWidget);
@@ -214,9 +478,7 @@ void main() {
       expect(textOf(tester, rowNote(isoDay)), 'Postpill');
       expect(
         textOf(tester, rowRule(isoDay)),
-        de.settingsInfertileStartHistoryStoredRule(
-          ruleText(de.settingsInfertileStartRuleDoring, 5),
-        ),
+        'Beim Speichern: Modifizierte Döring-Regel (MDR) — höchstens 5 Tage',
         reason: 'the history shows the rule snapshot recorded at save time',
       );
     });
@@ -251,7 +513,7 @@ void main() {
       expect(validSince(), findsNothing);
     });
 
-    testWidgets('renders a prominent current value with rule name and '
+    testWidgets('renders a current value without rule suffix and '
         'valid-since date', (WidgetTester tester) async {
       final first = DateTime.utc(2026, 1, 1);
       final currentStart = DateOnly.addDays(first, 12 * 28);
@@ -267,18 +529,202 @@ void main() {
         now: () => DateOnly.addDays(currentStart, 5),
       );
 
-      expect(textOf(tester, currentValue()), 'Aktueller Wert: 6 Tage (MDR)');
+      expect(textOf(tester, currentValue()), 'Aktueller Wert: 6 Tage');
+      expect(textOf(tester, currentValue()), isNot(contains('MDR')));
       expect(
         textOf(tester, validSince()),
         'Gültig seit ${dateText(currentStart)}',
       );
-      final text = tester.widget<Text>(currentValue());
-      final bodySmall = Theme.of(tester.element(card())).textTheme.bodySmall!;
-      expect(
-        text.style?.fontSize,
-        greaterThan(bodySmall.fontSize!),
-        reason: 'the current value is a prominent summary, not small print',
+    });
+
+    testWidgets('renders the current value at bodyMedium size no larger than '
+        'the card title and the inline note as a secondary italic span', (
+      WidgetTester tester,
+    ) async {
+      await openCard(
+        tester,
+        seed: (db) async {
+          await seedCycleStart(db, cycleStart);
+          await seedInfertileStartEntries(db, [
+            InfertileStartEntry(
+              effectiveFrom: cycleStart,
+              days: 6,
+              note: 'Postpill',
+            ),
+          ]);
+        },
+        now: () => today,
       );
+
+      final theme = Theme.of(tester.element(card()));
+      final current = tester.widget<Text>(currentValue());
+      final title = tester.widget<Text>(
+        find.descendant(
+          of: card(),
+          matching: find.text(de.settingsInfertileStartTitle),
+        ),
+      );
+      final valid = tester.widget<Text>(validSince());
+      final note = noteSpan(tester, 'Postpill');
+      final bodyMedium = theme.textTheme.bodyMedium!;
+      final bodySmall = theme.textTheme.bodySmall!;
+
+      expect(current.textSpan, isNotNull, reason: 'the value uses Text.rich');
+      expect(current.style?.fontSize, bodyMedium.fontSize);
+      expect(current.style?.fontWeight, bodyMedium.fontWeight);
+      expect(
+        current.style?.fontSize,
+        lessThanOrEqualTo(title.style!.fontSize!),
+        reason: 'the current value does not exceed the card title size',
+      );
+      expect(
+        current.style?.fontSize,
+        isNot(theme.textTheme.titleMedium!.fontSize),
+        reason: 'the current value does not use the larger titleMedium size',
+      );
+      expect(valid.style?.fontSize, bodySmall.fontSize);
+      expect(note.text, '(Postpill)');
+      expect(note.style?.fontSize, bodySmall.fontSize);
+      expect(note.style?.fontStyle, FontStyle.italic);
+      expect(note.style?.color, theme.colorScheme.onSurfaceVariant);
+      expect(
+        current.style?.fontSize,
+        greaterThan(bodySmall.fontSize!),
+        reason: 'the current value remains distinct from secondary text',
+      );
+    });
+
+    testWidgets('renders the German user note inline in parentheses with no '
+        'standalone current-note widget while the history row keeps it', (
+      WidgetTester tester,
+    ) async {
+      await openCard(
+        tester,
+        seed: (db) async {
+          await seedCycleStart(db, cycleStart);
+          await seedInfertileStartEntries(db, [
+            InfertileStartEntry(
+              effectiveFrom: cycleStart,
+              days: 8,
+              note: 'Postpill',
+            ),
+          ]);
+        },
+        now: () => today,
+      );
+
+      expect(
+        textOf(tester, currentValue()),
+        'Aktueller Wert: 8 Tage (Postpill)',
+      );
+      expect(standaloneCurrentNote(), findsNothing);
+      final note = noteSpan(tester, 'Postpill');
+      expect(note.style?.fontStyle, FontStyle.italic);
+      expect(textOf(tester, rowNote(iso(cycleStart))), 'Postpill');
+    });
+
+    testWidgets('renders the no-note current value exactly without '
+        'parentheses or trailing whitespace', (WidgetTester tester) async {
+      await openCard(
+        tester,
+        seed: (db) async {
+          await seedCycleStart(db, cycleStart);
+          await seedInfertileStartEntries(db, [
+            InfertileStartEntry(effectiveFrom: cycleStart, days: 8),
+          ]);
+        },
+        now: () => today,
+      );
+
+      expect(textOf(tester, currentValue()), 'Aktueller Wert: 8 Tage');
+      expect(
+        tester.widget<Text>(currentValue()).textSpan,
+        isNotNull,
+        reason: 'the current-value line is built as Text.rich',
+      );
+      expect(textOf(tester, currentValue()), isNot(contains('(')));
+      expect(
+        textOf(tester, currentValue()),
+        equals(textOf(tester, currentValue())!.trimRight()),
+      );
+      expect(standaloneCurrentNote(), findsNothing);
+    });
+
+    testWidgets('keeps a user note "MDR" as a parenthetical annotation while '
+        'the calculated suggestion names the full Döring rule', (
+      WidgetTester tester,
+    ) async {
+      final first = DateTime.utc(2026, 1, 1);
+      final currentStart = DateOnly.addDays(first, 12 * 28);
+      await openCard(
+        tester,
+        seed: (db) async {
+          await seedEvaluatedCycles(db, count: 12, firstStart: first);
+          await seedCycleStart(db, currentStart);
+          await seedInfertileStartEntries(db, [
+            InfertileStartEntry(
+              effectiveFrom: currentStart,
+              days: 8,
+              note: 'MDR',
+            ),
+          ]);
+        },
+        now: () => DateOnly.addDays(currentStart, 5),
+      );
+
+      expect(textOf(tester, currentValue()), 'Aktueller Wert: 8 Tage (MDR)');
+      final note = noteSpan(tester, 'MDR');
+      expect(note.style?.fontStyle, FontStyle.italic);
+      expect(
+        textOf(tester, liveCheck()),
+        'Berechneter Vorschlag: Modifizierte Döring-Regel (MDR) — '
+        'höchstens 12 Tage',
+      );
+      expect(textOf(tester, rowNote(iso(currentStart))), 'MDR');
+    });
+
+    testWidgets('wraps a long inline note at a narrow viewport without '
+        'overflow, truncation or ellipsis', (WidgetTester tester) async {
+      useNarrowPhoneViewport(tester);
+      final longNote = List.filled(14, 'ausführliche Begründung').join(' ');
+      await tester.pumpWidget(
+        settingsHarness(
+          seed: (db) async {
+            await seedCycleStart(db, cycleStart);
+            await seedInfertileStartEntries(db, [
+              InfertileStartEntry(
+                effectiveFrom: cycleStart,
+                days: 8,
+                note: longNote,
+              ),
+            ]);
+          },
+          now: () => today,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await scrollSettingsCardIntoView(tester, card());
+
+      expect(
+        textOf(tester, currentValue()),
+        'Aktueller Wert: 8 Tage ($longNote)',
+      );
+      final current = tester.widget<Text>(currentValue());
+      expect(current.maxLines, isNull);
+      expect(current.overflow, isNull);
+      expect(current.softWrap, isNot(false));
+      final note = noteSpan(tester, longNote);
+      expect(note.text, '($longNote)');
+      expect(standaloneCurrentNote(), findsNothing);
+      final fontSize = Theme.of(
+        tester.element(card()),
+      ).textTheme.bodyMedium!.fontSize!;
+      expect(
+        tester.getSize(currentValue()).height,
+        greaterThan(fontSize * 2),
+        reason: 'the long note wraps onto multiple visible lines',
+      );
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('fits a narrow phone viewport without overflow', (
@@ -314,8 +760,8 @@ void main() {
 
       expect(
         textOf(tester, liveCheck()),
-        'Berechneter Vorschlag: '
-        '${ruleText(de.settingsInfertileStartRuleDoring, 12)}',
+        'Berechneter Vorschlag: Modifizierte Döring-Regel (MDR) — '
+        'höchstens 12 Tage',
       );
       expect(textOf(tester, liveCheck()), isNot(contains('Live-Prüfung')));
       expect(liveWarning(), findsNothing);
@@ -429,11 +875,15 @@ void main() {
 
       expect(
         textOf(tester, liveCheck()),
-        'Berechneter Vorschlag: '
-        '${ruleText(de.settingsInfertileStartRuleDoring, 6)}',
+        'Berechneter Vorschlag: Modifizierte Döring-Regel (MDR) — '
+        'höchstens 6 Tage',
       );
       expect(liveWarning(), findsOneWidget);
-      expect(textOf(tester, currentValue()), 'Aktueller Wert: 8 Tage (MDR)');
+      expect(
+        textOf(tester, liveWarning()),
+        contains('Modifizierte Döring-Regel (MDR)'),
+      );
+      expect(textOf(tester, currentValue()), 'Aktueller Wert: 8 Tage');
       final isoDay = iso(currentStart);
       expect(textOf(tester, rowDays(isoDay)), de.settingsInfertileStartDays(8));
       expect(
@@ -495,11 +945,11 @@ void main() {
 
       expect(
         textOf(tester, liveCheck()),
-        'Berechneter Vorschlag: '
-        '${ruleText(de.settingsInfertileStartRuleDoring, 6)}',
+        'Berechneter Vorschlag: Modifizierte Döring-Regel (MDR) — '
+        'höchstens 6 Tage',
       );
       expect(liveWarning(), findsOneWidget);
-      expect(textOf(tester, currentValue()), 'Aktueller Wert: 8 Tage (MDR)');
+      expect(textOf(tester, currentValue()), 'Aktueller Wert: 8 Tage');
       expect(textOf(tester, rowDays(isoDay)), de.settingsInfertileStartDays(8));
       expect(
         (await db.infertileStartEntriesDao.allEntries()).single.days,

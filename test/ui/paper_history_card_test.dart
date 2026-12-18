@@ -1,6 +1,6 @@
-// The paper-history card's "evaluated cycles outside this app" field:
-// localized label and honesty helpers, hydration, validation and persistence
-// write-through.
+// The paper-history card: compact visible labels/hints, one localized info
+// affordance opening the full explanation, and field hydration, validation and
+// persistence write-through.
 import 'package:cycle_app/db/cycle_database.dart';
 import 'package:cycle_app/db/settings_store.dart';
 import 'package:cycle_app/l10n/app_localizations.dart';
@@ -14,10 +14,57 @@ final de = lookupAppLocalizations(const Locale('de'));
 final en = lookupAppLocalizations(const Locale('en'));
 
 Finder paperCard() => find.byKey(const ValueKey('paperHistoryCard'));
+Finder infoButton() => find.byKey(const ValueKey('paperHistoryInfo'));
 Finder evaluatedField() =>
     find.byKey(const ValueKey('evaluatedCyclesOutsideAppField'));
 Finder evaluatedError() =>
     find.byKey(const ValueKey('evaluatedCyclesOutsideAppFieldError'));
+
+const deInfoFragments = [
+  'Beobachtete Zyklen',
+  'Ausgewertet',
+  'Statistik und PDF-Export',
+  'Hinweise zur unfruchtbaren Zeit am Zyklusanfang',
+  'kürzeste Zyklus',
+  'früheste erste höhere Messung',
+  'Modifizierte Döring-Regel (MDR)',
+  'zwölf ausgewerteten Zyklen',
+  'nicht automatisch auch ausgewertet',
+  'Natürlichen Empfängnisregelung (NER)',
+  'Temperaturkurve',
+  'kann die App den kürzesten Zyklus nicht kennen',
+  'kann die App den MDR-Wert nicht berechnen',
+];
+
+const enInfoFragments = [
+  'Observed cycles',
+  'Evaluated',
+  'statistics and the PDF export',
+  'beginning-of-cycle infertility hints',
+  'shortest cycle',
+  'earliest first higher measurement',
+  'Modified Döring rule (MDR)',
+  'twelve evaluated cycles',
+  'does not automatically count as evaluated',
+  'Natural Family Planning rules (NER)',
+  'temperature curve',
+  'app cannot know the shortest cycle',
+  'app cannot calculate the MDR value',
+];
+
+const deRemovedFragments = [
+  'ausdrücklich',
+  'explizit',
+  'Außenwerte',
+  'Schwelle',
+];
+
+const enRemovedFragments = [
+  'explicitly',
+  'explicit',
+  'outside values',
+  'threshold',
+];
 
 Future<void> pumpPaperCard(
   WidgetTester tester, {
@@ -30,74 +77,223 @@ Future<void> pumpPaperCard(
   await scrollSettingsCardIntoView(tester, paperCard());
 }
 
+Future<void> openPaperHistoryInfo(WidgetTester tester) async {
+  await tester.ensureVisible(infoButton());
+  await tester.pumpAndSettle();
+  await tester.tap(infoButton());
+  await tester.pumpAndSettle();
+}
+
+void expectInfoSheetContains(List<String> fragments) {
+  final sheet = find.byType(BottomSheet);
+  expect(sheet, findsOneWidget);
+  for (final fragment in fragments) {
+    expect(
+      find.descendant(of: sheet, matching: find.textContaining(fragment)),
+      findsOneWidget,
+      reason: 'the sheet body states "$fragment"',
+    );
+  }
+}
+
+void expectInfoSheetDoesNotContain(List<String> fragments) {
+  final sheet = find.byType(BottomSheet);
+  expect(sheet, findsOneWidget);
+  for (final fragment in fragments) {
+    expect(
+      find.descendant(of: sheet, matching: find.textContaining(fragment)),
+      findsNothing,
+      reason: 'the sheet body does not state "$fragment"',
+    );
+  }
+}
+
 void main() {
-  testWidgets('shows the evaluated-cycles field with explicit/no-inference/'
-      'MDR helper and updated paper-history caption', (
-    WidgetTester tester,
-  ) async {
-    await pumpPaperCard(tester);
+  for (final (locale, l10n) in [
+    (const Locale('de'), de),
+    (const Locale('en'), en),
+  ]) {
+    testWidgets('card title exposes one localized ${locale.languageCode} info '
+        'affordance with tooltip and 48 dp tap target', (
+      WidgetTester tester,
+    ) async {
+      await pumpPaperCard(tester, locale: locale);
 
-    expect(paperCard(), findsOneWidget);
-    expect(evaluatedField(), findsOneWidget);
-    final field = tester.widget<TextField>(evaluatedField());
-    expect(field.decoration?.labelText, de.settingsEvaluatedCyclesOutsideApp);
-    expect(
-      de.settingsEvaluatedCyclesOutsideApp,
-      'Ausgewertete Zyklen außerhalb dieser App',
+      expect(paperCard(), findsOneWidget);
+      expect(
+        find.descendant(
+          of: paperCard(),
+          matching: find.byIcon(Icons.info_outline),
+        ),
+        findsOneWidget,
+      );
+      expect(infoButton(), findsOneWidget);
+      final tooltip = l10n.sectionInfoTooltip(l10n.settingsPaperHistory);
+      expect(find.byTooltip(tooltip), findsOneWidget);
+      expect(
+        tester.getSemantics(infoButton()).getSemanticsData().tooltip,
+        tooltip,
+      );
+
+      final size = tester.getSize(infoButton());
+      expect(size.width, greaterThanOrEqualTo(48));
+      expect(size.height, greaterThanOrEqualTo(48));
+    });
+  }
+
+  testWidgets(
+    'before tapping, the German card shows only the short caption, compact '
+    'per-field hints and no long helper paragraphs',
+    (WidgetTester tester) async {
+      await pumpPaperCard(tester);
+
+      expect(find.text(de.settingsPaperHistory), findsOneWidget);
+
+      final caption = de.settingsPaperHistoryHelper;
+      expect(find.text(caption), findsOneWidget);
+      expect(caption, contains('Optional'));
+      expect(caption, isNot(contains('Minus-20')));
+      expect(caption, isNot(contains('Statistik')));
+
+      expect(find.text(de.settingsEvaluatedCyclesOutsideApp), findsOneWidget);
+      expect(
+        find.descendant(
+          of: paperCard(),
+          matching: find.textContaining('ausdrücklich'),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: paperCard(),
+          matching: find.textContaining('leitet nichts ab'),
+        ),
+        findsNothing,
+      );
+
+      final shortestHelper = de.settingsPaperShortestCycleLengthHelper;
+      expect(find.text(shortestHelper), findsOneWidget);
+      expect(shortestHelper, contains('Tagen'));
+      expect(shortestHelper, isNot(contains('Papierformular')));
+
+      final earliestHelper = de.settingsPaperEarliestFirstHigherHelper;
+      expect(find.text(earliestHelper), findsOneWidget);
+      expect(earliestHelper, contains('Zyklustag'));
+      expect(earliestHelper, contains('ab 1'));
+      expect(earliestHelper, isNot(contains('MDR')));
+
+      expect(
+        find.descendant(
+          of: paperCard(),
+          matching: find.textContaining('12-Zyklen-Grenze'),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: paperCard(),
+          matching: find.textContaining('Teilmenge'),
+        ),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
+    'before tapping, the English card shows only the short caption, compact '
+    'per-field hints and no long helper paragraphs',
+    (WidgetTester tester) async {
+      await pumpPaperCard(tester, locale: const Locale('en'));
+
+      expect(find.text(en.settingsPaperHistory), findsOneWidget);
+
+      final caption = en.settingsPaperHistoryHelper;
+      expect(find.text(caption), findsOneWidget);
+      expect(caption, contains('Optional'));
+      expect(caption, isNot(contains('Minus-20')));
+      expect(caption, isNot(contains('statistics')));
+
+      expect(find.text(en.settingsEvaluatedCyclesOutsideApp), findsOneWidget);
+      expect(
+        find.descendant(
+          of: paperCard(),
+          matching: find.textContaining('explicitly'),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: paperCard(),
+          matching: find.textContaining('does not infer'),
+        ),
+        findsNothing,
+      );
+
+      final shortestHelper = en.settingsPaperShortestCycleLengthHelper;
+      expect(find.text(shortestHelper), findsOneWidget);
+      expect(shortestHelper, contains('days'));
+      expect(shortestHelper, isNot(contains('paper charts')));
+
+      final earliestHelper = en.settingsPaperEarliestFirstHigherHelper;
+      expect(find.text(earliestHelper), findsOneWidget);
+      expect(earliestHelper, contains('counting from 1'));
+      expect(earliestHelper, isNot(contains('MDR')));
+
+      expect(
+        find.descendant(
+          of: paperCard(),
+          matching: find.textContaining('12-cycle threshold'),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: paperCard(),
+          matching: find.textContaining('subset'),
+        ),
+        findsNothing,
+      );
+    },
+  );
+
+  for (final (locale, l10n, fragments, removed) in [
+    (const Locale('de'), de, deInfoFragments, deRemovedFragments),
+    (const Locale('en'), en, enInfoFragments, enRemovedFragments),
+  ]) {
+    testWidgets(
+      'tapping the ${locale.languageCode} info affordance opens a scrollable '
+      'bottom sheet with the complete explanation, and dismissing leaves no '
+      'state behind',
+      (WidgetTester tester) async {
+        await pumpPaperCard(tester, locale: locale);
+        await openPaperHistoryInfo(tester);
+
+        final sheet = find.byType(BottomSheet);
+        expect(sheet, findsOneWidget);
+        expect(
+          find.descendant(of: sheet, matching: find.byType(Scrollable)),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: sheet,
+            matching: find.text(l10n.settingsPaperHistory),
+          ),
+          findsOneWidget,
+        );
+        expectInfoSheetContains(fragments);
+        expectInfoSheetDoesNotContain(removed);
+
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(BottomSheet), findsNothing);
+        expect(infoButton(), findsOneWidget);
+        expect(find.text(l10n.settingsPaperHistory), findsOneWidget);
+        expect(evaluatedField(), findsOneWidget);
+      },
     );
-    expect(field.controller?.text, '0');
-
-    final helper = de.settingsEvaluatedCyclesOutsideAppHelper;
-    expect(find.text(helper), findsOneWidget);
-    expect(helper, contains('Temperatur'));
-    expect(helper, contains('S-Auswertung'));
-    expect(helper, contains('ausdrücklich'));
-    expect(helper, contains('nicht aus anderen Angaben ab'));
-    expect(helper, contains('Teilmenge'));
-    expect(helper, contains('12-Zyklen-Grenze'));
-    expect(helper, contains('MDR'));
-
-    final caption = de.settingsPaperHistoryHelper;
-    expect(find.text(caption), findsOneWidget);
-    expect(caption, contains('abgeschlossene'));
-    expect(caption, contains('ausgewertete'));
-    expect(caption, contains('ausdrücklich'));
-    expect(caption, isNot(contains('Alle drei')));
-
-    final earliestHelper = de.settingsPaperEarliestFirstHigherHelper;
-    expect(find.text(earliestHelper), findsOneWidget);
-    expect(earliestHelper, contains('nur'));
-    expect(earliestHelper, contains('ausgewertete'));
-    expect(earliestHelper, contains('fehlt'));
-    expect(earliestHelper, contains('unbekannt'));
-  });
-
-  testWidgets('English field label and helpers state explicit temperature+S '
-      'evaluation, no inference and the MDR threshold', (
-    WidgetTester tester,
-  ) async {
-    await pumpPaperCard(tester, locale: const Locale('en'));
-
-    final field = tester.widget<TextField>(evaluatedField());
-    expect(field.decoration?.labelText, 'Evaluated cycles outside this app');
-    expect(en.settingsEvaluatedCyclesOutsideAppHelper, contains('temperature'));
-    expect(en.settingsEvaluatedCyclesOutsideAppHelper, contains('with S'));
-    expect(en.settingsEvaluatedCyclesOutsideAppHelper, contains('explicitly'));
-    expect(
-      en.settingsEvaluatedCyclesOutsideAppHelper,
-      contains('does not infer'),
-    );
-    expect(en.settingsEvaluatedCyclesOutsideAppHelper, contains('subset'));
-    expect(en.settingsEvaluatedCyclesOutsideAppHelper, contains('MDR'));
-    expect(en.settingsEvaluatedCyclesOutsideAppHelper, contains('12-cycle'));
-
-    expect(en.settingsPaperHistoryHelper, contains('completed'));
-    expect(en.settingsPaperHistoryHelper, contains('evaluated'));
-    expect(en.settingsPaperHistoryHelper, contains('explicitly'));
-    expect(en.settingsPaperEarliestFirstHigherHelper, contains('only'));
-    expect(en.settingsPaperEarliestFirstHigherHelper, contains('missing'));
-    expect(en.settingsPaperEarliestFirstHigherHelper, contains('unknown'));
-  });
+  }
 
   testWidgets('persisted count hydrates and field entries validate and write '
       'through, keeping an explicit 0 row', (WidgetTester tester) async {
