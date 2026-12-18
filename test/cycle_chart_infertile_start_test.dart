@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/chart_pump.dart';
 import 'support/finders.dart';
+import 'support/provider_fixtures.dart';
 import 'support/viewport.dart';
 
 // Widget tests of the „Unfruchtbare Zeit am Zyklusanfang“ glyph on the cycle
@@ -574,6 +575,112 @@ void main() {
       semantics.dispose();
     },
   );
+
+  testWidgets(
+    'a clamped limit above the live rule bound warns with both reasons '
+    'under one warning icon',
+    (tester) async {
+      await pumpChart(
+        tester,
+        chartHarness(
+          entries: _dailyEntries(_jan1, 20),
+          marks: _cycleStarts([_jan1, _jan15]),
+          infertileStartEntries: [_entry(_jan1, 40)],
+          observedCyclesOutsideApp: 12,
+          shortestCycleLengthOutsideApp: 30,
+          locale: const Locale('de'),
+        ),
+      );
+
+      expect(_warning(_jan1), findsOneWidget);
+      expect(
+        tester.widget<Text>(_label(_jan1)).style!.color,
+        chartScheme(tester).error,
+      );
+      final semantics = tester.ensureSemantics();
+      expect(
+        find.bySemanticsLabel(
+          'Warnung: reicht über das Zyklusende hinaus und ist länger als '
+          'der berechnete Vorschlag',
+        ),
+        findsOneWidget,
+      );
+      semantics.dispose();
+      expect(
+        tester.widget<ColoredBox>(_line(_jan1)).color,
+        chartScheme(tester).secondary,
+      );
+    },
+  );
+
+  for (final days in [0, 8]) {
+    testWidgets('a peak dot in the start column reserves label space without '
+        'overlapping the $days-day label', (tester) async {
+      await pumpChart(
+        tester,
+        chartHarness(
+          entries: _dailyEntries(_jan1, 20),
+          marks: [
+            ..._cycleStarts([_jan1, _jan15]),
+            CycleMark(date: _jan1, type: CycleMarkTypes.mucusPeakDay),
+          ],
+          infertileStartEntries: [_entry(_jan1, days)],
+        ),
+      );
+
+      final peakDotFinder = find.byKey(const ValueKey('inPlotPeakDot-0'));
+      final peakHaloFinder = find.byKey(const ValueKey('inPlotHaloPeakDot-0'));
+      expect(peakDotFinder, findsOneWidget);
+      final label = tester.getRect(_label(_jan1));
+      final peakDot = tester.getRect(peakDotFinder);
+      final peakHalo = tester.getRect(peakHaloFinder);
+      expect(
+        label.overlaps(peakDot),
+        isFalse,
+        reason: 'the day-count label clears the peak dot in day 1',
+      );
+      expect(
+        label.overlaps(peakHalo),
+        isFalse,
+        reason: 'the day-count label clears the peak dot halo too',
+      );
+    });
+  }
+
+  testWidgets('a history stream error keeps the chart and offers a retry that '
+      'restores the annotation', (tester) async {
+    final historyRetry = StreamRetryFixture<InfertileStartEntry>([
+      _entry(_jan1, 8),
+    ]);
+    await pumpChart(
+      tester,
+      chartHarness(
+        entries: _dailyEntries(_jan1, 5),
+        marks: _cycleStarts([_jan1]),
+        infertileStartEntriesStreamFactory: historyRetry.stream,
+      ),
+    );
+
+    expect(find.byType(LineChart), findsOneWidget);
+    expect(_label(_jan1), findsNothing);
+    expect(
+      find.byKey(const ValueKey('infertileStartEntriesStreamLoadError')),
+      findsOneWidget,
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey('infertileStartEntriesStreamRetryButton')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(historyRetry.attempts, 2);
+    expect(
+      find.byKey(const ValueKey('infertileStartEntriesStreamLoadError')),
+      findsNothing,
+    );
+    expect(_label(_jan1), findsOneWidget);
+    expect(find.byType(LineChart), findsOneWidget);
+  });
 
   testWidgets('changing a paper-history rule setting re-renders the warning '
       'without changing the line', (tester) async {

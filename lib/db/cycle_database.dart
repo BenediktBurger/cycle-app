@@ -171,9 +171,15 @@ class CycleDatabase extends _$CycleDatabase {
       if (from < 16) {
         // The infertile-start history table is NEW in v16; existing tracked
         // data is untouched. Its effective-day unique index belongs to the
-        // same delta and is created with the table.
+        // same delta and is created idempotently: drift's createIndex emits a
+        // plain CREATE INDEX, which would fail if an interrupted upgrade left
+        // the index behind without recording the new user_version.
         await m.createTable(infertileStartEntries);
-        await m.createIndex(infertileStartEntriesEffectiveFromUnique);
+        await customStatement(
+          'CREATE UNIQUE INDEX IF NOT EXISTS '
+          'infertile_start_entries_effective_from_unique '
+          'ON infertile_start_entries (effective_from)',
+        );
       }
     },
     // SQLite only enforces FOREIGN KEY constraints when the pragma is

@@ -428,7 +428,8 @@ void main() {
       expect(preview.hasCycleAtOrAfterEffectiveDate, isTrue);
     });
 
-    test('editing an entry can remove its old date from the preview', () {
+    test('moving a past entry off its date warns because the past cycle '
+        'loses its coverage', () {
       final cycles = cyclesStartingAt([
         DateTime(2026, 4, 1),
         DateTime(2026, 5, 1),
@@ -447,6 +448,34 @@ void main() {
       expect(
         preview.firstGovernedCycleStart,
         DateOnly.normalize(DateTime(2026, 5, 1)),
+      );
+      expect(
+        preview.governsPastCycles,
+        isTrue,
+        reason: 'the April cycle was governed before the move and is not after',
+      );
+    });
+
+    test('moving an entry from the current cycle to the next cycle does not '
+        'warn about past cycles', () {
+      final cycles = cyclesStartingAt([
+        DateTime(2026, 5, 1),
+        DateTime(2026, 6, 1),
+      ], today: today);
+      final candidate = entry(DateTime(2026, 6, 1), 6);
+      final oldEntry = entry(DateTime(2026, 5, 1), 8);
+
+      final preview = previewInfertileStartCandidate(
+        existingEntries: [oldEntry],
+        replacingEffectiveFrom: DateTime(2026, 5, 1),
+        candidate: candidate,
+        cycles: cycles,
+        today: today,
+      );
+
+      expect(
+        preview.firstGovernedCycleStart,
+        DateOnly.normalize(DateTime(2026, 6, 1)),
       );
       expect(preview.governsPastCycles, isFalse);
     });

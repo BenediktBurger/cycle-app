@@ -93,6 +93,8 @@ final class _CycleOrdinalBadges extends StatelessWidget {
 // --- in-plot observation glyphs (sex X, mucus letters, peak dot, M, day
 // --- numbers) -------------------------------------------------------------
 
+const double _peakDotSize = 8;
+
 /// The observation glyphs rendered INSIDE the temperature plot — sex X
 /// marks, mucus sign letters, the mucus peak dot, the Mittelschmerz M and
 /// the evaluation day numbers — fed by [chartDayMarks] on the row pitches
@@ -132,8 +134,6 @@ final class _InPlotGlyphRows extends StatelessWidget {
   final CycleChartScale scale;
 
   static const double _glyphHeight = 12;
-
-  static const double _peakDotSize = 8;
 
   static const double _methodIconSize = 12;
 

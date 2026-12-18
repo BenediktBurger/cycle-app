@@ -38,6 +38,10 @@ final class FaultyCycleDatabase extends CycleDatabase {
   bool failMethodDelete = false;
   bool failInfertileStartUpsert = false;
 
+  /// Holds every infertile-start upsert/delete until it completes, so a test
+  /// can observe the dialog's busy state while a write is in flight.
+  Completer<void>? infertileStartWriteGate;
+
   late final _FaultyEntriesDao _faultyEntriesDao = _FaultyEntriesDao(this);
   late final _FaultyMarksDao _faultyMarksDao = _FaultyMarksDao(this);
   late final _FaultyMethodsDao _faultyMethodsDao = _FaultyMethodsDao(this);
@@ -173,15 +177,24 @@ final class _FaultyInfertileStartsDao extends InfertileStartEntriesDao {
     required int days,
     String? note,
     RuleSnapshot? ruleAtEntry,
-  }) {
+  }) async {
     if (_faulty.failInfertileStartUpsert) {
       throw StateError('injected infertile-start upsert failure');
     }
+    final gate = _faulty.infertileStartWriteGate;
+    if (gate != null) await gate.future;
     return super.upsertByDate(
       effectiveFrom: effectiveFrom,
       days: days,
       note: note,
       ruleAtEntry: ruleAtEntry,
     );
+  }
+
+  @override
+  Future<int> deleteByDate(DateTime effectiveFrom) async {
+    final gate = _faulty.infertileStartWriteGate;
+    if (gate != null) await gate.future;
+    return super.deleteByDate(effectiveFrom);
   }
 }

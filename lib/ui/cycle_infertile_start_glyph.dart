@@ -15,10 +15,28 @@ typedef _InfertileStartChartInput = ({
   DateTime today,
 });
 
+final _infertileStartGlyphCache =
+    Expando<({Object key, List<InfertileStartGlyph> glyphs})>(
+      'infertileStartGlyphs',
+    );
+
 extension _InfertileStartGlyphLayer on _CycleChartState {
   Widget _infertileLayer(_ChartDays days, CycleChartScale scale, Color color) {
-    return _InfertileStartGlyphOverlay(
-      glyphs: buildInfertileStartGlyphs(
+    final cacheKey = (
+      widget.evaluations,
+      widget.infertileStart.entries,
+      widget.observedCyclesOutsideApp,
+      widget.infertileStart.shortestCycleLengthOutsideApp,
+      widget.infertileStart.evaluatedCyclesOutsideApp,
+      widget.infertileStart.earliestFirstHigherCycleDayOutsideApp,
+      DateOnly.normalize(widget.infertileStart.today),
+    );
+    final cached = _infertileStartGlyphCache[this];
+    final List<InfertileStartGlyph> glyphs;
+    if (cached != null && cached.key == cacheKey) {
+      glyphs = cached.glyphs;
+    } else {
+      glyphs = buildInfertileStartGlyphs(
         evaluations: widget.evaluations,
         entries: widget.infertileStart.entries,
         today: widget.infertileStart.today,
@@ -29,12 +47,26 @@ extension _InfertileStartGlyphLayer on _CycleChartState {
             widget.infertileStart.evaluatedCyclesOutsideApp,
         earliestFirstHigherCycleDayOutsideApp:
             widget.infertileStart.earliestFirstHigherCycleDayOutsideApp,
-      ),
+      );
+      _infertileStartGlyphCache[this] = (key: cacheKey, glyphs: glyphs);
+    }
+    final peakIndexes = chartMarkRowVisible(peakDotCenterOffsetK, widget.range)
+        ? {
+            for (final mark in widget.marks)
+              if (mark.type == CycleMarkTypes.mucusPeakDay)
+                if (DateOnly.daysBetween(mark.date, days.firstDay)
+                    case final index when index >= 0 && index < days.dayCount)
+                  index,
+          }
+        : const <int>{};
+    return _InfertileStartGlyphOverlay(
+      glyphs: glyphs,
       days: days,
       cellWidth: _columnWidth!,
       scale: scale,
       color: color,
       windowEnd: _windowEnd,
+      peakIndexes: peakIndexes,
     );
   }
 }
@@ -62,6 +94,7 @@ final class _InfertileStartGlyphOverlay extends StatelessWidget {
     required this.scale,
     required this.color,
     required this.windowEnd,
+    required this.peakIndexes,
   });
 
   final List<InfertileStartGlyph> glyphs;
@@ -70,6 +103,7 @@ final class _InfertileStartGlyphOverlay extends StatelessWidget {
   final CycleChartScale scale;
   final Color color;
   final int windowEnd;
+  final Set<int> peakIndexes;
 
   @override
   Widget build(BuildContext context) {
@@ -136,11 +170,15 @@ final class _InfertileStartGlyphOverlay extends StatelessWidget {
           );
         }
       }
-      final warningText = glyph.clampedToCycleEnd
-          ? l10n.cycleInfertileStartWarningClamped
-          : glyph.exceedsRuleBound
-          ? l10n.cycleInfertileStartWarningOverBound
-          : null;
+      final warningText = switch ((
+        glyph.clampedToCycleEnd,
+        glyph.exceedsRuleBound,
+      )) {
+        (true, true) => l10n.cycleInfertileStartWarningClampedAndOverBound,
+        (true, false) => l10n.cycleInfertileStartWarningClamped,
+        (false, true) => l10n.cycleInfertileStartWarningOverBound,
+        (false, false) => null,
+      };
       final span = ordinalBadgeSpan(
         boundaryIndex: startIndex,
         // Glyphs can sit beyond the built window; keep their clamp positive.
@@ -150,13 +188,25 @@ final class _InfertileStartGlyphOverlay extends StatelessWidget {
         columnInset: _cycleBoundaryColumnInset,
         isBoundary: days.isCycleBoundary,
       );
+      final labelLeft = peakIndexes.contains(startIndex)
+          ? math.max(
+              span.left,
+              startBoundary +
+                  cellWidth / 2 +
+                  (_peakDotSize + 2 * chartMarkHaloStrokeWidth) / 2,
+            )
+          : span.left;
+      final labelMaxWidth = math.max(
+        0.0,
+        span.left + span.maxWidth - labelLeft,
+      );
       children.add(
         Positioned(
-          left: span.left,
+          left: labelLeft,
           top: labelTop,
           height: _infertileStartLabelHeight,
           child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: span.maxWidth),
+            constraints: BoxConstraints(maxWidth: labelMaxWidth),
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: _cycleAnnotationTextPadding,

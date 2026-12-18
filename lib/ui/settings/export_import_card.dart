@@ -158,10 +158,16 @@ String _intervalLabel(AppLocalizations l10n, BackupReminderInterval interval) =>
     };
 
 String _summaryMessage(AppLocalizations l10n, ImportSummary summary) {
+  final hasRejections =
+      summary.entriesInvalid > 0 ||
+      summary.duplicateEntryRows > 0 ||
+      summary.infertileStartsInvalid > 0 ||
+      summary.duplicateInfertileStartRows > 0;
   if (summary.entriesWritten > 0 ||
       summary.marksNew > 0 ||
       summary.methodsWritten > 0 ||
-      summary.infertileStartsWritten > 0) {
+      summary.infertileStartsWritten > 0 ||
+      hasRejections) {
     return l10n.importSummary(
       summary.entriesNew,
       summary.entriesOverwritten,
@@ -173,6 +179,8 @@ String _summaryMessage(AppLocalizations l10n, ImportSummary summary) {
       summary.methodsOverwritten,
       summary.infertileStartsNew,
       summary.infertileStartsOverwritten,
+      summary.infertileStartsInvalid,
+      summary.duplicateInfertileStartRows,
     );
   }
   if (summary.customCategoriesChanged) {

@@ -108,6 +108,7 @@ void main() {
       required bool withAppSettings,
       int seedBleeding = 4,
       _MarkSeed seedMarks = _MarkSeed.none,
+      bool includeInfertileStartSchema = false,
     }) async {
       // Pre-v14 files carry no custom_marks column: it is stripped from
       // the replayed DDL so the migration's addColumn is the step that
@@ -135,6 +136,7 @@ void main() {
                       r['name'] != 'measurement_methods_date_unique')) &&
               // Likewise the infertile-start table is the v16 delta.
               (from >= 16 ||
+                  includeInfertileStartSchema ||
                   (r['name'] != 'infertile_start_entries' &&
                       r['name'] !=
                           'infertile_start_entries_effective_from_unique')))
@@ -492,6 +494,41 @@ void main() {
         expect(stored.note, 'seeded after upgrade');
       },
     );
+
+    test('a v15 file whose infertile-start table and index already exist '
+        'migrates without failing on the existing index', () async {
+      final db = await openMigrationFixture(
+        15,
+        withAppSettings: true,
+        includeInfertileStartSchema: true,
+      );
+      await expectPreserved(db);
+
+      final indexNames = [
+        for (final r
+            in await db
+                .customSelect(
+                  "SELECT name FROM sqlite_master WHERE type = 'index' AND "
+                  "name = 'infertile_start_entries_effective_from_unique'",
+                )
+                .get())
+          r.data['name']! as String,
+      ];
+      expect(
+        indexNames,
+        hasLength(1),
+        reason: 'the existing unique index is preserved, not duplicated',
+      );
+      await db.infertileStartEntriesDao.upsertByDate(
+        effectiveFrom: DateTime(2024, 10, 4),
+        days: 5,
+      );
+      final stored = await db.infertileStartEntriesDao.entryFor(
+        DateTime(2024, 10, 4),
+      );
+      expect(stored, isNotNull);
+      expect(stored!.days, 5);
+    });
 
     test('a pre-existing out-of-range bleeding row fails the migration '
         'loudly', () async {

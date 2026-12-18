@@ -259,8 +259,8 @@ final class InfertileStartPreview {
   /// resolves for, or null when it currently governs none.
   final DateTime? firstGovernedCycleStart;
 
-  /// True when the candidate resolves for a cycle before the current cycle
-  /// or for a cycle that ended before today.
+  /// True when the candidate changes the resolved entry (or its value) for
+  /// a cycle before the current cycle or for a cycle that ended before today.
   final bool governsPastCycles;
 
   /// False when no existing mark-opened cycle starts at or after the
@@ -299,14 +299,17 @@ InfertileStartPreview previewInfertileStartCandidate({
     if (!start.isBefore(candidate.effectiveFrom)) {
       hasCycleAtOrAfterEffectiveDate = true;
     }
-    final effective = effectiveInfertileStartEntry(candidateSet, start);
-    if (!identical(effective, candidate)) continue;
-    firstGoverned ??= start;
     final endedBeforeToday = DateOnly.normalize(
       cycle.endDate,
     ).isBefore(todayDay);
     final beforeCurrent = currentStart != null && start.isBefore(currentStart);
-    if (endedBeforeToday || beforeCurrent) governsPast = true;
+    final effective = effectiveInfertileStartEntry(candidateSet, start);
+    if ((endedBeforeToday || beforeCurrent) &&
+        effectiveInfertileStartEntry(existingEntries, start) != effective) {
+      governsPast = true;
+    }
+    if (!identical(effective, candidate)) continue;
+    firstGoverned ??= start;
   }
   return InfertileStartPreview(
     firstGovernedCycleStart: firstGoverned,

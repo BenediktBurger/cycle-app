@@ -3,17 +3,22 @@
 // governed-cycle preview, past-cycle warning, days validation, optional
 // trimmed note, helper and calculated suggestion names, warning save
 // semantics, stored rule snapshot and the shared save-failure feedback.
+import 'dart:async';
+
 import 'package:cycle_app/db/cycle_database.dart';
 import 'package:cycle_app/domain/date_only.dart';
 import 'package:cycle_app/domain/infertile_start.dart';
 import 'package:cycle_app/domain/marks.dart';
 import 'package:cycle_app/l10n/app_localizations.dart';
+import 'package:cycle_app/providers.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 
 import '../support/database.dart';
 import '../support/faulty_db.dart';
+import '../support/provider_fixtures.dart';
 import '../support/viewport.dart';
 
 final de = lookupAppLocalizations(const Locale('de'));
@@ -43,6 +48,10 @@ Finder liveCheck() =>
 Finder warning() => find.byKey(const ValueKey('infertileStartDialogWarning'));
 Finder ruleHelper() =>
     find.byKey(const ValueKey('infertileStartDialogRuleHelper'));
+Finder replaceConfirmButton() =>
+    find.byKey(const ValueKey('infertileStartDialogReplaceConfirm'));
+Finder replaceCancelButton() =>
+    find.byKey(const ValueKey('infertileStartDialogReplaceCancel'));
 
 String iso(DateTime date) => formatIsoDate(date);
 String dateText(DateTime date) => DateFormat.yMd('de').format(date);
@@ -73,6 +82,7 @@ Future<CycleDatabase> openCard(
   int? shortestCycleLengthOutsideApp,
   int? earliestFirstHigherCycleDayOutsideApp,
   CycleDatabase Function()? builder,
+  List<Override> overrides = const [],
 }) async {
   useTallSurface(tester, width: 900, height: 4200);
   late CycleDatabase db;
@@ -90,6 +100,7 @@ Future<CycleDatabase> openCard(
       shortestCycleLengthOutsideApp: shortestCycleLengthOutsideApp,
       earliestFirstHigherCycleDayOutsideApp:
           earliestFirstHigherCycleDayOutsideApp,
+      overrides: overrides,
     ),
   );
   await tester.pumpAndSettle();
@@ -269,7 +280,7 @@ void main() {
     });
 
     testWidgets('a date after every existing cycle still allows saving and '
-        'says the entry governs the next cycle', (WidgetTester tester) async {
+        'says no recorded cycle is eligible yet', (WidgetTester tester) async {
       final db = await openCard(
         tester,
         seed: (db) => seedCycleStart(db, cycleStart),
@@ -278,11 +289,14 @@ void main() {
       await openAddDialog(tester);
 
       await pickDate(tester, 20);
+      final previewText = textOf(tester, preview())!;
       expect(
-        textOf(tester, preview()),
-        contains('nächsten Zyklus'),
+        previewText,
+        contains('kein aufgezeichneter Zyklus'),
         reason: 'no existing cycle starts at or after the chosen date yet',
       );
+      expect(previewText, contains('Gültigkeitsdatum'));
+      expect(previewText, contains('neuerer Eintrag'));
 
       await tester.enterText(daysField(), '4');
       await tester.tap(saveButton());
@@ -320,6 +334,226 @@ void main() {
         contains('vergangene Zyklen'),
         reason: 'a candidate governing an ended/historical cycle warns',
       );
+    });
+
+    testWidgets('moving a past entry to a date that no longer governs its '
+        'past cycle still warns', (WidgetTester tester) async {
+      final earlierCycleStart = DateTime.utc(2026, 2, 1);
+      await openCard(
+        tester,
+        seed: (db) async {
+          await seedCycleStart(db, earlierCycleStart);
+          await seedCycleStart(db, cycleStart);
+          await seedInfertileStartEntries(db, [
+            InfertileStartEntry(effectiveFrom: earlierCycleStart, days: 6),
+          ]);
+        },
+        now: () => today,
+      );
+      await openEditDialog(tester, earlierCycleStart);
+      await pickDate(tester, 20);
+
+      expect(dateButtonText(tester), dateText(DateTime.utc(2026, 2, 20)));
+      expect(
+        pastWarning(),
+        findsOneWidget,
+        reason: 'the February cycle loses its entry when the date moves',
+      );
+    });
+  });
+
+  group('replacement confirmation', () {
+    testWidgets('saving onto an occupied date asks before replacing and '
+        'cancel keeps the existing entry', (WidgetTester tester) async {
+      final db = await openCard(
+        tester,
+        seed: (db) async {
+          await seedCycleStart(db, cycleStart);
+          await seedInfertileStartEntries(db, [
+            InfertileStartEntry(
+              effectiveFrom: cycleStart,
+              days: 6,
+              note: 'Alt',
+            ),
+          ]);
+        },
+        now: () => today,
+      );
+      await openAddDialog(tester);
+
+      await tester.enterText(daysField(), '4');
+      await tester.tap(saveButton());
+      await tester.pumpAndSettle();
+      expect(replaceConfirmButton(), findsOneWidget);
+
+      await tester.tap(replaceCancelButton());
+      await tester.pumpAndSettle();
+      expect(replaceConfirmButton(), findsNothing);
+      expect(dialog(), findsOneWidget);
+      final unchanged = await db.infertileStartEntriesDao.allEntries();
+      expect(unchanged.single.days, 6);
+      expect(unchanged.single.note, 'Alt');
+
+      await tester.tap(saveButton());
+      await tester.pumpAndSettle();
+      await tester.tap(replaceConfirmButton());
+      await tester.pumpAndSettle();
+
+      expect(dialog(), findsNothing);
+      final replaced = await db.infertileStartEntriesDao.allEntries();
+      expect(replaced, hasLength(1));
+      expect(replaced.single.effectiveFrom, cycleStart);
+      expect(replaced.single.days, 4);
+      expect(replaced.single.note, isNull);
+    });
+
+    testWidgets('editing an entry while keeping its own date does not ask to '
+        'replace it', (WidgetTester tester) async {
+      final db = await openCard(
+        tester,
+        seed: (db) async {
+          await seedCycleStart(db, cycleStart);
+          await seedInfertileStartEntries(db, [
+            InfertileStartEntry(effectiveFrom: cycleStart, days: 6),
+          ]);
+        },
+        now: () => today,
+      );
+      await openEditDialog(tester, cycleStart);
+
+      await tester.enterText(daysField(), '5');
+      await tester.tap(saveButton());
+      await tester.pumpAndSettle();
+
+      expect(replaceConfirmButton(), findsNothing);
+      expect(dialog(), findsNothing);
+      final stored = await db.infertileStartEntriesDao.allEntries();
+      expect(stored.single.days, 5);
+    });
+
+    testWidgets('moving an entry onto another entry’s date asks before '
+        'replacing the other entry', (WidgetTester tester) async {
+      final occupied = DateTime.utc(2026, 3, 20);
+      final db = await openCard(
+        tester,
+        seed: (db) async {
+          await seedCycleStart(db, cycleStart);
+          await seedInfertileStartEntries(db, [
+            InfertileStartEntry(effectiveFrom: cycleStart, days: 6),
+            InfertileStartEntry(effectiveFrom: occupied, days: 8),
+          ]);
+        },
+        now: () => today,
+      );
+      await openEditDialog(tester, cycleStart);
+      await pickDate(tester, 20);
+      await tester.enterText(daysField(), '4');
+
+      await tester.tap(saveButton());
+      await tester.pumpAndSettle();
+      expect(replaceConfirmButton(), findsOneWidget);
+
+      await tester.tap(replaceConfirmButton());
+      await tester.pumpAndSettle();
+      expect(dialog(), findsNothing);
+      final stored = await db.infertileStartEntriesDao.allEntries();
+      expect(stored, hasLength(1));
+      expect(stored.single.effectiveFrom, occupied);
+      expect(stored.single.days, 4);
+    });
+  });
+
+  group('input availability', () {
+    testWidgets('a failed history read disables Save and offers a retry '
+        'that restores a saveable form', (WidgetTester tester) async {
+      final historyRetry = StreamRetryFixture<InfertileStartEntry>(const []);
+      final db = await openCard(
+        tester,
+        seed: (db) => seedCycleStart(db, cycleStart),
+        now: () => today,
+        overrides: [
+          infertileStartEntriesProvider.overrideWith(
+            (ref) => historyRetry.stream(),
+          ),
+        ],
+      );
+      await openAddDialog(tester);
+
+      expect(
+        find.byKey(const ValueKey('infertileStartEntriesStreamLoadError')),
+        findsOneWidget,
+      );
+      expect(tester.widget<FilledButton>(saveButton()).onPressed, isNull);
+
+      await tester.tap(
+        find.byKey(const ValueKey('infertileStartEntriesStreamRetryButton')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(historyRetry.attempts, 2);
+      expect(
+        find.byKey(const ValueKey('infertileStartEntriesStreamLoadError')),
+        findsNothing,
+      );
+      expect(tester.widget<FilledButton>(saveButton()).onPressed, isNotNull);
+      await tester.enterText(daysField(), '5');
+      await tester.tap(saveButton());
+      await tester.pumpAndSettle();
+      expect(dialog(), findsNothing);
+      final stored = await db.infertileStartEntriesDao.allEntries();
+      expect(stored.single.days, 5);
+    });
+
+    testWidgets('a failed cycle-input read disables Save and offers a retry', (
+      WidgetTester tester,
+    ) async {
+      final marksRetry = StreamRetryFixture<CycleMark>(const []);
+      await openCard(
+        tester,
+        seed: (db) => seedCycleStart(db, cycleStart),
+        now: () => today,
+        overrides: [marksProvider.overrideWith((ref) => marksRetry.stream())],
+      );
+      await openAddDialog(tester);
+
+      expect(
+        find.byKey(const ValueKey('marksStreamLoadError')),
+        findsOneWidget,
+      );
+      expect(tester.widget<FilledButton>(saveButton()).onPressed, isNull);
+
+      await tester.tap(find.byKey(const ValueKey('marksStreamRetryButton')));
+      await tester.pumpAndSettle();
+
+      expect(marksRetry.attempts, 2);
+      expect(find.byKey(const ValueKey('marksStreamLoadError')), findsNothing);
+      expect(tester.widget<FilledButton>(saveButton()).onPressed, isNotNull);
+      expect(daysField(), findsOneWidget);
+    });
+
+    testWidgets('pending reads keep Save disabled until successful empty '
+        'data arrives', (WidgetTester tester) async {
+      final history = StreamController<List<InfertileStartEntry>>();
+      addTearDown(history.close);
+      await openCard(
+        tester,
+        seed: (db) => seedCycleStart(db, cycleStart),
+        now: () => today,
+        overrides: [
+          infertileStartEntriesProvider.overrideWith((ref) => history.stream),
+        ],
+      );
+      await tester.tap(addButton());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(dialog(), findsOneWidget);
+      expect(tester.widget<FilledButton>(saveButton()).onPressed, isNull);
+
+      history.add(const []);
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<FilledButton>(saveButton()).onPressed, isNotNull);
+      expect(daysField(), findsOneWidget);
     });
   });
 
@@ -661,6 +895,70 @@ void main() {
     });
   });
 
+  group('busy state', () {
+    testWidgets('save disables the date and write controls until the write '
+        'completes', (WidgetTester tester) async {
+      final faulty = FaultyCycleDatabase();
+      final gate = Completer<void>();
+      faulty.infertileStartWriteGate = gate;
+      final db = await openCard(
+        tester,
+        seed: (db) => seedCycleStart(db, cycleStart),
+        now: () => today,
+        builder: () => faulty,
+      );
+      await openAddDialog(tester);
+      await tester.enterText(daysField(), '5');
+
+      await tester.tap(saveButton());
+      await tester.pump();
+
+      expect(tester.widget<FilledButton>(saveButton()).onPressed, isNull);
+      expect(tester.widget<TextButton>(dateButton()).onPressed, isNull);
+      expect(tester.widget<TextField>(daysField()).enabled, isFalse);
+      expect(tester.widget<TextField>(noteField()).enabled, isFalse);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(dialog(), findsNothing);
+      final stored = await db.infertileStartEntriesDao.allEntries();
+      expect(stored.single.days, 5);
+    });
+
+    testWidgets('delete shares the busy guard and disables the date and write '
+        'controls while it runs', (WidgetTester tester) async {
+      final faulty = FaultyCycleDatabase();
+      final db = await openCard(
+        tester,
+        seed: (db) async {
+          await seedCycleStart(db, cycleStart);
+          await seedInfertileStartEntries(db, [
+            InfertileStartEntry(effectiveFrom: cycleStart, days: 6),
+          ]);
+        },
+        now: () => today,
+        builder: () => faulty,
+      );
+      await openEditDialog(tester, cycleStart);
+      final gate = Completer<void>();
+      faulty.infertileStartWriteGate = gate;
+
+      await tester.tap(deleteDialogButton());
+      await tester.pump();
+
+      expect(tester.widget<FilledButton>(saveButton()).onPressed, isNull);
+      expect(tester.widget<TextButton>(dateButton()).onPressed, isNull);
+      expect(tester.widget<TextButton>(deleteDialogButton()).onPressed, isNull);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(dialog(), findsNothing);
+      expect(await db.infertileStartEntriesDao.allEntries(), isEmpty);
+    });
+  });
+
   group('save failure', () {
     testWidgets('a failed save shows saveFailed, keeps the dialog open and '
         'allows retrying', (WidgetTester tester) async {
@@ -683,6 +981,11 @@ void main() {
         dialog(),
         findsOneWidget,
         reason: 'a failed save must not close the dialog',
+      );
+      expect(
+        tester.widget<FilledButton>(saveButton()).onPressed,
+        isNotNull,
+        reason: 'the busy flag clears on failure so Save can retry',
       );
       expect(await db.infertileStartEntriesDao.allEntries(), isEmpty);
 

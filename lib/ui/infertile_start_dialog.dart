@@ -12,6 +12,10 @@ import '../domain/infertile_start_rule.dart';
 import '../domain/statistics.dart';
 import '../l10n/app_localizations.dart';
 import '../providers.dart';
+import 'stream_error.dart';
+
+bool _hasLoadedValue<T>(AsyncValue<T> value) =>
+    value.hasValue && !value.isLoading && !value.hasError;
 
 String infertileStartRuleName(
   AppLocalizations l10n,
@@ -64,20 +68,40 @@ final class _InfertileStartDialogState
   late final TextEditingController _note;
   late DateTime _date;
   String? _daysError;
+  bool _busy = false;
+  bool _dateTouched = false;
+  bool _dateInitializedFromInputs = false;
 
   @override
   void initState() {
     super.initState();
     final entry = widget.entry;
-    _date = entry == null
-        ? defaultInfertileStartEffectiveDate(
-            entries:
-                ref.read(infertileStartEntriesProvider).value ??
-                const <InfertileStartEntry>[],
-            cycles: ref.read(derivedCycleDataProvider).cycles,
-            today: DateOnly.normalize(ref.read(nowProvider)()),
-          )
-        : DateOnly.normalize(entry.effectiveFrom);
+    final today = DateOnly.normalize(ref.read(nowProvider)());
+    if (entry != null) {
+      _date = DateOnly.normalize(entry.effectiveFrom);
+      _dateInitializedFromInputs = true;
+    } else {
+      final history = ref.read(infertileStartEntriesProvider);
+      final entries = ref.read(dailyEntriesProvider);
+      final marks = ref.read(marksProvider);
+      if (_hasLoadedValue(history) &&
+          _hasLoadedValue(entries) &&
+          _hasLoadedValue(marks)) {
+        final derived = deriveCycleData(
+          entries.value!,
+          marks.value!,
+          today: today,
+        );
+        _date = defaultInfertileStartEffectiveDate(
+          entries: history.value!,
+          cycles: derived.cycles,
+          today: today,
+        );
+        _dateInitializedFromInputs = true;
+      } else {
+        _date = today;
+      }
+    }
     _days = TextEditingController(text: entry == null ? '' : '${entry.days}');
     _note = TextEditingController(text: entry?.note ?? '');
   }
@@ -90,6 +114,7 @@ final class _InfertileStartDialogState
   }
 
   Future<void> _pickDate() async {
+    if (_busy) return;
     final picked = await showDatePicker(
       context: context,
       initialDate: DateTime(_date.year, _date.month, _date.day),
@@ -97,7 +122,10 @@ final class _InfertileStartDialogState
       lastDate: DateTime(2100),
     );
     if (picked != null && mounted) {
-      setState(() => _date = DateOnly.normalize(picked));
+      setState(() {
+        _date = DateOnly.normalize(picked);
+        _dateTouched = true;
+      });
     }
   }
 
@@ -142,31 +170,77 @@ final class _InfertileStartDialogState
   }
 
   Future<void> _save() async {
+    if (_busy) return;
     final l10n = AppLocalizations.of(context);
     final days = int.tryParse(_days.text.trim());
     if (days == null || days < 0) {
       setState(() => _daysError = l10n.settingsInfertileStartDaysError);
       return;
     }
-    setState(() => _daysError = null);
-    final entries =
-        ref.read(infertileStartEntriesProvider).value ??
-        const <InfertileStartEntry>[];
-    final evaluated = _evaluatePreview(
-      date: _date,
-      entries: entries,
-      derived: ref.read(derivedCycleDataProvider),
-      today: DateOnly.normalize(ref.read(nowProvider)()),
-      observedCyclesOutsideApp: ref.read(observedCyclesOutsideAppProvider),
-      evaluatedCyclesOutsideApp: ref.read(evaluatedCyclesOutsideAppProvider),
-      shortestCycleLengthOutsideApp: ref.read(
-        shortestCycleLengthOutsideAppProvider,
-      ),
-      earliestFirstHigherCycleDayOutsideApp: ref.read(
-        earliestFirstHigherCycleDayOutsideAppProvider,
-      ),
+    final history = ref.read(infertileStartEntriesProvider);
+    final entriesAsync = ref.read(dailyEntriesProvider);
+    final marksAsync = ref.read(marksProvider);
+    if (!_hasLoadedValue(history) ||
+        !_hasLoadedValue(entriesAsync) ||
+        !_hasLoadedValue(marksAsync)) {
+      return;
+    }
+    final entries = history.value!;
+    final today = DateOnly.normalize(ref.read(nowProvider)());
+    final derived = deriveCycleData(
+      entriesAsync.value!,
+      marksAsync.value!,
+      today: today,
     );
+    final editingOwnDate =
+        widget.entry != null &&
+        DateOnly.sameDay(widget.entry!.effectiveFrom, _date);
+    final targetOccupied =
+        !editingOwnDate &&
+        entries.any((entry) => DateOnly.sameDay(entry.effectiveFrom, _date));
+    setState(() {
+      _daysError = null;
+      _busy = true;
+    });
     try {
+      if (targetOccupied) {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(l10n.settingsInfertileStartReplaceTitle),
+            content: Text(l10n.settingsInfertileStartReplaceBody),
+            actions: [
+              TextButton(
+                key: const ValueKey('infertileStartDialogReplaceCancel'),
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(
+                  MaterialLocalizations.of(dialogContext).cancelButtonLabel,
+                ),
+              ),
+              FilledButton(
+                key: const ValueKey('infertileStartDialogReplaceConfirm'),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(l10n.settingsInfertileStartReplaceConfirm),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true || !mounted) return;
+      }
+      final evaluated = _evaluatePreview(
+        date: _date,
+        entries: entries,
+        derived: derived,
+        today: today,
+        observedCyclesOutsideApp: ref.read(observedCyclesOutsideAppProvider),
+        evaluatedCyclesOutsideApp: ref.read(evaluatedCyclesOutsideAppProvider),
+        shortestCycleLengthOutsideApp: ref.read(
+          shortestCycleLengthOutsideAppProvider,
+        ),
+        earliestFirstHigherCycleDayOutsideApp: ref.read(
+          earliestFirstHigherCycleDayOutsideAppProvider,
+        ),
+      );
       await ref
           .read(infertileStartWriterProvider)
           .save(
@@ -182,13 +256,17 @@ final class _InfertileStartDialogState
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(l10n.saveFailed)));
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _delete() async {
+    if (_busy) return;
     final entry = widget.entry;
     if (entry == null) return;
     final l10n = AppLocalizations.of(context);
+    setState(() => _busy = true);
     try {
       await ref.read(infertileStartWriterProvider).delete(entry.effectiveFrom);
       if (mounted) Navigator.of(context).pop();
@@ -197,24 +275,111 @@ final class _InfertileStartDialogState
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(l10n.deleteDataFailed)));
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
+  }
+
+  void _retryInputs() {
+    if (ref.read(infertileStartEntriesProvider).hasError) {
+      ref.invalidate(infertileStartEntriesProvider);
+    }
+    if (ref.read(dailyEntriesProvider).hasError) {
+      ref.invalidate(dailyEntriesProvider);
+    }
+    if (ref.read(marksProvider).hasError) {
+      ref.invalidate(marksProvider);
+    }
+  }
+
+  List<Widget> _actions(
+    BuildContext context,
+    AppLocalizations l10n, {
+    required bool canWrite,
+  }) {
+    return [
+      if (widget.entry != null)
+        TextButton(
+          key: const ValueKey('infertileStartDialogDelete'),
+          onPressed: canWrite && !_busy ? _delete : null,
+          child: Text(l10n.settingsInfertileStartDelete),
+        ),
+      TextButton(
+        key: const ValueKey('infertileStartDialogCancel'),
+        onPressed: () => Navigator.of(context).pop(),
+        child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+      ),
+      FilledButton(
+        key: const ValueKey('infertileStartDialogSave'),
+        onPressed: canWrite && !_busy ? _save : null,
+        child: Text(l10n.save),
+      ),
+    ];
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final locale = Localizations.localeOf(context).toString();
     final entry = widget.entry;
+    final title = Text(
+      entry == null
+          ? l10n.settingsInfertileStartAdd
+          : l10n.settingsInfertileStartEdit,
+    );
+
+    final historyAsync = ref.watch(infertileStartEntriesProvider);
+    final entriesAsync = ref.watch(dailyEntriesProvider);
+    final marksAsync = ref.watch(marksProvider);
+    final ready =
+        _hasLoadedValue(historyAsync) &&
+        _hasLoadedValue(entriesAsync) &&
+        _hasLoadedValue(marksAsync);
+    if (!ready) {
+      final failedScope = historyAsync.hasError
+          ? 'infertileStartEntries'
+          : entriesAsync.hasError
+          ? 'entries'
+          : marksAsync.hasError
+          ? 'marks'
+          : null;
+      return AlertDialog(
+        title: title,
+        content: failedScope != null
+            ? StreamLoadError(scope: failedScope, onRetry: _retryInputs)
+            : const SizedBox(
+                height: 48,
+                child: Center(child: CircularProgressIndicator()),
+              ),
+        actions: _actions(context, l10n, canWrite: false),
+      );
+    }
+
+    final locale = Localizations.localeOf(context).toString();
     final bodySmall = Theme.of(context).textTheme.bodySmall;
     final errorStyle = bodySmall?.copyWith(
       color: Theme.of(context).colorScheme.error,
     );
-
-    final entries =
-        ref.watch(infertileStartEntriesProvider).value ??
-        const <InfertileStartEntry>[];
-    final derived = ref.watch(derivedCycleDataProvider);
+    final entries = historyAsync.value!;
     final today = DateOnly.normalize(ref.watch(nowProvider)());
+    final derived = deriveCycleData(
+      entriesAsync.value!,
+      marksAsync.value!,
+      today: today,
+    );
+    if (!_dateTouched && !_dateInitializedFromInputs) {
+      _dateInitializedFromInputs = true;
+      final computed = defaultInfertileStartEffectiveDate(
+        entries: entries,
+        cycles: derived.cycles,
+        today: today,
+      );
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _dateTouched) return;
+        if (!DateOnly.sameDay(_date, computed)) {
+          setState(() => _date = computed);
+        }
+      });
+    }
     final observedOutside = ref.watch(observedCyclesOutsideAppProvider);
     final evaluatedOutside = ref.watch(evaluatedCyclesOutsideAppProvider);
     final shortestOutside = ref.watch(shortestCycleLengthOutsideAppProvider);
@@ -250,11 +415,7 @@ final class _InfertileStartDialogState
         : l10n.settingsInfertileStartPreviewCovered;
 
     return AlertDialog(
-      title: Text(
-        entry == null
-            ? l10n.settingsInfertileStartAdd
-            : l10n.settingsInfertileStartEdit,
-      ),
+      title: title,
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -263,13 +424,14 @@ final class _InfertileStartDialogState
             Text(l10n.settingsInfertileStartEffectiveFrom, style: bodySmall),
             TextButton(
               key: const ValueKey('infertileStartDialogDateButton'),
-              onPressed: _pickDate,
+              onPressed: _busy ? null : _pickDate,
               child: Text(DateFormat.yMd(locale).format(_date)),
             ),
             const SizedBox(height: 8),
             TextField(
               key: const ValueKey('infertileStartDialogDaysField'),
               controller: _days,
+              enabled: !_busy,
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
                 labelText: l10n.settingsInfertileStartDaysLabel,
@@ -287,6 +449,7 @@ final class _InfertileStartDialogState
             TextField(
               key: const ValueKey('infertileStartDialogNoteField'),
               controller: _note,
+              enabled: !_busy,
               maxLines: 2,
               decoration: InputDecoration(
                 labelText: l10n.settingsInfertileStartNoteLabel,
@@ -348,24 +511,7 @@ final class _InfertileStartDialogState
           ],
         ),
       ),
-      actions: [
-        if (entry != null)
-          TextButton(
-            key: const ValueKey('infertileStartDialogDelete'),
-            onPressed: _delete,
-            child: Text(l10n.settingsInfertileStartDelete),
-          ),
-        TextButton(
-          key: const ValueKey('infertileStartDialogCancel'),
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
-        ),
-        FilledButton(
-          key: const ValueKey('infertileStartDialogSave'),
-          onPressed: _save,
-          child: Text(l10n.save),
-        ),
-      ],
+      actions: _actions(context, l10n, canWrite: true),
     );
   }
 }

@@ -147,6 +147,7 @@ final class _ZyklusScreenState extends ConsumerState<ZyklusScreen> {
   ) {
     final l10n = AppLocalizations.of(context);
     final marks = marksAsync.value ?? const <CycleMark>[];
+    final infertileStartAsync = ref.watch(infertileStartEntriesProvider);
     // This is the screen's ONLY marks watch — the whole screen rebuilds on
     // a mark change, the overlay recomputes from the shared derived pass.
     // The settings values are watched here because the chart takes them as
@@ -188,6 +189,12 @@ final class _ZyklusScreenState extends ConsumerState<ZyklusScreen> {
           onRetry: () => ref.invalidate(marksProvider),
         );
       }
+      if (infertileStartAsync.hasError) {
+        return StreamLoadError(
+          scope: 'infertileStartEntries',
+          onRetry: () => ref.invalidate(infertileStartEntriesProvider),
+        );
+      }
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -199,9 +206,7 @@ final class _ZyklusScreenState extends ConsumerState<ZyklusScreen> {
       observedCyclesOutsideAppProvider,
     );
     final infertileStart = (
-      entries:
-          ref.watch(infertileStartEntriesProvider).value ??
-          const <InfertileStartEntry>[],
+      entries: infertileStartAsync.value ?? const <InfertileStartEntry>[],
       shortestCycleLengthOutsideApp: ref.watch(
         shortestCycleLengthOutsideAppProvider,
       ),
@@ -240,6 +245,14 @@ final class _ZyklusScreenState extends ConsumerState<ZyklusScreen> {
                   panelDay == null ? 12 : (_dockHeight ?? 0) + 24,
                 ),
                 children: [
+                  if (infertileStartAsync.hasError) ...[
+                    StreamLoadError(
+                      scope: 'infertileStartEntries',
+                      onRetry: () =>
+                          ref.invalidate(infertileStartEntriesProvider),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   marksAsync.when(
                     loading: () => _CycleChart(
                       entries: chartEntries,

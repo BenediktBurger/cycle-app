@@ -539,7 +539,7 @@
   "@settingsPaperHistoryHelper": {
     "description": "Short optional caption under the paper-history card title; the full explanation lives in the info sheet."
   },
-  "settingsPaperHistoryInfo": "Here you enter cycles you observed outside this app — for example on paper or in an earlier tracker.\n\nObserved cycles are all cycles you recorded outside the app. They shift the cycle numbers in the app, feed the statistics and the PDF export, and count as completed cycles for the suggestion for beginning-of-cycle infertile time. The shortest cycle is the shortest cycle length in days; the earliest first higher measurement is the cycle day (counting from 1) on which your temperature is higher for the first time. Both also feed the statistics and the PDF export. The shortest cycle is also used for the Minus-20 rule: if it is missing while you have entered observed cycles outside, the app cannot know the shortest cycle.\n\nEvaluated means only cycles you evaluated yourself under the Natural Family Planning rules (NER) — with a temperature curve and an S on your paper chart. An observed cycle does not automatically count as evaluated; the app does not infer that from other details. Evaluated cycles outside the app feed the beginning-of-cycle infertility hints and count toward the condition that the Modified Döring rule (MDR) applies from twelve evaluated cycles. For the MDR rule, the earliest first higher measurement outside is used only when you enter evaluated cycles outside the app. If it is missing then, the app cannot calculate the MDR value.",
+  "settingsPaperHistoryInfo": "Here you enter cycles you observed outside this app — for example on paper or in an earlier tracker.\n\nObserved cycles are all cycles you recorded outside the app. They shift the cycle numbers in the app, feed the statistics and the PDF export, and count as completed cycles for the suggestion for beginning-of-cycle infertile time. The shortest cycle is the shortest cycle length in days; the earliest first higher measurement is the cycle day (counting from 1) on which the first circled higher measurement after the mucus peak falls. Both also feed the statistics and the PDF export. The shortest cycle is also used for the Minus-20 rule: if it is missing while you have entered observed cycles outside, the app cannot know the shortest cycle.\n\nEvaluated means only cycles you evaluated yourself under the Natural Family Planning rules (NER) — with a temperature curve and an S on your paper chart. An observed cycle does not automatically count as evaluated; the app does not infer that from other details. Evaluated cycles outside the app feed the beginning-of-cycle infertility hints and count toward the condition that the Modified Döring rule (MDR) applies from twelve evaluated cycles. For the MDR rule, the earliest first higher measurement outside is used only when you enter evaluated cycles outside the app. If it is missing then, the app cannot calculate the MDR value.",
   "@settingsPaperHistoryInfo": {
     "description": "Complete paper-history explanation shown in the card info bottom sheet: plain-language definitions of observed vs evaluated cycles, shortest cycle and earliest first higher, statistics/PDF export vs beginning-of-cycle hints, the Modified Döring rule (MDR) from twelve evaluated cycles, and missing shortest/earliest values staying unknown."
   },
@@ -559,7 +559,7 @@
   "@settingsInfertileStartSafetyHint": {
     "description": "Short always-visible safety line on the settings card: the app supports with hints but does not decide, and beginning-of-cycle infertile time is not 100% safe under the NER rules."
   },
-  "settingsInfertileStartInfo": "Here you set how many days at the beginning of a cycle you assume to be infertile. The app supports you with hints but does not decide: beginning-of-cycle infertile time is not 100% safe under the NER rules.\n\nThe hints are based on MDR · Minus-20 · 6-Tage.\n\nThe Modified Döring rule (MDR) applies from twelve evaluated cycles — that is, cycles you evaluated yourself under the Natural Family Planning rules (NER) with a temperature curve and an S. It uses the earliest first higher measurement — the earliest cycle day on which your temperature is higher. Cycles outside the app count here only when you enter them in the paper history; observed cycles outside the app never count as evaluated automatically.\n\nThe Minus-20 rule applies from twelve completed cycles (earlier cycles) and uses the shortest cycle, meaning the shortest cycle length in days. Observed cycles outside the app count as completed cycles; the shortest cycle outside is included.\n\nThe 6-day rule caps the result at at most six days.\n\nIf required details about cycles outside the app are missing, the app cannot apply the affected rule; it then uses another rule or shows no calculated suggestion.",
+  "settingsInfertileStartInfo": "Here you set how many days at the beginning of a cycle you assume to be infertile. The app supports you with hints but does not decide: beginning-of-cycle infertile time is not 100% safe under the NER rules.\n\nThe hints are based on MDR · Minus-20 · 6-Tage.\n\nThe Modified Döring rule (MDR) applies from twelve evaluated cycles — that is, cycles you evaluated yourself under the Natural Family Planning rules (NER) with a temperature curve and an S. It uses the earliest first higher measurement — the earliest cycle day on which the first circled higher measurement after the mucus peak falls. Cycles outside the app count here only when you enter them in the paper history; observed cycles outside the app never count as evaluated automatically.\n\nThe Minus-20 rule applies from twelve completed cycles (earlier cycles) and uses the shortest cycle, meaning the shortest cycle length in days. Observed cycles outside the app count as completed cycles; the shortest cycle outside is included.\n\nThe 6-day rule caps the Minus-20 rule at six days; the Modified Döring rule (MDR) can yield more than six days.\n\nIf required details about cycles outside the app are missing, the app cannot apply the affected rule; it then uses another rule or shows no calculated suggestion.",
   "@settingsInfertileStartInfo": {
     "description": "Complete infertile-start rule explanation shown in the card info bottom sheet: plain-language rule families (MDR · Minus-20 · 6-Tage), full Modified Döring rule name, Minus-20 and 6-day rules, observed vs evaluated cycles, and the stance that the app supports with hints but does not decide, with the NER safety caveat."
   },
@@ -673,18 +673,21 @@
     },
     "description": "Dialog preview naming the first existing cycle the candidate governs."
   },
-  "settingsInfertileStartPreviewNoCycleYet": "No existing cycle starts on or after this date yet — the entry will govern the next cycle.",
+  "settingsInfertileStartPreviewNoCycleYet": "No recorded cycle is eligible for this date yet — the entry applies only to cycles starting on or after its effective date unless a newer entry takes precedence.",
   "@settingsInfertileStartPreviewNoCycleYet": {
-    "description": "Dialog preview when the chosen effective date has no existing cycle start at or after it yet."
+    "description": "Dialog preview when no existing recorded cycle is eligible for the chosen effective date yet."
   },
   "settingsInfertileStartPreviewCovered": "A newer entry governs the cycles from this date on.",
   "@settingsInfertileStartPreviewCovered": {
     "description": "Dialog preview when an existing newer entry shadows the candidate for all affected cycles."
   },
-  "settingsInfertileStartPreviewPastWarning": "This entry also governs past cycles — past charts and PDFs may change.",
+  "settingsInfertileStartPreviewPastWarning": "This change affects past cycles — past charts and PDFs may change.",
   "@settingsInfertileStartPreviewPastWarning": {
-    "description": "Dialog warning when the candidate would change past charts/PDFs; saving remains allowed."
+    "description": "Dialog warning when the candidate changes past-cycle coverage or values; saving remains allowed."
   },
+  "settingsInfertileStartReplaceTitle": "Replace entry?",
+  "settingsInfertileStartReplaceBody": "An entry already exists for this date. Saving will replace it.",
+  "settingsInfertileStartReplaceConfirm": "Replace",
   "settingsInfertileStartDialogWarning": "{days} — above the calculated suggestion ({rule}). You can still save the value unchanged.",
   "@settingsInfertileStartDialogWarning": {
     "placeholders": {
@@ -1121,7 +1124,7 @@
   "importApply": "Apply import",
   "importInvalid": "Invalid document (not a valid cycle-app export).",
   "importFailed": "Import failed — the data was not changed.",
-  "importSummary": "{newDays, plural, =1{1 day} other{{newDays} days}} new, {overwritten, plural, =1{1 day} other{{overwritten} days}} overwritten, {duplicates, plural, =1{1 duplicate row} other{{duplicates} duplicate rows}} in document, {invalid, plural, =1{1 invalid row} other{{invalid} invalid rows}}, {newMarks, plural, =1{1 mark} other{{newMarks} marks}} new, {skipped, plural, =1{1 mark} other{{skipped} marks}} skipped, {newMethods, plural, =1{1 method} other{{newMethods} methods}} new, {methodsOverwritten, plural, =1{1 method} other{{methodsOverwritten} methods}} overwritten, {newInfertileStarts, plural, =1{1 infertile-start entry} other{{newInfertileStarts} infertile-start entries}} new, {infertileStartsOverwritten, plural, =1{1 infertile-start entry} other{{infertileStartsOverwritten} infertile-start entries}} overwritten.",
+  "importSummary": "{newDays, plural, =1{1 day} other{{newDays} days}} new, {overwritten, plural, =1{1 day} other{{overwritten} days}} overwritten, {duplicates, plural, =1{1 duplicate row} other{{duplicates} duplicate rows}} in document, {invalid, plural, =1{1 invalid row} other{{invalid} invalid rows}}, {newMarks, plural, =1{1 mark} other{{newMarks} marks}} new, {skipped, plural, =1{1 mark} other{{skipped} marks}} skipped, {newMethods, plural, =1{1 method} other{{newMethods} methods}} new, {methodsOverwritten, plural, =1{1 method} other{{methodsOverwritten} methods}} overwritten, {newInfertileStarts, plural, =1{1 infertile-start entry} other{{newInfertileStarts} infertile-start entries}} new, {infertileStartsOverwritten, plural, =1{1 infertile-start entry} other{{infertileStartsOverwritten} infertile-start entries}} overwritten, {infertileStartsInvalid, plural, =1{1 invalid infertile-start entry} other{{infertileStartsInvalid} infertile-start entries invalid}}, {infertileStartsDuplicates, plural, =1{1 duplicate infertile-start entry} other{{infertileStartsDuplicates} duplicate infertile-start entries}} in document.",
   "importEmpty": "Import: nothing to change (document empty or already identical).",
   "importOverwriteWarning": "{days, plural, =1{1 day will be overwritten.} other{{days} days will be overwritten.}}",
   "@importOverwriteWarning": {
@@ -1244,6 +1247,12 @@
       },
       "infertileStartsOverwritten": {
         "type": "int"
+      },
+      "infertileStartsInvalid": {
+        "type": "int"
+      },
+      "infertileStartsDuplicates": {
+        "type": "int"
       }
     }
   },
@@ -1255,6 +1264,7 @@
   "cycleLegendIgnoreTemperature": "Ignored temperature (lighter; set in the day sheet)",
   "cycleInfertileStartWarningOverBound": "Warning: longer than the calculated suggestion",
   "cycleInfertileStartWarningClamped": "Warning: extends past the cycle end",
+  "cycleInfertileStartWarningClampedAndOverBound": "Warning: extends past the cycle end and is longer than the calculated suggestion",
   "statisticsShortest": "Shortest",
   "methodDialogTitle": "Measurement method",
   "@methodDialogTitle": {
