@@ -58,6 +58,7 @@ import 'stream_error.dart';
 part 'cycle_day_mapping.dart';
 part 'cycle_recording_rows.dart';
 part 'cycle_chart.dart';
+part 'cycle_chart_overlays.dart';
 
 /// Bottom inset between the docked day panel and the body's lower edge.
 const double cycleDayDockBottomInset = 12.0;
