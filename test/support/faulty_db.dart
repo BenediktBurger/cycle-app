@@ -6,6 +6,7 @@
 import 'dart:async';
 
 import 'package:cycle_app/db/cycle_database.dart';
+import 'package:cycle_app/domain/infertile_start.dart';
 import 'package:cycle_app/domain/measurement_method.dart';
 
 import 'database.dart';
@@ -35,10 +36,13 @@ final class FaultyCycleDatabase extends CycleDatabase {
   bool failMethodLoad = false;
   bool failMethodSave = false;
   bool failMethodDelete = false;
+  bool failInfertileStartUpsert = false;
 
   late final _FaultyEntriesDao _faultyEntriesDao = _FaultyEntriesDao(this);
   late final _FaultyMarksDao _faultyMarksDao = _FaultyMarksDao(this);
   late final _FaultyMethodsDao _faultyMethodsDao = _FaultyMethodsDao(this);
+  late final _FaultyInfertileStartsDao _faultyInfertileStartsDao =
+      _FaultyInfertileStartsDao(this);
 
   @override
   EntriesDao get entriesDao => _faultyEntriesDao;
@@ -48,6 +52,10 @@ final class FaultyCycleDatabase extends CycleDatabase {
 
   @override
   MeasurementMethodsDao get measurementMethodsDao => _faultyMethodsDao;
+
+  @override
+  InfertileStartEntriesDao get infertileStartEntriesDao =>
+      _faultyInfertileStartsDao;
 
   @override
   Future<({int entries, int marks, int methods, int infertileStarts})>
@@ -151,5 +159,29 @@ final class _FaultyMethodsDao extends MeasurementMethodsDao {
       throw StateError('injected method delete failure');
     }
     return super.deleteByDate(date);
+  }
+}
+
+final class _FaultyInfertileStartsDao extends InfertileStartEntriesDao {
+  _FaultyInfertileStartsDao(this._faulty) : super(_faulty);
+
+  final FaultyCycleDatabase _faulty;
+
+  @override
+  Future<InfertileStartEntryRow> upsertByDate({
+    required DateTime effectiveFrom,
+    required int days,
+    String? note,
+    RuleSnapshot? ruleAtEntry,
+  }) {
+    if (_faulty.failInfertileStartUpsert) {
+      throw StateError('injected infertile-start upsert failure');
+    }
+    return super.upsertByDate(
+      effectiveFrom: effectiveFrom,
+      days: days,
+      note: note,
+      ruleAtEntry: ruleAtEntry,
+    );
   }
 }

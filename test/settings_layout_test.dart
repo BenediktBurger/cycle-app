@@ -44,11 +44,14 @@ void main() {
     ) async {
       // Tall enough that the lazy pane builds its WHOLE card list — the
       // delete-data card must be built to be found as the last card.
-      useTallSurface(tester, width: 900, height: 3200);
+      useTallSurface(tester, width: 900, height: 4200);
       await pumpGermanSettingsPane(tester);
 
       final generalCard = find.byKey(const ValueKey('generalInfoCard'));
       final paperCard = find.byKey(const ValueKey('paperHistoryCard'));
+      final infertileStartCard = find.byKey(
+        const ValueKey('infertileStartCard'),
+      );
       expect(
         generalCard,
         findsOneWidget,
@@ -59,6 +62,11 @@ void main() {
         findsOneWidget,
         reason: 'the paper-history card carries a test key',
       );
+      expect(
+        infertileStartCard,
+        findsOneWidget,
+        reason: 'the dedicated infertile-start card carries a test key',
+      );
       final languageCard = cardOf(
         find.byKey(const ValueKey('languageSwitcher')),
       );
@@ -68,18 +76,22 @@ void main() {
 
       final positionGeneral = indexOfCard(tester, generalCard);
       final positionPaper = indexOfCard(tester, paperCard);
+      final positionInfertileStart = indexOfCard(tester, infertileStartCard);
       final positionLanguage = indexOfCard(tester, languageCard);
       final positionDelete = indexOfCard(tester, deleteCard);
 
       expect(
-        positionGeneral < positionPaper && positionPaper < positionLanguage,
+        positionGeneral < positionPaper &&
+            positionPaper < positionInfertileStart &&
+            positionInfertileStart < positionLanguage,
         isTrue,
         reason:
             'the general-information card is followed directly by the '
-            'paper-history card (the owner-ordered top of the pane), and '
-            'the language card comes only after them (got general @$positionGeneral, '
-            'paper @$positionPaper, language @$positionLanguage of '
-            '${cards(tester).length} cards)',
+            'paper-history card (the owner-ordered top of the pane), then '
+            'the dedicated infertile-start card, and the language card '
+            'comes only after them (got general @$positionGeneral, '
+            'paper @$positionPaper, infertile start @$positionInfertileStart, '
+            'language @$positionLanguage of ${cards(tester).length} cards)',
       );
       expect(
         positionDelete,
@@ -94,7 +106,7 @@ void main() {
       'carries the name and birth-date fields plus the optional/usage '
       'caption, and no PDF-titled identifying card remains',
       (WidgetTester tester) async {
-        useTallSurface(tester, width: 900);
+        useTallSurface(tester, width: 900, height: 4200);
         await pumpGermanSettingsPane(tester);
 
         final generalCard = find.byKey(const ValueKey('generalInfoCard'));
@@ -142,7 +154,7 @@ void main() {
   group('temperature-range note', () {
     testWidgets('the temperature-range card explains that the range bounds the '
         'cycle-tab chart and names the default', (WidgetTester tester) async {
-      useTallSurface(tester, width: 900);
+      useTallSurface(tester, width: 900, height: 4200);
       await pumpGermanSettingsPane(tester);
 
       expect(
@@ -161,7 +173,7 @@ void main() {
       'the note sits inside the export card, together with the anonymize '
       'switch (not at the data entry)',
       (WidgetTester tester) async {
-        useTallSurface(tester, width: 900);
+        useTallSurface(tester, width: 900, height: 4200);
         await pumpGermanSettingsPane(tester);
 
         final note = find.text(

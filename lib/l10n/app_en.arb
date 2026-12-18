@@ -540,6 +540,117 @@
   "@settingsPaperHistoryHelper": {
     "description": "Caption under the paper-history card title stating that the entries are optional, come from the paper charts and feed statistics and the PDF export."
   },
+  "settingsInfertileStartTitle": "Beginning-of-cycle infertile time",
+  "@settingsInfertileStartTitle": {
+    "description": "Title of the dedicated settings card for the user-authored effective-dated history of \"Unfruchtbare Zeit am Zyklusanfang\"."
+  },
+  "settingsInfertileStartRuleHelper": "Rule suggestion: MDR · Minus-20 · 6-Tage. The app calculates and warns, but never changes your value.",
+  "@settingsInfertileStartRuleHelper": {
+    "description": "Helper/tooltip naming the three rule families (MDR · Minus-20 · 6-Tage) and the compute-and-warn, never-rewrite stance."
+  },
+  "settingsInfertileStartCurrentValue": "Current value",
+  "settingsInfertileStartNoEntry": "No entry",
+  "settingsInfertileStartNoCurrentCycle": "No cycle yet.",
+  "settingsInfertileStartDays": "{days, plural, =1{1 day} other{{days} days}}",
+  "@settingsInfertileStartDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    },
+    "description": "Localized day count for the infertile-start value and history rows (0 days, 1 day, N days)."
+  },
+  "settingsInfertileStartRuleDoring": "MDR",
+  "settingsInfertileStartRuleMinus20": "Minus-20 rule",
+  "settingsInfertileStartRuleSixDay": "6-day rule",
+  "settingsInfertileStartRuleNotEstablished": "not established",
+  "settingsInfertileStartRuleBound": "{bound, plural, =1{at most 1 day} other{at most {bound} days}}",
+  "@settingsInfertileStartRuleBound": {
+    "placeholders": {
+      "bound": {
+        "type": "int"
+      }
+    },
+    "description": "Maximum-days phrase appended to a rule label in the live rule check, history snapshot and warning."
+  },
+  "settingsInfertileStartHistoryTitle": "History",
+  "settingsInfertileStartHistoryEmpty": "No entries yet.",
+  "settingsInfertileStartHistoryStoredRule": "At save: {rule}",
+  "@settingsInfertileStartHistoryStoredRule": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsInfertileStartLiveRuleCheck": "Live rule check: {rule}",
+  "@settingsInfertileStartLiveRuleCheck": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsInfertileStartWarning": "Stored value: {days} — above the rule suggestion ({rule}). The value is kept unchanged.",
+  "@settingsInfertileStartWarning": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsInfertileStartMemoryLabel": "Remembered cycle regularity",
+  "settingsInfertileStartMemoryHelper": "Only used when neither MDR nor Minus-20 has enough cycles: about 4 weeks → 6 days, about 3 weeks → 0 days.",
+  "settingsInfertileStartMemoryNotGiven": "Not specified",
+  "settingsInfertileStartMemoryFourWeeks": "About 4 weeks",
+  "settingsInfertileStartMemoryThreeWeeks": "About 3 weeks",
+  "settingsInfertileStartPaperHistoryNote": "Paper history is only read here: cycles observed outside the app count as completed cycles for the Minus-20 rule, never as evaluated cycles for MDR. A shortest cycle outside feeds Minus-20; if missing while outside cycles exist, the shortest cycle stays unknown. The earliest first higher measurement outside is not used by these rules.",
+  "@settingsInfertileStartPaperHistoryNote": {
+    "description": "Read-only honesty note explaining how the paper-history fields feed the rule check (completed vs evaluated cycles, unknown shortest, unused earliest first higher)."
+  },
+  "settingsInfertileStartAdd": "Add entry",
+  "settingsInfertileStartEdit": "Edit entry",
+  "settingsInfertileStartDelete": "Delete entry",
+  "settingsInfertileStartEffectiveFrom": "Effective from",
+  "settingsInfertileStartDaysLabel": "Days",
+  "settingsInfertileStartNoteLabel": "Note (reason)",
+  "settingsInfertileStartDaysError": "Please enter a whole number ≥ 0",
+  "settingsInfertileStartPreviewGoverned": "Applies from the cycle starting {date}",
+  "@settingsInfertileStartPreviewGoverned": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    },
+    "description": "Dialog preview naming the first existing cycle the candidate governs."
+  },
+  "settingsInfertileStartPreviewNoCycleYet": "No existing cycle starts on or after this date yet — the entry will govern the next cycle.",
+  "@settingsInfertileStartPreviewNoCycleYet": {
+    "description": "Dialog preview when the chosen effective date has no existing cycle start at or after it yet."
+  },
+  "settingsInfertileStartPreviewCovered": "A newer entry governs the cycles from this date on.",
+  "@settingsInfertileStartPreviewCovered": {
+    "description": "Dialog preview when an existing newer entry shadows the candidate for all affected cycles."
+  },
+  "settingsInfertileStartPreviewPastWarning": "This entry also governs past cycles — past charts and PDFs may change.",
+  "@settingsInfertileStartPreviewPastWarning": {
+    "description": "Dialog warning when the candidate would change past charts/PDFs; saving remains allowed."
+  },
+  "settingsInfertileStartDialogWarning": "{days} — above the rule suggestion ({rule}). You can still save the value unchanged.",
+  "@settingsInfertileStartDialogWarning": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "rule": {
+        "type": "String"
+      }
+    },
+    "description": "Add/edit dialog warning when typed days exceed the live rule bound; save remains enabled and the entered value is stored."
+  },
   "settingsPaperShortestCycleLength": "Shortest cycle",
   "@settingsPaperShortestCycleLength": {
     "description": "Label of the paper-history card's shortest-cycle field."

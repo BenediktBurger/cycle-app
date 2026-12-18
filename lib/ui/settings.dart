@@ -11,6 +11,7 @@ import 'settings/delete_data_card.dart';
 import 'settings/drip_import_card.dart';
 import 'settings/export_import_card.dart';
 import 'settings/general_info_card.dart';
+import 'settings/infertile_start_card.dart';
 import 'settings/locale_card.dart';
 import 'settings/paper_history_card.dart';
 import 'settings/pdf_export_card.dart';
@@ -48,6 +49,8 @@ class EinstellungenScreen extends ConsumerWidget {
           const GeneralInfoCard(),
           const SizedBox(height: 8),
           const PaperHistoryCard(),
+          const SizedBox(height: 8),
+          const InfertileStartCard(),
           const SizedBox(height: 8),
           const LanguageCard(),
           const SizedBox(height: 8),

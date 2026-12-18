@@ -11,6 +11,7 @@ import 'package:cycle_app/db/cycle_database.dart';
 import 'package:cycle_app/domain/backup_reminder.dart';
 import 'package:cycle_app/domain/custom_categories.dart';
 import 'package:cycle_app/domain/diary_track.dart';
+import 'package:cycle_app/domain/infertile_start.dart';
 import 'package:cycle_app/domain/models.dart';
 import 'package:cycle_app/l10n/app_localizations.dart';
 import 'package:cycle_app/main.dart';
@@ -204,6 +205,22 @@ ProviderScope appScope({
   );
 }
 
+/// Writes [entries] into the infertile-start history of [db], one DAO
+/// upsert per entry (the same write seam the UI's provider uses).
+Future<void> seedInfertileStartEntries(
+  CycleDatabase db,
+  Iterable<InfertileStartEntry> entries,
+) async {
+  for (final entry in entries) {
+    await db.infertileStartEntriesDao.upsertByDate(
+      effectiveFrom: entry.effectiveFrom,
+      days: entry.days,
+      note: entry.note,
+      ruleAtEntry: entry.ruleAtEntry,
+    );
+  }
+}
+
 /// The settings screen over the in-memory database (sans the shell).
 /// [locale] pins the settings/about language; [packageInfoFailure] makes the
 /// about page's version lookup fail and hides its version line (see
@@ -211,7 +228,9 @@ ProviderScope appScope({
 /// device-side data the surface under test previews against; [builder] swaps
 /// in a fault-injectable database (support/faulty_db.dart);
 /// [lastExportAt] / [backupReminderInterval] pin the export card's reminder
-/// state (null leaves the provider default — never exported / quarterly).
+/// state (null leaves the provider default — never exported / quarterly);
+/// [now] pins the clock, [memoryBasis] / [observedCyclesOutsideApp] /
+/// [shortestCycleLengthOutsideApp] pin the live rule-check inputs.
 Widget settingsHarness({
   Locale locale = const Locale('de'),
   bool packageInfoFailure = false,
@@ -219,6 +238,10 @@ Widget settingsHarness({
   CycleDatabase Function()? builder,
   DateTime? lastExportAt,
   BackupReminderInterval? backupReminderInterval,
+  DateTime Function()? now,
+  CycleMemoryBasis? memoryBasis,
+  int? observedCyclesOutsideApp,
+  int? shortestCycleLengthOutsideApp,
 }) {
   _answerPackageInfo(failure: packageInfoFailure);
   return ProviderScope(
@@ -227,6 +250,12 @@ Widget settingsHarness({
       if (lastExportAt != null) lastExportAtPin(lastExportAt),
       if (backupReminderInterval != null)
         backupReminderIntervalPin(backupReminderInterval),
+      if (now != null) nowProvider.overrideWith((ref) => now),
+      if (memoryBasis != null) cycleMemoryBasisPin(memoryBasis),
+      if (observedCyclesOutsideApp != null)
+        observedCyclesPin(observedCyclesOutsideApp),
+      if (shortestCycleLengthOutsideApp != null)
+        paperShortestPin(shortestCycleLengthOutsideApp),
     ],
     child: _harnessApp(locale: locale, home: const EinstellungenScreen()),
   );

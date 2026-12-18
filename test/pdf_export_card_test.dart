@@ -87,7 +87,7 @@ void main() {
   // The settings pane is one scroll list; the export card sits low, so the
   // tests render the full pane height in one viewport.
   Future<void> enlargeViewport(WidgetTester tester) async {
-    await tester.binding.setSurfaceSize(const Size(900, 2400));
+    await tester.binding.setSurfaceSize(const Size(900, 3600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
   }
 
