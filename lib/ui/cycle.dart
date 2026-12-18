@@ -202,7 +202,6 @@ final class _ZyklusScreenState extends ConsumerState<ZyklusScreen> {
       entries:
           ref.watch(infertileStartEntriesProvider).value ??
           const <InfertileStartEntry>[],
-      memoryBasis: ref.watch(cycleMemoryBasisProvider),
       shortestCycleLengthOutsideApp: ref.watch(
         shortestCycleLengthOutsideAppProvider,
       ),

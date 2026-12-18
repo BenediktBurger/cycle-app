@@ -64,7 +64,6 @@ InfertileStartRuleResult _evaluateFor(
   int cycleIndex = -1,
   int observedCyclesOutsideApp = 0,
   int? shortestCycleLengthOutsideApp,
-  CycleMemoryBasis memoryBasis = CycleMemoryBasis.notGiven,
   DateTime? governedCycleStart,
 }) {
   final index = cycleIndex < 0 ? evaluations.length + cycleIndex : cycleIndex;
@@ -74,7 +73,6 @@ InfertileStartRuleResult _evaluateFor(
         governedCycleStart ?? evaluations[index].cycle.startDate,
     observedCyclesOutsideApp: observedCyclesOutsideApp,
     shortestCycleLengthOutsideApp: shortestCycleLengthOutsideApp,
-    memoryBasis: memoryBasis,
   );
 }
 
@@ -108,14 +106,11 @@ void main() {
       }
     });
 
-    test('requires 12 evaluated cycles: 11 falls back to memory', () {
+    test('requires 12 evaluated cycles: 11 is not established', () {
       final eleven = _withCirclesOnAll(11, circleDay: 20, earlierCycles: 11);
-      final elevenResult = _evaluateFor(
-        eleven,
-        memoryBasis: CycleMemoryBasis.aboutFourWeeks,
-      );
-      expect(elevenResult.kind, InfertileStartRuleKind.sixDay);
-      expect(elevenResult.bound, 6);
+      final elevenResult = _evaluateFor(eleven);
+      expect(elevenResult.kind, InfertileStartRuleKind.notEstablished);
+      expect(elevenResult.bound, isNull);
       expect(elevenResult.inputs.evaluatedCycles, 11);
 
       final twelve = _withCirclesOnAll(12, circleDay: 20, earlierCycles: 12);
@@ -228,7 +223,7 @@ void main() {
   });
 
   group('Minus-20 rule', () {
-    test('requires 12 completed cycles: 11 falls back to memory', () {
+    test('requires 12 completed cycles: 11 is not established', () {
       final eleven = _equalLengthCycles(earlierCycles: 11, length: 28);
       final elevenResult = _evaluateFor(eleven);
       expect(elevenResult.kind, InfertileStartRuleKind.notEstablished);
@@ -315,17 +310,13 @@ void main() {
     });
 
     test('outside cycles without an outside shortest make the complete '
-        'history unknown', () {
+        'history unknown and leave the rule unestablished', () {
       final evaluations = _equalLengthCycles(earlierCycles: 11, length: 28);
-      final result = _evaluateFor(
-        evaluations,
-        observedCyclesOutsideApp: 1,
-        memoryBasis: CycleMemoryBasis.aboutFourWeeks,
-      );
+      final result = _evaluateFor(evaluations, observedCyclesOutsideApp: 1);
 
       expect(result.inputs.shortestCycle, isNull);
-      expect(result.kind, InfertileStartRuleKind.sixDay);
-      expect(result.bound, 6);
+      expect(result.kind, InfertileStartRuleKind.notEstablished);
+      expect(result.bound, isNull);
     });
 
     test('outside cycles never supply evaluated cycles or an outside '
@@ -344,38 +335,28 @@ void main() {
     });
   });
 
-  group('memory path', () {
-    test('about four weeks suggests 6 days through the 6-day rule', () {
-      final evaluations = _equalLengthCycles(earlierCycles: 0, length: 28);
-      final result = _evaluateFor(
-        evaluations,
-        memoryBasis: CycleMemoryBasis.aboutFourWeeks,
-      );
-
-      expect(result.kind, InfertileStartRuleKind.sixDay);
-      expect(result.bound, 6);
-      expect(result.inputs.memoryBasis, CycleMemoryBasis.aboutFourWeeks);
-    });
-
-    test('about three weeks suggests 0 days through the 6-day rule', () {
-      final evaluations = _equalLengthCycles(earlierCycles: 0, length: 28);
-      final result = _evaluateFor(
-        evaluations,
-        memoryBasis: CycleMemoryBasis.aboutThreeWeeks,
-      );
-
-      expect(result.kind, InfertileStartRuleKind.sixDay);
-      expect(result.bound, 0);
-      expect(result.inputs.memoryBasis, CycleMemoryBasis.aboutThreeWeeks);
-    });
-
-    test('not given leaves the bound unestablished and never silently 6', () {
+  group('fallback', () {
+    test('no completed history leaves the bound unestablished and never '
+        'silently 6', () {
       final evaluations = _equalLengthCycles(earlierCycles: 0, length: 28);
       final result = _evaluateFor(evaluations);
 
       expect(result.kind, InfertileStartRuleKind.notEstablished);
       expect(result.bound, isNull);
-      expect(result.inputs.memoryBasis, CycleMemoryBasis.notGiven);
+    });
+
+    test('never produces the legacy sixDay token', () {
+      final scenarios = <InfertileStartRuleResult>[
+        _evaluateFor(_equalLengthCycles(earlierCycles: 0, length: 28)),
+        _evaluateFor(_equalLengthCycles(earlierCycles: 11, length: 28)),
+        _evaluateFor(_withCirclesOnAll(11, circleDay: 20, earlierCycles: 11)),
+        _evaluateFor(_equalLengthCycles(earlierCycles: 12, length: 28)),
+        _evaluateFor(_withCirclesOnAll(12, circleDay: 20)),
+      ];
+
+      for (final result in scenarios) {
+        expect(result.kind, isNot(InfertileStartRuleKind.sixDay));
+      }
     });
   });
 
@@ -386,7 +367,6 @@ void main() {
         evaluations,
         observedCyclesOutsideApp: 2,
         shortestCycleLengthOutsideApp: 25,
-        memoryBasis: CycleMemoryBasis.aboutFourWeeks,
       );
 
       expect(result.kind, InfertileStartRuleKind.doring);
@@ -397,7 +377,6 @@ void main() {
       expect(result.inputs.completedCycles, 14);
       expect(result.inputs.shortestCycle, 25);
       expect(result.inputs.earliestFirstHigherDay, 15);
-      expect(result.inputs.memoryBasis, CycleMemoryBasis.aboutFourWeeks);
 
       expect(
         result.toSnapshot(),
@@ -409,8 +388,13 @@ void main() {
           observedCyclesOutsideApp: 2,
           shortestCycle: 25,
           earliestFirstHigherDay: 15,
-          memoryBasis: CycleMemoryBasis.aboutFourWeeks,
         ),
+      );
+      expect(
+        (result.toSnapshot().toJson()['rule_inputs'] as Map).containsKey(
+          'memory_basis',
+        ),
+        isFalse,
       );
     });
 
@@ -436,16 +420,22 @@ void main() {
       final evaluations = _equalLengthCycles(earlierCycles: 0, length: 28);
       final sixDays = _evaluateFor(
         evaluations,
-        memoryBasis: CycleMemoryBasis.aboutFourWeeks,
+        observedCyclesOutsideApp: 12,
+        shortestCycleLengthOutsideApp: 26,
       );
+      expect(sixDays.kind, InfertileStartRuleKind.minus20);
+      expect(sixDays.bound, 6);
       expect(sixDays.warnsForDays(0), isFalse);
       expect(sixDays.warnsForDays(6), isFalse);
       expect(sixDays.warnsForDays(7), isTrue);
 
       final zeroDays = _evaluateFor(
         evaluations,
-        memoryBasis: CycleMemoryBasis.aboutThreeWeeks,
+        observedCyclesOutsideApp: 12,
+        shortestCycleLengthOutsideApp: 20,
       );
+      expect(zeroDays.kind, InfertileStartRuleKind.minus20);
+      expect(zeroDays.bound, 0);
       expect(zeroDays.warnsForDays(0), isFalse);
       expect(zeroDays.warnsForDays(1), isTrue);
 

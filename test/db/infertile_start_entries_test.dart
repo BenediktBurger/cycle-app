@@ -1,6 +1,8 @@
 // The InfertileStartEntries table and its effective-day-keyed DAO (the
 // user-authored history of "Unfruchtbare Zeit am Zyklusanfang", one row per
 // effective calendar day). Pure Dart against NativeDatabase.memory().
+import 'dart:convert';
+
 import 'package:cycle_app/db/cycle_database.dart';
 import 'package:cycle_app/db/mappers.dart';
 import 'package:cycle_app/domain/infertile_start.dart';
@@ -19,7 +21,6 @@ RuleSnapshot _fullSnapshot({
   observedCyclesOutsideApp: 3,
   shortestCycle: 27,
   earliestFirstHigherDay: 13,
-  memoryBasis: CycleMemoryBasis.aboutFourWeeks,
 );
 
 void main() {
@@ -226,6 +227,47 @@ void main() {
         expect(mapped.ruleAtEntry, snapshot);
       }
     });
+
+    test(
+      'a legacy stored sixDay row with memory_basis maps correctly',
+      () async {
+        final expectedSnapshot = RuleSnapshot(
+          kind: InfertileStartRuleKind.sixDay,
+          bound: 6,
+          evaluatedCycles: 0,
+          inAppCompletedCycles: 0,
+          observedCyclesOutsideApp: 0,
+        );
+        final legacyBases = <Object?>['aboutFourWeeks', 'unknown', 42];
+        for (var i = 0; i < legacyBases.length; i++) {
+          final legacyBasis = legacyBases[i];
+          final day = DateTime(2026, 10, 1 + i);
+          await db.customStatement('DELETE FROM infertile_start_entries');
+          await db
+              .into(db.infertileStartEntries)
+              .insert(
+                InfertileStartEntriesCompanion.insert(
+                  effectiveFrom: day,
+                  days: 6,
+                  ruleKind: const Value('sixDay'),
+                  ruleBound: const Value(6),
+                  ruleInputs: Value(
+                    '{"evaluated_cycles":0,"in_app_completed_cycles":0,'
+                    '"observed_cycles_outside_app":0,'
+                    '"memory_basis":${jsonEncode(legacyBasis)}}',
+                  ),
+                ),
+              );
+          final driftRow = (await db.infertileStartEntriesDao.entryFor(day))!;
+          final mapped = infertileStartEntryFromDrift(driftRow);
+          expect(
+            mapped.ruleAtEntry,
+            expectedSnapshot,
+            reason: 'legacy memory_basis $legacyBasis',
+          );
+        }
+      },
+    );
 
     test('an entry without a rule snapshot round-trips with none', () async {
       await db.infertileStartEntriesDao.upsertByDate(

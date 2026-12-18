@@ -65,8 +65,8 @@ const baselineDashPattern = [6, 4];
 ///    [marksStreamFactory] do for the marks.
 ///  - [infertileStartEntries] / [infertileStartEntriesStream] /
 ///    [infertileStartEntriesStreamFactory] pin the infertile-start history
-///    stream (the chart's beginning-of-cycle glyphs); [memoryBasis] and
-///    [shortestCycleLengthOutsideApp] pin the live rule-check settings.
+///    stream (the chart's beginning-of-cycle glyphs);
+///    [shortestCycleLengthOutsideApp] pins a live rule-check setting.
 ///  - [emptyHome] renders an EMPTY Scaffold body instead of the
 ///    ZyklusScreen. Routes pushed on the root navigator (the date picker
 ///    the AppBar's jump affordance opens) survive the body's unmount, which
@@ -81,7 +81,6 @@ Widget chartHarness({
   Stream<List<InfertileStartEntry>>? infertileStartEntriesStream,
   Stream<List<InfertileStartEntry>> Function()?
   infertileStartEntriesStreamFactory,
-  CycleMemoryBasis? memoryBasis,
   int? shortestCycleLengthOutsideApp,
   Stream<List<DailyEntry>>? entriesStream,
   Stream<List<DailyEntry>> Function()? entriesStreamFactory,
@@ -126,7 +125,6 @@ Widget chartHarness({
           infertileStartEntriesStream ??
           Stream.value(infertileStartEntries),
     ),
-    if (memoryBasis != null) cycleMemoryBasisPin(memoryBasis),
     if (shortestCycleLengthOutsideApp != null)
       paperShortestPin(shortestCycleLengthOutsideApp),
     selectedDatePin(selectedDate ?? entries.first.date),

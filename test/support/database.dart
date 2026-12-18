@@ -229,7 +229,7 @@ Future<void> seedInfertileStartEntries(
 /// in a fault-injectable database (support/faulty_db.dart);
 /// [lastExportAt] / [backupReminderInterval] pin the export card's reminder
 /// state (null leaves the provider default — never exported / quarterly);
-/// [now] pins the clock, [memoryBasis] / [observedCyclesOutsideApp] /
+/// [now] pins the clock, [observedCyclesOutsideApp] /
 /// [shortestCycleLengthOutsideApp] pin the live rule-check inputs;
 /// [overrides] adds test-specific provider overrides (stream seams,
 /// document-builder stubs) on top.
@@ -241,7 +241,6 @@ Widget settingsHarness({
   DateTime? lastExportAt,
   BackupReminderInterval? backupReminderInterval,
   DateTime Function()? now,
-  CycleMemoryBasis? memoryBasis,
   int? observedCyclesOutsideApp,
   int? shortestCycleLengthOutsideApp,
   List<Override> overrides = const [],
@@ -254,7 +253,6 @@ Widget settingsHarness({
       if (backupReminderInterval != null)
         backupReminderIntervalPin(backupReminderInterval),
       if (now != null) nowProvider.overrideWith((ref) => now),
-      if (memoryBasis != null) cycleMemoryBasisPin(memoryBasis),
       if (observedCyclesOutsideApp != null)
         observedCyclesPin(observedCyclesOutsideApp),
       if (shortestCycleLengthOutsideApp != null)

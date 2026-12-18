@@ -15,7 +15,6 @@ RuleSnapshot _fullSnapshot() => RuleSnapshot(
   observedCyclesOutsideApp: 3,
   shortestCycle: 27,
   earliestFirstHigherDay: 13,
-  memoryBasis: CycleMemoryBasis.aboutFourWeeks,
 );
 
 InfertileStartEntry _entry(
@@ -147,12 +146,38 @@ void main() {
             'observed_cycles_outside_app': 3,
             'shortest_cycle': 27,
             'earliest_first_higher_day': 13,
-            'memory_basis': 'aboutFourWeeks',
           },
         });
         expect(tryInfertileStartEntryFromExport(row), original);
       },
     );
+
+    test('a legacy sixDay row with memory_basis parses and ignores the '
+        'memory input', () {
+      final expectedSnapshot = RuleSnapshot(
+        kind: InfertileStartRuleKind.sixDay,
+        bound: 6,
+        evaluatedCycles: 0,
+        inAppCompletedCycles: 0,
+        observedCyclesOutsideApp: 0,
+      );
+      for (final legacyBasis in <Object?>['aboutFourWeeks', 'unknown', 42]) {
+        final parsed = tryInfertileStartEntryFromExport({
+          'effective_from': '2026-03-05',
+          'days': 6,
+          'rule_kind': 'sixDay',
+          'rule_bound': 6,
+          'rule_inputs': {
+            'evaluated_cycles': 0,
+            'in_app_completed_cycles': 0,
+            'observed_cycles_outside_app': 0,
+            'memory_basis': legacyBasis,
+          },
+        });
+        expect(parsed, isNotNull, reason: 'legacy memory_basis $legacyBasis');
+        expect(parsed!.ruleAtEntry, expectedSnapshot);
+      }
+    });
 
     test('a note-less snapshot-less entry omits the optional keys', () {
       final original = _entry(DateTime(2026, 3, 1), 0);

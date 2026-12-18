@@ -1,9 +1,8 @@
 // Delete-data dialog coverage for the infertile-start history: the
 // confirmation pre-read counts its rows, the confirm wipes the table, and
-// the settings (including the memory-basis setting) survive.
+// the settings survive.
 import 'package:cycle_app/db/cycle_database.dart';
 import 'package:cycle_app/db/settings_store.dart';
-import 'package:cycle_app/domain/infertile_start.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -26,9 +25,6 @@ void main() {
             );
             final store = SettingsStore(database.settingsDao);
             await store.persistLocale(const Locale('de'));
-            await store.persistCycleMemoryBasis(
-              CycleMemoryBasis.aboutFourWeeks,
-            );
           },
         ),
       );
@@ -64,11 +60,6 @@ void main() {
         await db.settingsDao.readValue(SettingKeys.locale),
         '"de"',
         reason: 'settings survive the wipe',
-      );
-      expect(
-        await db.settingsDao.readValue(SettingKeys.infertileStartMemoryBasis),
-        '"aboutFourWeeks"',
-        reason: 'the memory-basis setting is an app setting, not tracked data',
       );
     },
   );

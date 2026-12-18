@@ -5,17 +5,15 @@
 import 'cycle_grouping.dart';
 import 'date_only.dart';
 
-/// How regular the user remembers her cycles to be, used by the memory path
-/// when neither Döring nor Minus-20 has enough evaluated cycles.
-enum CycleMemoryBasis { aboutFourWeeks, aboutThreeWeeks, notGiven }
-
-CycleMemoryBasis? tryParseCycleMemoryBasis(Object? raw) {
-  if (raw is! String) return null;
-  return CycleMemoryBasis.values.asNameMap()[raw];
-}
-
 /// The rule that produced a stored suggestion bound.
-enum InfertileStartRuleKind { doring, minus20, sixDay, notEstablished }
+enum InfertileStartRuleKind {
+  doring,
+  minus20,
+
+  /// Legacy stored/exported token; new rule evaluations never produce it.
+  sixDay,
+  notEstablished,
+}
 
 InfertileStartRuleKind? tryParseInfertileStartRuleKind(Object? raw) {
   if (raw is! String) return null;
@@ -33,7 +31,6 @@ final class RuleSnapshot {
     required this.observedCyclesOutsideApp,
     this.shortestCycle,
     this.earliestFirstHigherDay,
-    this.memoryBasis = CycleMemoryBasis.notGiven,
   });
 
   final InfertileStartRuleKind kind;
@@ -43,7 +40,6 @@ final class RuleSnapshot {
   final int observedCyclesOutsideApp;
   final int? shortestCycle;
   final int? earliestFirstHigherDay;
-  final CycleMemoryBasis memoryBasis;
 
   Map<String, Object?> toJson() => {
     'rule_kind': kind.name,
@@ -55,7 +51,6 @@ final class RuleSnapshot {
       if (shortestCycle != null) 'shortest_cycle': shortestCycle,
       if (earliestFirstHigherDay != null)
         'earliest_first_higher_day': earliestFirstHigherDay,
-      'memory_basis': memoryBasis.name,
     },
   };
 
@@ -89,15 +84,6 @@ final class RuleSnapshot {
       inputs['earliest_first_higher_day'],
     );
     if (!shortestCycle.ok || !earliestFirstHigherDay.ok) return null;
-    final basisRaw = inputs['memory_basis'];
-    final CycleMemoryBasis memoryBasis;
-    if (basisRaw == null) {
-      memoryBasis = CycleMemoryBasis.notGiven;
-    } else {
-      final parsed = tryParseCycleMemoryBasis(basisRaw);
-      if (parsed == null) return null;
-      memoryBasis = parsed;
-    }
     return RuleSnapshot(
       kind: kind,
       bound: boundRaw as int?,
@@ -106,7 +92,6 @@ final class RuleSnapshot {
       observedCyclesOutsideApp: observedCyclesOutsideApp,
       shortestCycle: shortestCycle.value,
       earliestFirstHigherDay: earliestFirstHigherDay.value,
-      memoryBasis: memoryBasis,
     );
   }
 
@@ -119,8 +104,7 @@ final class RuleSnapshot {
       other.inAppCompletedCycles == inAppCompletedCycles &&
       other.observedCyclesOutsideApp == observedCyclesOutsideApp &&
       other.shortestCycle == shortestCycle &&
-      other.earliestFirstHigherDay == earliestFirstHigherDay &&
-      other.memoryBasis == memoryBasis;
+      other.earliestFirstHigherDay == earliestFirstHigherDay;
 
   @override
   int get hashCode => Object.hash(
@@ -131,7 +115,6 @@ final class RuleSnapshot {
     observedCyclesOutsideApp,
     shortestCycle,
     earliestFirstHigherDay,
-    memoryBasis,
   );
 }
 

@@ -59,7 +59,6 @@ void main() {
         evaluatedCycles: 0,
         inAppCompletedCycles: 0,
         observedCyclesOutsideApp: 0,
-        memoryBasis: CycleMemoryBasis.aboutFourWeeks,
       );
       expect(
         entry(DateTime(2026, 3, 1), 8, note: 'x', ruleAtEntry: snapshot),
@@ -476,15 +475,13 @@ void main() {
       for (final kind in InfertileStartRuleKind.values) {
         expect(tryParseInfertileStartRuleKind(kind.name), kind);
       }
+      expect(
+        tryParseInfertileStartRuleKind('sixDay'),
+        InfertileStartRuleKind.sixDay,
+      );
       expect(tryParseInfertileStartRuleKind('unknown'), isNull);
       expect(tryParseInfertileStartRuleKind(null), isNull);
       expect(tryParseInfertileStartRuleKind(1), isNull);
-
-      for (final basis in CycleMemoryBasis.values) {
-        expect(tryParseCycleMemoryBasis(basis.name), basis);
-      }
-      expect(tryParseCycleMemoryBasis('unknown'), isNull);
-      expect(tryParseCycleMemoryBasis(null), isNull);
     });
 
     test('a full snapshot round-trips through JSON', () {
@@ -496,7 +493,6 @@ void main() {
         observedCyclesOutsideApp: 2,
         shortestCycle: 26,
         earliestFirstHigherDay: 15,
-        memoryBasis: CycleMemoryBasis.aboutThreeWeeks,
       );
 
       final json = snapshot.toJson();
@@ -508,9 +504,37 @@ void main() {
         'observed_cycles_outside_app': 2,
         'shortest_cycle': 26,
         'earliest_first_higher_day': 15,
-        'memory_basis': 'aboutThreeWeeks',
       });
       expect(RuleSnapshot.tryFromJson(json), snapshot);
+    });
+
+    test('a legacy memory_basis input is ignored, not a parse failure', () {
+      final expected = RuleSnapshot(
+        kind: InfertileStartRuleKind.sixDay,
+        bound: 6,
+        evaluatedCycles: 0,
+        inAppCompletedCycles: 0,
+        observedCyclesOutsideApp: 0,
+      );
+      for (final legacyBasis in <Object?>[
+        'aboutFourWeeks',
+        'aboutThreeWeeks',
+        'notGiven',
+        'unknown',
+        42,
+      ]) {
+        final parsed = RuleSnapshot.tryFromJson({
+          'rule_kind': 'sixDay',
+          'rule_bound': 6,
+          'rule_inputs': {
+            'evaluated_cycles': 0,
+            'in_app_completed_cycles': 0,
+            'observed_cycles_outside_app': 0,
+            'memory_basis': legacyBasis,
+          },
+        });
+        expect(parsed, expected, reason: 'legacy memory_basis $legacyBasis');
+      }
     });
 
     test('a not-established snapshot round-trips without a bound', () {
@@ -520,7 +544,6 @@ void main() {
         evaluatedCycles: 0,
         inAppCompletedCycles: 0,
         observedCyclesOutsideApp: 0,
-        memoryBasis: CycleMemoryBasis.notGiven,
       );
 
       final json = snapshot.toJson();
@@ -557,7 +580,7 @@ void main() {
       expect(
         RuleSnapshot.tryFromJson({
           'rule_kind': 'sixDay',
-          'rule_inputs': {'memory_basis': 'unknown'},
+          'rule_inputs': {'shortest_cycle': 0},
         }),
         isNull,
       );

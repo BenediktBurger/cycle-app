@@ -1,8 +1,8 @@
 // Widget tests of the add/edit dialog for "Unfruchtbare Zeit am
 // Zyklusanfang": default effective date, explicit date override with the
 // governed-cycle preview, past-cycle warning, days validation, optional
-// trimmed note, helper and live rule check names, warning save semantics,
-// stored rule snapshot and the shared save-failure feedback.
+// trimmed note, helper and calculated suggestion names, warning save
+// semantics, stored rule snapshot and the shared save-failure feedback.
 import 'package:cycle_app/db/cycle_database.dart';
 import 'package:cycle_app/domain/date_only.dart';
 import 'package:cycle_app/domain/infertile_start.dart';
@@ -65,9 +65,9 @@ Future<void> seedCycleStart(CycleDatabase db, DateTime start) async {
 
 Future<CycleDatabase> openCard(
   WidgetTester tester, {
+  Locale locale = const Locale('de'),
   Future<void> Function(CycleDatabase db)? seed,
   DateTime Function()? now,
-  CycleMemoryBasis? memoryBasis,
   int? observedCyclesOutsideApp,
   int? shortestCycleLengthOutsideApp,
   CycleDatabase Function()? builder,
@@ -76,13 +76,13 @@ Future<CycleDatabase> openCard(
   late CycleDatabase db;
   await tester.pumpWidget(
     settingsHarness(
+      locale: locale,
       seed: (database) async {
         db = database;
         await seed?.call(database);
       },
       builder: builder,
       now: now,
-      memoryBasis: memoryBasis,
       observedCyclesOutsideApp: observedCyclesOutsideApp,
       shortestCycleLengthOutsideApp: shortestCycleLengthOutsideApp,
     ),
@@ -429,43 +429,77 @@ void main() {
     });
   });
 
-  group('rule helper and live check', () {
-    testWidgets('the dialog helper and tooltip name the rule families and '
-        'the live check names the governed rule', (WidgetTester tester) async {
+  group('rule helper and calculated suggestion', () {
+    testWidgets('the dialog shows one visible rule helper and the calculated '
+        'suggestion names the governed rule', (WidgetTester tester) async {
       await openCard(
         tester,
         seed: (db) => seedCycleStart(db, cycleStart),
         now: () => today,
-        memoryBasis: CycleMemoryBasis.aboutFourWeeks,
+        observedCyclesOutsideApp: 12,
+        shortestCycleLengthOutsideApp: 30,
       );
       await openAddDialog(tester);
 
-      expect(
-        find.descendant(
-          of: dialog(),
-          matching: find.textContaining('MDR · Minus-20 · 6-Tage'),
-        ),
-        findsOneWidget,
-      );
-      expect(textOf(tester, ruleHelper()), de.settingsInfertileStartRuleHelper);
+      expect(ruleHelper(), findsOneWidget);
+      final helperText = textOf(tester, ruleHelper())!;
+      expect(helperText, contains('MDR · Minus-20 · 6-Tage'));
+      expect(helperText, contains('Berechneter Vorschlag'));
+      expect(helperText, contains('Buch'));
+      expect(helperText, contains('Kurs'));
+      expect(helperText, contains('nicht 100 % sicher'));
+      expect(helperText, isNot(contains('Regelvorschlag')));
+      expect(helperText, isNot(contains('Live-Prüfung')));
       expect(
         find.descendant(
           of: dialog(),
           matching: find.byWidgetPredicate(
-            (widget) =>
-                widget is Tooltip &&
-                widget.message == de.settingsInfertileStartRuleHelper,
+            (widget) => widget is Tooltip && widget.message == helperText,
           ),
         ),
+        findsNothing,
+        reason: 'the helper is not repeated in a tooltip',
+      );
+      expect(
+        find.descendant(of: dialog(), matching: find.text(helperText)),
         findsOneWidget,
+        reason: 'the helper appears once in the dialog',
       );
       expect(
         textOf(tester, liveCheck()),
-        de.settingsInfertileStartLiveRuleCheck(
-          ruleText(de.settingsInfertileStartRuleSixDay, 6),
-        ),
+        'Berechneter Vorschlag: '
+        '${ruleText(de.settingsInfertileStartRuleMinus20, 6)}',
       );
-      expect(textOf(tester, liveCheck()), contains('6-Tage-Regel'));
+      expect(textOf(tester, liveCheck()), contains('Minus-20-Regel'));
+      expect(find.textContaining('Live-Prüfung'), findsNothing);
+    });
+
+    testWidgets('English helper and suggestion use calculated-suggestion '
+        'wording', (WidgetTester tester) async {
+      final en = lookupAppLocalizations(const Locale('en'));
+      await openCard(
+        tester,
+        locale: const Locale('en'),
+        seed: (db) => seedCycleStart(db, cycleStart),
+        now: () => today,
+        observedCyclesOutsideApp: 12,
+        shortestCycleLengthOutsideApp: 30,
+      );
+      await openAddDialog(tester);
+
+      final helperText = textOf(tester, ruleHelper())!;
+      expect(helperText, contains('Calculated suggestion'));
+      expect(helperText, contains('MDR · Minus-20 · 6-Tage'));
+      expect(helperText, contains('book'));
+      expect(helperText, contains('course'));
+      expect(helperText, contains('not 100% safe'));
+      expect(helperText, isNot(contains('Rule suggestion')));
+      expect(
+        textOf(tester, liveCheck()),
+        'Calculated suggestion: ${en.settingsInfertileStartRuleMinus20} — '
+        '${en.settingsInfertileStartRuleBound(6)}',
+      );
+      expect(textOf(tester, liveCheck()), isNot(contains('Live rule check')));
     });
 
     testWidgets('a value above the live bound warns but Save stays enabled, '
@@ -476,7 +510,8 @@ void main() {
         tester,
         seed: (db) => seedCycleStart(db, cycleStart),
         now: () => today,
-        memoryBasis: CycleMemoryBasis.aboutFourWeeks,
+        observedCyclesOutsideApp: 12,
+        shortestCycleLengthOutsideApp: 30,
       );
       await openAddDialog(tester);
 
@@ -488,7 +523,12 @@ void main() {
         textOf(tester, warning()),
         contains(de.settingsInfertileStartDays(8)),
       );
-      expect(textOf(tester, warning()), contains('6-Tage-Regel'));
+      expect(textOf(tester, warning()), contains('Minus-20-Regel'));
+      expect(
+        textOf(tester, warning()),
+        contains('über dem berechneten Vorschlag'),
+      );
+      expect(textOf(tester, warning()), isNot(contains('Regelvorschlag')));
       expect(
         tester.widget<FilledButton>(saveButton()).onPressed,
         isNotNull,
@@ -501,9 +541,9 @@ void main() {
       expect(dialog(), findsNothing);
       final stored = (await db.infertileStartEntriesDao.allEntries()).single;
       expect(stored.days, 8, reason: 'the original days value is stored');
-      expect(stored.ruleKind, InfertileStartRuleKind.sixDay.name);
+      expect(stored.ruleKind, InfertileStartRuleKind.minus20.name);
       expect(stored.ruleBound, 6);
-      expect(stored.ruleInputs, contains('aboutFourWeeks'));
+      expect(stored.ruleInputs, contains('"observed_cycles_outside_app":12'));
     });
   });
 

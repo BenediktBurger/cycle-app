@@ -246,7 +246,8 @@ void main() {
           entries: _dailyEntries(_jan1, 5),
           marks: _cycleStarts([_jan1]),
           infertileStartEntries: [_entry(_jan1, 8)],
-          memoryBasis: CycleMemoryBasis.aboutFourWeeks,
+          observedCyclesOutsideApp: 12,
+          shortestCycleLengthOutsideApp: 30,
           locale: const Locale('de'),
         ),
       );
@@ -264,22 +265,23 @@ void main() {
       expect(_warning(_jan1), findsOneWidget);
       final semantics = tester.ensureSemantics();
       expect(
-        find.bySemanticsLabel('Warnung: länger als der Regelvorschlag'),
+        find.bySemanticsLabel('Warnung: länger als der berechnete Vorschlag'),
         findsOneWidget,
       );
       semantics.dispose();
     },
   );
 
-  testWidgets('changing the memory-basis setting re-renders the warning '
+  testWidgets('changing a paper-history rule setting re-renders the warning '
       'without changing the line', (tester) async {
     await pumpChart(
       tester,
       chartHarness(
         entries: _dailyEntries(_jan1, 5),
         marks: _cycleStarts([_jan1]),
-        infertileStartEntries: [_entry(_jan1, 8)],
-        memoryBasis: CycleMemoryBasis.notGiven,
+        infertileStartEntries: [_entry(_jan1, 5)],
+        observedCyclesOutsideApp: 12,
+        shortestCycleLengthOutsideApp: 30,
       ),
     );
     expect(_warning(_jan1), findsNothing);
@@ -288,9 +290,7 @@ void main() {
       tester.element(find.byType(LineChart)),
       listen: false,
     );
-    container
-        .read(cycleMemoryBasisProvider.notifier)
-        .set(CycleMemoryBasis.aboutFourWeeks);
+    container.read(shortestCycleLengthOutsideAppProvider.notifier).set(22);
     await tester.pumpAndSettle();
 
     expect(_warning(_jan1), findsOneWidget);

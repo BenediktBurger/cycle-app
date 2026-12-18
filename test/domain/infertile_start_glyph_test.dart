@@ -268,7 +268,8 @@ void main() {
         evaluations: evaluations,
         entries: [entry],
         today: today,
-        memoryBasis: CycleMemoryBasis.aboutFourWeeks,
+        observedCyclesOutsideApp: 12,
+        shortestCycleLengthOutsideApp: 26,
       ).single;
 
       expect(unestablished.exceedsRuleBound, isFalse);

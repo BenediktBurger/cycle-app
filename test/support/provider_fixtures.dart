@@ -11,7 +11,6 @@
 import 'package:cycle_app/domain/backup_reminder.dart';
 import 'package:cycle_app/domain/custom_categories.dart';
 import 'package:cycle_app/domain/diary_track.dart';
-import 'package:cycle_app/domain/infertile_start.dart';
 import 'package:cycle_app/domain/temperature_range.dart';
 import 'package:cycle_app/providers.dart';
 import 'package:flutter/material.dart';
@@ -146,18 +145,6 @@ class _FixedEarliest extends EarliestFirstHigherCycleDayOutsideAppNotifier {
 
   @override
   int? build() => seed;
-}
-
-Override cycleMemoryBasisPin(CycleMemoryBasis value) =>
-    cycleMemoryBasisProvider.overrideWith(() => _FixedMemoryBasis(value));
-
-class _FixedMemoryBasis extends CycleMemoryBasisNotifier {
-  _FixedMemoryBasis(this.seed);
-
-  final CycleMemoryBasis seed;
-
-  @override
-  CycleMemoryBasis build() => seed;
 }
 
 Override pdfExportNamePin(String? value) =>

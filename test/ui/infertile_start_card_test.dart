@@ -1,7 +1,7 @@
-// The dedicated "Unfruchtbare Zeit am Zyklusanfang" settings card: current
-// value, effective-dated history with stored rule snapshots, add/edit/delete
-// actions through the provider CRUD seam, the memory-basis selector, the
-// read-only paper-history honesty note and the live rule check with its
+// The dedicated "Unfruchtbare Zeit am Zyklusanfang" settings card: prominent
+// current value, effective-dated history with stored rule snapshots,
+// add/edit/delete actions through the provider CRUD seam, the read-only
+// paper-history honesty note and the calculated suggestion with its
 // persistent warning that never rewrites the stored value.
 import 'package:cycle_app/db/cycle_database.dart';
 import 'package:cycle_app/domain/date_only.dart';
@@ -21,15 +21,15 @@ import '../support/viewport.dart';
 final de = lookupAppLocalizations(const Locale('de'));
 
 Finder card() => find.byKey(const ValueKey('infertileStartCard'));
+Finder helper() => find.byKey(const ValueKey('infertileStartRuleHelper'));
 Finder currentValue() =>
     find.byKey(const ValueKey('infertileStartCurrentValue'));
+Finder validSince() => find.byKey(const ValueKey('infertileStartValidSince'));
 Finder currentNote() => find.byKey(const ValueKey('infertileStartCurrentNote'));
 Finder liveCheck() => find.byKey(const ValueKey('infertileStartLiveRuleCheck'));
 Finder liveWarning() => find.byKey(const ValueKey('infertileStartLiveWarning'));
 Finder paperHistoryNote() =>
     find.byKey(const ValueKey('infertileStartPaperHistoryNote'));
-Finder memorySelector() =>
-    find.byKey(const ValueKey('infertileStartMemoryBasisSelector'));
 Finder addButton() => find.byKey(const ValueKey('infertileStartAddButton'));
 Finder row(String iso) => find.byKey(ValueKey('infertileStartRow-$iso'));
 Finder rowDate(String iso) =>
@@ -70,7 +70,6 @@ RuleSnapshot storedSnapshot({
   observedCyclesOutsideApp: 3,
   shortestCycle: 27,
   earliestFirstHigherDay: 13,
-  memoryBasis: CycleMemoryBasis.aboutFourWeeks,
 );
 
 Future<void> seedCycleStart(CycleDatabase db, DateTime start) async {
@@ -98,9 +97,9 @@ Future<void> seedEvaluatedCycles(
 
 Future<CycleDatabase> openCard(
   WidgetTester tester, {
+  Locale locale = const Locale('de'),
   Future<void> Function(CycleDatabase db)? seed,
   DateTime Function()? now,
-  CycleMemoryBasis? memoryBasis,
   int? observedCyclesOutsideApp,
   int? shortestCycleLengthOutsideApp,
 }) async {
@@ -108,12 +107,12 @@ Future<CycleDatabase> openCard(
   CycleDatabase? db;
   await tester.pumpWidget(
     settingsHarness(
+      locale: locale,
       seed: (database) async {
         db = database;
         await seed?.call(database);
       },
       now: now,
-      memoryBasis: memoryBasis,
       observedCyclesOutsideApp: observedCyclesOutsideApp,
       shortestCycleLengthOutsideApp: shortestCycleLengthOutsideApp,
     ),
@@ -143,14 +142,36 @@ void main() {
 
       expect(card(), findsOneWidget);
       expect(find.text('Unfruchtbare Zeit am Zyklusanfang'), findsOneWidget);
+      expect(helper(), findsOneWidget);
+      final helperText = textOf(tester, helper())!;
+      expect(
+        helperText,
+        contains('MDR · Minus-20 · 6-Tage'),
+        reason: 'the helper names the three rule families',
+      );
+      expect(helperText, contains('Berechneter Vorschlag'));
+      expect(helperText, contains('Buch'));
+      expect(helperText, contains('Kurs'));
+      expect(helperText, contains('nicht 100 % sicher'));
+      expect(helperText, isNot(contains('Regelvorschlag')));
+      expect(helperText, isNot(contains('Live-Prüfung')));
       expect(
         find.descendant(
           of: card(),
-          matching: find.textContaining('MDR · Minus-20 · 6-Tage'),
+          matching: find.byWidgetPredicate(
+            (widget) => widget is Tooltip && widget.message == helperText,
+          ),
         ),
-        findsOneWidget,
-        reason: 'the helper names the three rule families',
+        findsNothing,
+        reason: 'the helper text is not repeated in a tooltip',
       );
+      expect(
+        find.descendant(of: card(), matching: find.text(helperText)),
+        findsOneWidget,
+        reason: 'the helper appears once on the card',
+      );
+      expect(find.textContaining('Regelvorschlag'), findsNothing);
+      expect(find.textContaining('Live-Prüfung'), findsNothing);
       expect(paperHistoryNote(), findsOneWidget);
       expect(
         textOf(tester, paperHistoryNote()),
@@ -182,7 +203,14 @@ void main() {
         now: () => today,
       );
 
-      expect(textOf(tester, currentValue()), de.settingsInfertileStartDays(8));
+      expect(
+        textOf(tester, currentValue()),
+        'Aktueller Wert: 8 Tage (nicht gesichert)',
+      );
+      expect(
+        textOf(tester, validSince()),
+        'Gültig seit ${dateText(cycleStart)}',
+      );
       expect(textOf(tester, currentNote()), 'Postpill');
 
       final isoDay = iso(cycleStart);
@@ -210,8 +238,52 @@ void main() {
       expect(currentValue(), findsOneWidget);
       expect(
         textOf(tester, currentValue()),
-        de.settingsInfertileStartNoEntry,
+        'Aktueller Wert: Kein Eintrag',
         reason: 'a seeded current cycle exists, so the state is no entry',
+      );
+      expect(validSince(), findsNothing);
+    });
+
+    testWidgets('renders no current cycle state without a valid-since line', (
+      WidgetTester tester,
+    ) async {
+      await openCard(tester, now: () => today);
+
+      expect(currentValue(), findsOneWidget);
+      expect(
+        textOf(tester, currentValue()),
+        'Aktueller Wert: Noch kein Zyklus vorhanden.',
+      );
+      expect(validSince(), findsNothing);
+    });
+
+    testWidgets('renders a prominent current value with rule name and '
+        'valid-since date', (WidgetTester tester) async {
+      final first = DateTime.utc(2026, 1, 1);
+      final currentStart = DateOnly.addDays(first, 12 * 28);
+      await openCard(
+        tester,
+        seed: (db) async {
+          await seedEvaluatedCycles(db, count: 12, firstStart: first);
+          await seedCycleStart(db, currentStart);
+          await seedInfertileStartEntries(db, [
+            InfertileStartEntry(effectiveFrom: currentStart, days: 6),
+          ]);
+        },
+        now: () => DateOnly.addDays(currentStart, 5),
+      );
+
+      expect(textOf(tester, currentValue()), 'Aktueller Wert: 6 Tage (MDR)');
+      expect(
+        textOf(tester, validSince()),
+        'Gültig seit ${dateText(currentStart)}',
+      );
+      final text = tester.widget<Text>(currentValue());
+      final bodySmall = Theme.of(tester.element(card())).textTheme.bodySmall!;
+      expect(
+        text.style?.fontSize,
+        greaterThan(bodySmall.fontSize!),
+        reason: 'the current value is a prominent summary, not small print',
       );
     });
 
@@ -228,7 +300,7 @@ void main() {
     });
   });
 
-  group('live rule check', () {
+  group('calculated suggestion', () {
     testWidgets('labels MDR for enough evaluated cycles', (
       WidgetTester tester,
     ) async {
@@ -248,10 +320,10 @@ void main() {
 
       expect(
         textOf(tester, liveCheck()),
-        de.settingsInfertileStartLiveRuleCheck(
-          ruleText(de.settingsInfertileStartRuleDoring, 12),
-        ),
+        'Berechneter Vorschlag: '
+        '${ruleText(de.settingsInfertileStartRuleDoring, 12)}',
       );
+      expect(textOf(tester, liveCheck()), isNot(contains('Live-Prüfung')));
       expect(liveWarning(), findsNothing);
     });
 
@@ -272,52 +344,8 @@ void main() {
 
       expect(
         textOf(tester, liveCheck()),
-        de.settingsInfertileStartLiveRuleCheck(
-          ruleText(de.settingsInfertileStartRuleMinus20, 6),
-        ),
-      );
-    });
-
-    testWidgets('labels the 6-Tage memory path for about four weeks', (
-      WidgetTester tester,
-    ) async {
-      await openCard(
-        tester,
-        seed: (db) async {
-          await seedCycleStart(db, cycleStart);
-          await seedInfertileStartEntries(db, [
-            InfertileStartEntry(effectiveFrom: cycleStart, days: 6),
-          ]);
-        },
-        now: () => today,
-        memoryBasis: CycleMemoryBasis.aboutFourWeeks,
-      );
-      expect(
-        textOf(tester, liveCheck()),
-        de.settingsInfertileStartLiveRuleCheck(
-          ruleText(de.settingsInfertileStartRuleSixDay, 6),
-        ),
-      );
-    });
-
-    testWidgets('labels the 6-Tage memory path as zero days for about three '
-        'weeks', (WidgetTester tester) async {
-      await openCard(
-        tester,
-        seed: (db) async {
-          await seedCycleStart(db, cycleStart);
-          await seedInfertileStartEntries(db, [
-            InfertileStartEntry(effectiveFrom: cycleStart, days: 0),
-          ]);
-        },
-        now: () => today,
-        memoryBasis: CycleMemoryBasis.aboutThreeWeeks,
-      );
-      expect(
-        textOf(tester, liveCheck()),
-        de.settingsInfertileStartLiveRuleCheck(
-          ruleText(de.settingsInfertileStartRuleSixDay, 0),
-        ),
+        'Berechneter Vorschlag: '
+        '${ruleText(de.settingsInfertileStartRuleMinus20, 6)}',
       );
     });
 
@@ -331,13 +359,9 @@ void main() {
       );
 
       final text = textOf(tester, liveCheck())!;
-      expect(
-        text,
-        de.settingsInfertileStartLiveRuleCheck(
-          de.settingsInfertileStartRuleNotEstablished,
-        ),
-      );
+      expect(text, 'Berechneter Vorschlag: nicht gesichert');
       expect(text.contains('6'), isFalse);
+      expect(text, isNot(contains('Live-Prüfung')));
       expect(liveWarning(), findsNothing);
     });
 
@@ -352,7 +376,8 @@ void main() {
           ]);
         },
         now: () => today,
-        memoryBasis: CycleMemoryBasis.aboutFourWeeks,
+        observedCyclesOutsideApp: 12,
+        shortestCycleLengthOutsideApp: 30,
       );
 
       expect(liveWarning(), findsOneWidget);
@@ -360,6 +385,11 @@ void main() {
         textOf(tester, liveWarning()),
         contains(de.settingsInfertileStartDays(8)),
       );
+      expect(
+        textOf(tester, liveWarning()),
+        contains('über dem berechneten Vorschlag'),
+      );
+      expect(textOf(tester, liveWarning()), isNot(contains('Regelvorschlag')));
       final isoDay = iso(cycleStart);
       expect(
         textOf(tester, rowDays(isoDay)),
@@ -410,9 +440,8 @@ void main() {
       expect(liveWarning(), findsOneWidget);
       expect(
         textOf(tester, liveCheck()),
-        de.settingsInfertileStartLiveRuleCheck(
-          ruleText(de.settingsInfertileStartRuleMinus20, 4),
-        ),
+        'Berechneter Vorschlag: '
+        '${ruleText(de.settingsInfertileStartRuleMinus20, 4)}',
       );
       expect(
         textOf(tester, rowDays(isoDay)),
@@ -436,50 +465,6 @@ void main() {
         row(isoDay),
         findsOneWidget,
         reason: 'a warning never deletes the stored entry',
-      );
-    });
-  });
-
-  group('memory-basis selector', () {
-    testWidgets('the three-state selector persists through the provider', (
-      WidgetTester tester,
-    ) async {
-      await openCard(
-        tester,
-        seed: (db) => seedCycleStart(db, cycleStart),
-        now: () => today,
-      );
-      final container = ProviderScope.containerOf(tester.element(card()));
-      expect(
-        container.read(cycleMemoryBasisProvider),
-        CycleMemoryBasis.notGiven,
-      );
-      expect(
-        tester
-            .widget<SegmentedButton<CycleMemoryBasis>>(memorySelector())
-            .selected,
-        {CycleMemoryBasis.notGiven},
-      );
-
-      await tester.tap(find.text(de.settingsInfertileStartMemoryFourWeeks));
-      await tester.pumpAndSettle();
-      expect(
-        container.read(cycleMemoryBasisProvider),
-        CycleMemoryBasis.aboutFourWeeks,
-      );
-
-      await tester.tap(find.text(de.settingsInfertileStartMemoryThreeWeeks));
-      await tester.pumpAndSettle();
-      expect(
-        container.read(cycleMemoryBasisProvider),
-        CycleMemoryBasis.aboutThreeWeeks,
-      );
-
-      await tester.tap(find.text(de.settingsInfertileStartMemoryNotGiven));
-      await tester.pumpAndSettle();
-      expect(
-        container.read(cycleMemoryBasisProvider),
-        CycleMemoryBasis.notGiven,
       );
     });
   });
@@ -571,6 +556,87 @@ void main() {
 
       expect(row(isoDay), findsNothing);
       expect(await db.infertileStartEntriesDao.allEntries(), isEmpty);
+    });
+
+    testWidgets('renders a filled add action above history and compact muted '
+        'row actions', (WidgetTester tester) async {
+      await openCard(
+        tester,
+        seed: (db) async {
+          await seedCycleStart(db, cycleStart);
+          await seedInfertileStartEntries(db, [
+            InfertileStartEntry(effectiveFrom: cycleStart, days: 6),
+          ]);
+        },
+        now: () => today,
+      );
+      final isoDay = iso(cycleStart);
+      final add = tester.widget<FilledButton>(addButton());
+      expect(add.onPressed, isNotNull);
+      expect(
+        find.descendant(
+          of: addButton(),
+          matching: find.text('Neuen Eintrag anlegen'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.getTopLeft(addButton()).dy,
+        lessThan(tester.getTopLeft(row(isoDay)).dy),
+        reason: 'the primary add action sits above the history rows',
+      );
+      expect(
+        find.descendant(of: card(), matching: find.byType(FilledButton)),
+        findsOneWidget,
+        reason: 'only the primary add action is filled',
+      );
+
+      final theme = Theme.of(tester.element(card()));
+      final edit = tester.widget<IconButton>(editButton(isoDay));
+      final delete = tester.widget<IconButton>(deleteButton(isoDay));
+      expect(edit.onPressed, isNotNull);
+      expect(delete.onPressed, isNotNull);
+      expect(edit.visualDensity, VisualDensity.compact);
+      expect(delete.visualDensity, VisualDensity.compact);
+      expect(edit.color, theme.colorScheme.onSurfaceVariant);
+      expect(delete.color, theme.colorScheme.onSurfaceVariant);
+      expect(
+        find.descendant(of: row(isoDay), matching: find.byType(FilledButton)),
+        findsNothing,
+        reason: 'row edit/delete are not competing primary actions',
+      );
+    });
+
+    testWidgets('renders history newest effective date first while storage '
+        'stays ascending', (WidgetTester tester) async {
+      final earlier = DateTime.utc(2026, 2, 1);
+      final db = await openCard(
+        tester,
+        seed: (db) async {
+          await seedCycleStart(db, cycleStart);
+          await seedInfertileStartEntries(db, [
+            InfertileStartEntry(effectiveFrom: earlier, days: 4),
+            InfertileStartEntry(effectiveFrom: cycleStart, days: 6),
+          ]);
+        },
+        now: () => today,
+      );
+      final earlierIso = iso(earlier);
+      final laterIso = iso(cycleStart);
+      expect(row(earlierIso), findsOneWidget);
+      expect(row(laterIso), findsOneWidget);
+      expect(
+        tester.getTopLeft(row(laterIso)).dy,
+        lessThan(tester.getTopLeft(row(earlierIso)).dy),
+        reason: 'newer effective date renders above the older row',
+      );
+      expect(
+        (await db.infertileStartEntriesDao.allEntries())
+            .map((row) => row.effectiveFrom)
+            .toList(),
+        [earlier, cycleStart],
+        reason: 'storage and export ordering stay ascending',
+      );
     });
   });
 }

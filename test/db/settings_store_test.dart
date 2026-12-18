@@ -58,6 +58,20 @@ void main() {
       },
     );
 
+    test(
+      'a legacy memory-basis setting row is ignored and left in place',
+      () async {
+        await seedRaw('infertileStart.memoryBasis', '"aboutFourWeeks"');
+
+        expect(await store.load(), PersistedSettings.defaults());
+        expect(
+          await db.settingsDao.readValue('infertileStart.memoryBasis'),
+          '"aboutFourWeeks"',
+          reason: 'no migration removes the schema-free legacy row',
+        );
+      },
+    );
+
     test('round-trips all three typed settings in one snapshot', () async {
       await store.persistLocale(const Locale('de'));
       await store.persistThemeMode(ThemeMode.dark);

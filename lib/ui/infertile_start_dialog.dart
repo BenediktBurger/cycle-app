@@ -1,6 +1,6 @@
 // Add/edit dialog for "Unfruchtbare Zeit am Zyklusanfang": default date,
-// governed-cycle preview, live rule check, note and validation. Writes go
-// through the provider CRUD seam; warnings never rewrite or clip a value.
+// governed-cycle preview, calculated suggestion, note and validation. Writes
+// go through the provider CRUD seam; warnings never rewrite or clip a value.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,18 +13,25 @@ import '../domain/statistics.dart';
 import '../l10n/app_localizations.dart';
 import '../providers.dart';
 
-String describeInfertileStartRule(
+String infertileStartRuleName(
   AppLocalizations l10n,
   InfertileStartRuleKind kind,
-  int? bound,
 ) {
-  final name = switch (kind) {
+  return switch (kind) {
     InfertileStartRuleKind.doring => l10n.settingsInfertileStartRuleDoring,
     InfertileStartRuleKind.minus20 => l10n.settingsInfertileStartRuleMinus20,
     InfertileStartRuleKind.sixDay => l10n.settingsInfertileStartRuleSixDay,
     InfertileStartRuleKind.notEstablished =>
       l10n.settingsInfertileStartRuleNotEstablished,
   };
+}
+
+String describeInfertileStartRule(
+  AppLocalizations l10n,
+  InfertileStartRuleKind kind,
+  int? bound,
+) {
+  final name = infertileStartRuleName(l10n, kind);
   if (kind == InfertileStartRuleKind.notEstablished || bound == null) {
     return name;
   }
@@ -102,7 +109,6 @@ final class _InfertileStartDialogState
     required DateTime today,
     required int observedCyclesOutsideApp,
     required int? shortestCycleLengthOutsideApp,
-    required CycleMemoryBasis memoryBasis,
   }) {
     final parsedDays = int.tryParse(_days.text.trim());
     final candidate = InfertileStartEntry(
@@ -126,7 +132,6 @@ final class _InfertileStartDialogState
             governedCycleStart: governedStart,
             observedCyclesOutsideApp: observedCyclesOutsideApp,
             shortestCycleLengthOutsideApp: shortestCycleLengthOutsideApp,
-            memoryBasis: memoryBasis,
           );
     return (preview: preview, rule: rule);
   }
@@ -151,7 +156,6 @@ final class _InfertileStartDialogState
       shortestCycleLengthOutsideApp: ref.read(
         shortestCycleLengthOutsideAppProvider,
       ),
-      memoryBasis: ref.read(cycleMemoryBasisProvider),
     );
     try {
       await ref
@@ -204,7 +208,6 @@ final class _InfertileStartDialogState
     final today = DateOnly.normalize(ref.watch(nowProvider)());
     final observedOutside = ref.watch(observedCyclesOutsideAppProvider);
     final shortestOutside = ref.watch(shortestCycleLengthOutsideAppProvider);
-    final memoryBasis = ref.watch(cycleMemoryBasisProvider);
     final evaluated = _evaluatePreview(
       date: _date,
       entries: entries,
@@ -212,7 +215,6 @@ final class _InfertileStartDialogState
       today: today,
       observedCyclesOutsideApp: observedOutside,
       shortestCycleLengthOutsideApp: shortestOutside,
-      memoryBasis: memoryBasis,
     );
     final preview = evaluated.preview;
     final liveRule = evaluated.rule;
@@ -243,20 +245,7 @@ final class _InfertileStartDialogState
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.settingsInfertileStartEffectiveFrom,
-                    style: bodySmall,
-                  ),
-                ),
-                Tooltip(
-                  message: l10n.settingsInfertileStartRuleHelper,
-                  child: const Icon(Icons.info_outline, size: 18),
-                ),
-              ],
-            ),
+            Text(l10n.settingsInfertileStartEffectiveFrom, style: bodySmall),
             TextButton(
               key: const ValueKey('infertileStartDialogDateButton'),
               onPressed: _pickDate,

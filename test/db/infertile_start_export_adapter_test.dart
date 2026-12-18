@@ -19,7 +19,6 @@ RuleSnapshot _snapshot() => RuleSnapshot(
   evaluatedCycles: 0,
   inAppCompletedCycles: 0,
   observedCyclesOutsideApp: 0,
-  memoryBasis: CycleMemoryBasis.aboutFourWeeks,
 );
 
 void _suppressMultipleDatabaseWarning() {
@@ -93,7 +92,6 @@ void main() {
               'evaluated_cycles': 0,
               'in_app_completed_cycles': 0,
               'observed_cycles_outside_app': 0,
-              'memory_basis': 'aboutFourWeeks',
             },
           },
         ];
@@ -290,7 +288,6 @@ void main() {
         observedCyclesOutsideApp: 3,
         shortestCycle: 27,
         earliestFirstHigherDay: 13,
-        memoryBasis: CycleMemoryBasis.aboutFourWeeks,
       ),
     );
     await db.infertileStartEntriesDao.upsertByDate(

@@ -16,7 +16,6 @@ final class InfertileStartRuleInputs {
     required this.observedCyclesOutsideApp,
     this.shortestCycle,
     this.earliestFirstHigherDay,
-    this.memoryBasis = CycleMemoryBasis.notGiven,
   }) : assert(evaluatedCycles >= 0),
        assert(inAppCompletedCycles >= 0),
        assert(observedCyclesOutsideApp >= 0);
@@ -26,7 +25,6 @@ final class InfertileStartRuleInputs {
   final int observedCyclesOutsideApp;
   final int? shortestCycle;
   final int? earliestFirstHigherDay;
-  final CycleMemoryBasis memoryBasis;
 
   int get completedCycles => inAppCompletedCycles + observedCyclesOutsideApp;
 }
@@ -52,7 +50,6 @@ final class InfertileStartRuleResult {
     observedCyclesOutsideApp: inputs.observedCyclesOutsideApp,
     shortestCycle: inputs.shortestCycle,
     earliestFirstHigherDay: inputs.earliestFirstHigherDay,
-    memoryBasis: inputs.memoryBasis,
   );
 }
 
@@ -61,14 +58,12 @@ InfertileStartRuleResult evaluateInfertileStartRule({
   required DateTime governedCycleStart,
   int observedCyclesOutsideApp = 0,
   int? shortestCycleLengthOutsideApp,
-  CycleMemoryBasis memoryBasis = CycleMemoryBasis.notGiven,
 }) {
   final inputs = _computeInputs(
     evaluations: evaluations,
     governedCycleStart: governedCycleStart,
     observedCyclesOutsideApp: observedCyclesOutsideApp,
     shortestCycleLengthOutsideApp: shortestCycleLengthOutsideApp,
-    memoryBasis: memoryBasis,
   );
 
   // Modified Döring takes precedence over Minus-20 even when Minus-20
@@ -91,26 +86,11 @@ InfertileStartRuleResult evaluateInfertileStartRule({
     );
   }
 
-  switch (inputs.memoryBasis) {
-    case CycleMemoryBasis.aboutFourWeeks:
-      return InfertileStartRuleResult(
-        kind: InfertileStartRuleKind.sixDay,
-        bound: 6,
-        inputs: inputs,
-      );
-    case CycleMemoryBasis.aboutThreeWeeks:
-      return InfertileStartRuleResult(
-        kind: InfertileStartRuleKind.sixDay,
-        bound: 0,
-        inputs: inputs,
-      );
-    case CycleMemoryBasis.notGiven:
-      return InfertileStartRuleResult(
-        kind: InfertileStartRuleKind.notEstablished,
-        bound: null,
-        inputs: inputs,
-      );
-  }
+  return InfertileStartRuleResult(
+    kind: InfertileStartRuleKind.notEstablished,
+    bound: null,
+    inputs: inputs,
+  );
 }
 
 InfertileStartRuleInputs _computeInputs({
@@ -118,7 +98,6 @@ InfertileStartRuleInputs _computeInputs({
   required DateTime governedCycleStart,
   required int observedCyclesOutsideApp,
   required int? shortestCycleLengthOutsideApp,
-  required CycleMemoryBasis memoryBasis,
 }) {
   final governedStart = DateOnly.normalize(governedCycleStart);
   final earlier = _markOpenedStrictPrefix(evaluations, governedStart);
@@ -164,7 +143,6 @@ InfertileStartRuleInputs _computeInputs({
     observedCyclesOutsideApp: observedCyclesOutsideApp,
     shortestCycle: shortestCycle,
     earliestFirstHigherDay: earliestFirstHigherDay,
-    memoryBasis: memoryBasis,
   );
 }
 

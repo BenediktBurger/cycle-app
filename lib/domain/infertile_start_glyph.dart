@@ -75,7 +75,6 @@ List<InfertileStartGlyph> buildInfertileStartGlyphs({
   required DateTime today,
   int observedCyclesOutsideApp = 0,
   int? shortestCycleLengthOutsideApp,
-  CycleMemoryBasis memoryBasis = CycleMemoryBasis.notGiven,
 }) {
   final todayDay = DateOnly.normalize(today);
   DateTime? trailingStart;
@@ -105,7 +104,6 @@ List<InfertileStartGlyph> buildInfertileStartGlyphs({
       governedCycleStart: cycleStart,
       observedCyclesOutsideApp: observedCyclesOutsideApp,
       shortestCycleLengthOutsideApp: shortestCycleLengthOutsideApp,
-      memoryBasis: memoryBasis,
     );
     final exceedsRuleBound = rule.warnsForDays(entry.days);
 

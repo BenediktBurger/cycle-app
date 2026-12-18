@@ -544,13 +544,48 @@
   "@settingsInfertileStartTitle": {
     "description": "Title of the dedicated settings card for the user-authored effective-dated history of \"Unfruchtbare Zeit am Zyklusanfang\"."
   },
-  "settingsInfertileStartRuleHelper": "Rule suggestion: MDR · Minus-20 · 6-Tage. The app calculates and warns, but never changes your value.",
+  "settingsInfertileStartRuleHelper": "Calculated suggestion: MDR · Minus-20 · 6-Tage from your recorded cycles. The app calculates and warns, but never changes your value. You can use your knowledge of cycle lengths from the book or course as your own basis — the app no longer asks for it. Beginning-of-cycle infertile time is not 100% safe.",
   "@settingsInfertileStartRuleHelper": {
-    "description": "Helper/tooltip naming the three rule families (MDR · Minus-20 · 6-Tage) and the compute-and-warn, never-rewrite stance."
+    "description": "Visible helper naming the three rule families (MDR · Minus-20 · 6-Tage), the compute-and-warn, never-rewrite stance, the book/course memory as the user's own basis, and that beginning-of-cycle infertile time is not 100% safe."
   },
-  "settingsInfertileStartCurrentValue": "Current value",
-  "settingsInfertileStartNoEntry": "No entry",
-  "settingsInfertileStartNoCurrentCycle": "No cycle yet.",
+  "settingsInfertileStartCurrentValueSummary": "Current value: {value} ({rule})",
+  "@settingsInfertileStartCurrentValueSummary": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "rule": {
+        "type": "String"
+      }
+    },
+    "description": "Prominent current-value summary combining the localized day count and the live rule label."
+  },
+  "settingsInfertileStartCurrentValueNoRule": "Current value: {value}",
+  "@settingsInfertileStartCurrentValueNoRule": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    },
+    "description": "Current-value summary when no live rule label is available."
+  },
+  "settingsInfertileStartCurrentNoEntry": "Current value: No entry",
+  "@settingsInfertileStartCurrentNoEntry": {
+    "description": "Prominent current-value state when the current cycle has no governing entry."
+  },
+  "settingsInfertileStartCurrentNoCycle": "Current value: No cycle yet.",
+  "@settingsInfertileStartCurrentNoCycle": {
+    "description": "Prominent current-value state when no cycle exists yet."
+  },
+  "settingsInfertileStartValidSince": "Valid since {date}",
+  "@settingsInfertileStartValidSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    },
+    "description": "Secondary line naming the effective date of the entry governing the current cycle."
+  },
   "settingsInfertileStartDays": "{days, plural, =1{1 day} other{{days} days}}",
   "@settingsInfertileStartDays": {
     "placeholders": {
@@ -583,7 +618,7 @@
       }
     }
   },
-  "settingsInfertileStartLiveRuleCheck": "Live rule check: {rule}",
+  "settingsInfertileStartLiveRuleCheck": "Calculated suggestion: {rule}",
   "@settingsInfertileStartLiveRuleCheck": {
     "placeholders": {
       "rule": {
@@ -591,7 +626,7 @@
       }
     }
   },
-  "settingsInfertileStartWarning": "Stored value: {days} — above the rule suggestion ({rule}). The value is kept unchanged.",
+  "settingsInfertileStartWarning": "Stored value: {days} — above the calculated suggestion ({rule}). The value is kept unchanged.",
   "@settingsInfertileStartWarning": {
     "placeholders": {
       "days": {
@@ -602,16 +637,15 @@
       }
     }
   },
-  "settingsInfertileStartMemoryLabel": "Remembered cycle regularity",
-  "settingsInfertileStartMemoryHelper": "Only used when neither MDR nor Minus-20 has enough cycles: about 4 weeks → 6 days, about 3 weeks → 0 days.",
-  "settingsInfertileStartMemoryNotGiven": "Not specified",
-  "settingsInfertileStartMemoryFourWeeks": "About 4 weeks",
-  "settingsInfertileStartMemoryThreeWeeks": "About 3 weeks",
   "settingsInfertileStartPaperHistoryNote": "Paper history is only read here: cycles observed outside the app count as completed cycles for the Minus-20 rule, never as evaluated cycles for MDR. A shortest cycle outside feeds Minus-20; if missing while outside cycles exist, the shortest cycle stays unknown. The earliest first higher measurement outside is not used by these rules.",
   "@settingsInfertileStartPaperHistoryNote": {
     "description": "Read-only honesty note explaining how the paper-history fields feed the rule check (completed vs evaluated cycles, unknown shortest, unused earliest first higher)."
   },
   "settingsInfertileStartAdd": "Add entry",
+  "settingsInfertileStartAddNew": "Add new entry",
+  "@settingsInfertileStartAddNew": {
+    "description": "Primary filled add action label on the infertile-start settings card."
+  },
   "settingsInfertileStartEdit": "Edit entry",
   "settingsInfertileStartDelete": "Delete entry",
   "settingsInfertileStartEffectiveFrom": "Effective from",
@@ -639,7 +673,7 @@
   "@settingsInfertileStartPreviewPastWarning": {
     "description": "Dialog warning when the candidate would change past charts/PDFs; saving remains allowed."
   },
-  "settingsInfertileStartDialogWarning": "{days} — above the rule suggestion ({rule}). You can still save the value unchanged.",
+  "settingsInfertileStartDialogWarning": "{days} — above the calculated suggestion ({rule}). You can still save the value unchanged.",
   "@settingsInfertileStartDialogWarning": {
     "placeholders": {
       "days": {
@@ -1207,7 +1241,7 @@
     "description": "Tooltip/semantics label of the close button on the non-modal day options panel below the cycle chart."
   },
   "cycleLegendIgnoreTemperature": "Ignored temperature (lighter; set in the day sheet)",
-  "cycleInfertileStartWarningOverBound": "Warning: longer than the rule suggestion",
+  "cycleInfertileStartWarningOverBound": "Warning: longer than the calculated suggestion",
   "cycleInfertileStartWarningClamped": "Warning: extends past the cycle end",
   "statisticsShortest": "Shortest",
   "methodDialogTitle": "Measurement method",

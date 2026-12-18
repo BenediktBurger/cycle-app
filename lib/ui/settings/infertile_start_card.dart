@@ -10,6 +10,26 @@ import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../infertile_start_dialog.dart';
 
+String _currentValueLabel(
+  AppLocalizations l10n,
+  Cycle? currentCycle,
+  InfertileStartEntry? currentEntry,
+  InfertileStartRuleResult? liveRule,
+) {
+  if (currentCycle == null) return l10n.settingsInfertileStartCurrentNoCycle;
+  if (currentEntry == null) {
+    return l10n.settingsInfertileStartCurrentNoEntry;
+  }
+  final days = l10n.settingsInfertileStartDays(currentEntry.days);
+  if (liveRule == null) {
+    return l10n.settingsInfertileStartCurrentValueNoRule(days);
+  }
+  return l10n.settingsInfertileStartCurrentValueSummary(
+    days,
+    infertileStartRuleName(l10n, liveRule.kind),
+  );
+}
+
 Cycle? _currentMarkOpenedCycle(List<Cycle> cycles, DateTime today) {
   Cycle? current;
   for (final cycle in cycles) {
@@ -42,7 +62,6 @@ final class InfertileStartCard extends ConsumerWidget {
         : effectiveInfertileStartEntry(entries, currentCycle.startDate);
     final observedOutside = ref.watch(observedCyclesOutsideAppProvider);
     final shortestOutside = ref.watch(shortestCycleLengthOutsideAppProvider);
-    final memoryBasis = ref.watch(cycleMemoryBasisProvider);
     final liveRule = currentCycle == null
         ? null
         : evaluateInfertileStartRule(
@@ -50,12 +69,14 @@ final class InfertileStartCard extends ConsumerWidget {
             governedCycleStart: currentCycle.startDate,
             observedCyclesOutsideApp: observedOutside,
             shortestCycleLengthOutsideApp: shortestOutside,
-            memoryBasis: memoryBasis,
           );
     final warns =
         currentEntry != null &&
         liveRule != null &&
         liveRule.warnsForDays(currentEntry.days);
+    final historyEntries = [...entries]
+      ..sort((a, b) => DateOnly.daysBetween(b.effectiveFrom, a.effectiveFrom));
+    final dateFormat = DateFormat.yMd(locale);
 
     return Card(
       key: const ValueKey('infertileStartCard'),
@@ -64,19 +85,9 @@ final class InfertileStartCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.settingsInfertileStartTitle,
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                ),
-                Tooltip(
-                  message: l10n.settingsInfertileStartRuleHelper,
-                  child: const Icon(Icons.info_outline, size: 18),
-                ),
-              ],
+            Text(
+              l10n.settingsInfertileStartTitle,
+              style: Theme.of(context).textTheme.titleSmall,
             ),
             const SizedBox(height: 4),
             Text(
@@ -86,32 +97,26 @@ final class InfertileStartCard extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              l10n.settingsInfertileStartCurrentValue,
-              style: Theme.of(context).textTheme.bodySmall,
+              _currentValueLabel(l10n, currentCycle, currentEntry, liveRule),
+              key: const ValueKey('infertileStartCurrentValue'),
+              style: Theme.of(context).textTheme.titleMedium,
             ),
-            if (currentCycle == null)
+            if (currentEntry != null)
               Text(
-                l10n.settingsInfertileStartNoCurrentCycle,
-                key: const ValueKey('infertileStartCurrentValue'),
-                style: Theme.of(context).textTheme.bodySmall,
-              )
-            else if (currentEntry == null)
-              Text(
-                l10n.settingsInfertileStartNoEntry,
-                key: const ValueKey('infertileStartCurrentValue'),
-              )
-            else ...[
-              Text(
-                l10n.settingsInfertileStartDays(currentEntry.days),
-                key: const ValueKey('infertileStartCurrentValue'),
-              ),
-              if (currentEntry.note case final note?)
-                Text(
-                  note,
-                  key: const ValueKey('infertileStartCurrentNote'),
-                  style: Theme.of(context).textTheme.bodySmall,
+                l10n.settingsInfertileStartValidSince(
+                  dateFormat.format(
+                    DateOnly.normalize(currentEntry.effectiveFrom),
+                  ),
                 ),
-            ],
+                key: const ValueKey('infertileStartValidSince'),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            if (currentEntry?.note case final note?)
+              Text(
+                note,
+                key: const ValueKey('infertileStartCurrentNote'),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             if (liveRule != null)
               Text(
                 l10n.settingsInfertileStartLiveRuleCheck(
@@ -139,41 +144,12 @@ final class InfertileStartCard extends ConsumerWidget {
                   color: Theme.of(context).colorScheme.error,
                 ),
               ),
-            const SizedBox(height: 12),
-            Text(
-              l10n.settingsInfertileStartMemoryLabel,
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            const SizedBox(height: 4),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: SegmentedButton<CycleMemoryBasis>(
-                key: const ValueKey('infertileStartMemoryBasisSelector'),
-                showSelectedIcon: false,
-                segments: [
-                  ButtonSegment(
-                    value: CycleMemoryBasis.notGiven,
-                    label: Text(l10n.settingsInfertileStartMemoryNotGiven),
-                  ),
-                  ButtonSegment(
-                    value: CycleMemoryBasis.aboutFourWeeks,
-                    label: Text(l10n.settingsInfertileStartMemoryFourWeeks),
-                  ),
-                  ButtonSegment(
-                    value: CycleMemoryBasis.aboutThreeWeeks,
-                    label: Text(l10n.settingsInfertileStartMemoryThreeWeeks),
-                  ),
-                ],
-                selected: {memoryBasis},
-                onSelectionChanged: (selected) => ref
-                    .read(cycleMemoryBasisProvider.notifier)
-                    .set(selected.first),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              l10n.settingsInfertileStartMemoryHelper,
-              style: Theme.of(context).textTheme.bodySmall,
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              key: const ValueKey('infertileStartAddButton'),
+              onPressed: () => showInfertileStartDialog(context),
+              icon: const Icon(Icons.add),
+              label: Text(l10n.settingsInfertileStartAddNew),
             ),
             const SizedBox(height: 12),
             Text(
@@ -182,36 +158,22 @@ final class InfertileStartCard extends ConsumerWidget {
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 12),
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                Text(
-                  l10n.settingsInfertileStartHistoryTitle,
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                TextButton.icon(
-                  key: const ValueKey('infertileStartAddButton'),
-                  onPressed: () => showInfertileStartDialog(context),
-                  icon: const Icon(Icons.add),
-                  label: Text(l10n.settingsInfertileStartAdd),
-                ),
-              ],
+            Text(
+              l10n.settingsInfertileStartHistoryTitle,
+              style: Theme.of(context).textTheme.titleSmall,
             ),
-            if (entries.isEmpty)
+            if (historyEntries.isEmpty)
               Text(
                 l10n.settingsInfertileStartHistoryEmpty,
                 style: Theme.of(context).textTheme.bodySmall,
               )
             else
-              for (final entry in entries)
+              for (final entry in historyEntries)
                 _HistoryRow(
                   entry: entry,
-                  dateLabel: DateFormat.yMd(
-                    locale,
-                  ).format(DateOnly.normalize(entry.effectiveFrom)),
+                  dateLabel: dateFormat.format(
+                    DateOnly.normalize(entry.effectiveFrom),
+                  ),
                   onEdit: () => showInfertileStartDialog(context, entry: entry),
                   onDelete: () => _delete(context, ref, entry),
                 ),
@@ -301,12 +263,16 @@ final class _HistoryRow extends StatelessWidget {
             tooltip: l10n.settingsInfertileStartEdit,
             icon: const Icon(Icons.edit_outlined),
             onPressed: onEdit,
+            visualDensity: VisualDensity.compact,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
           IconButton(
             key: ValueKey('infertileStartRowDelete-$isoDay'),
             tooltip: l10n.settingsInfertileStartDelete,
             icon: const Icon(Icons.delete_outline),
             onPressed: onDelete,
+            visualDensity: VisualDensity.compact,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ],
       ),

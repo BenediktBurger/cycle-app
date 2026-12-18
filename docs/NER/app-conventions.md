@@ -101,8 +101,11 @@ every rule detail of the book has been audited page by page.
   waits for the next cycle). Rule selection reads only mark-opened cycles
   strictly before the governed cycle in observation order — the governed
   cycle's own first circled higher measurement is excluded and feeds the
-  next cycle. Modifizierte Döring-Regel takes precedence over
-  Minus-20-Regel; otherwise the 6-Tage-Regel/memory path applies.
+  next cycle. Rule selection is data-based: Modifizierte Döring-Regel takes
+  precedence over Minus-20-Regel; the Minus-20 result is capped at 6 days
+  (twelve completed cycles all at least 26 days yield the 6-Tage-Regel
+  bound), otherwise no bound is established (never a silent 6-day
+  assumption).
 
 ## Implementation map
 
