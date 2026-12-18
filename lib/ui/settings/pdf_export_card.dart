@@ -13,6 +13,7 @@ import '../../pdf/cycle_pdf.dart'
     show pdfExportFileName, pdfFontAsset, PdfExportOptions;
 import '../../providers.dart';
 import '../file_transfer.dart';
+import '../stream_error.dart';
 
 // --- PDF export action card ----------------------------------
 // One-run pipeline: export model (selection intersected by
@@ -90,6 +91,7 @@ final class _PdfExportCardState extends ConsumerState<PdfExportCard> {
         ? choices.length
         : _shownSelection(choices).length;
     return Card(
+      key: const ValueKey('pdfExportCard'),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -134,6 +136,20 @@ final class _PdfExportCardState extends ConsumerState<PdfExportCard> {
               l10n.pdfExportAnonymizeNote,
               style: Theme.of(context).textTheme.bodySmall,
             ),
+            if (methods.hasError) ...[
+              const SizedBox(height: 8),
+              StreamLoadError(
+                scope: 'measurementMethods',
+                onRetry: () => ref.invalidate(measurementMethodsProvider),
+              ),
+            ],
+            if (infertileStarts.hasError) ...[
+              const SizedBox(height: 8),
+              StreamLoadError(
+                scope: 'infertileStartEntries',
+                onRetry: () => ref.invalidate(infertileStartEntriesProvider),
+              ),
+            ],
             // ONE generation run serves both hand-offs: the document goes
             // through the save-as dialog or the share sheet where the
             // platform offers one (see canShareFile).

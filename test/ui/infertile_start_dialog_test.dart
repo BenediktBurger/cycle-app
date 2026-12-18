@@ -29,6 +29,8 @@ Finder editButton(String iso) =>
     find.byKey(ValueKey('infertileStartRowEdit-$iso'));
 Finder row(String iso) => find.byKey(ValueKey('infertileStartRow-$iso'));
 Finder dialog() => find.byType(AlertDialog);
+Finder inDialog(Key key) =>
+    find.descendant(of: dialog(), matching: find.byKey(key));
 Finder dateButton() =>
     find.byKey(const ValueKey('infertileStartDialogDateButton'));
 Finder daysField() =>
@@ -326,7 +328,8 @@ void main() {
         now: () => today,
       );
       await openEditDialog(tester, earlierCycleStart);
-
+      await tester.enterText(noteField(), 'Neu');
+      await tester.pump();
       expect(textOf(tester, preview()), contains(dateText(earlierCycleStart)));
       expect(pastWarning(), findsOneWidget);
       expect(
@@ -479,22 +482,18 @@ void main() {
       );
       await openAddDialog(tester);
 
-      expect(
-        find.byKey(const ValueKey('infertileStartEntriesStreamLoadError')),
-        findsOneWidget,
-      );
+      const errorKey = ValueKey('infertileStartEntriesStreamLoadError');
+      final loadError = inDialog(errorKey);
+      expect(loadError, findsOneWidget);
       expect(tester.widget<FilledButton>(saveButton()).onPressed, isNull);
 
       await tester.tap(
-        find.byKey(const ValueKey('infertileStartEntriesStreamRetryButton')),
+        inDialog(const ValueKey('infertileStartEntriesStreamRetryButton')),
       );
       await tester.pumpAndSettle();
 
       expect(historyRetry.attempts, 2);
-      expect(
-        find.byKey(const ValueKey('infertileStartEntriesStreamLoadError')),
-        findsNothing,
-      );
+      expect(loadError, findsNothing);
       expect(tester.widget<FilledButton>(saveButton()).onPressed, isNotNull);
       await tester.enterText(daysField(), '5');
       await tester.tap(saveButton());
@@ -626,7 +625,8 @@ void main() {
 
       expect(dialog(), findsOneWidget);
       expect(daysError(), findsOneWidget);
-      expect(textOf(tester, daysError()), de.settingsInfertileStartDaysError);
+      final msg = de.settingsInfertileStartDaysError(maxInfertileStartDays);
+      expect(textOf(tester, daysError()), msg);
       expect(await db.infertileStartEntriesDao.allEntries(), isEmpty);
     });
 

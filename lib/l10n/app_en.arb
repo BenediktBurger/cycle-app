@@ -663,7 +663,15 @@
   "settingsInfertileStartEffectiveFrom": "Effective from",
   "settingsInfertileStartDaysLabel": "Days",
   "settingsInfertileStartNoteLabel": "Note (reason)",
-  "settingsInfertileStartDaysError": "Please enter a whole number ≥ 0",
+  "settingsInfertileStartDaysError": "Please enter a whole number from 0 to {max}",
+  "@settingsInfertileStartDaysError": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    },
+    "description": "Validation error of the infertile-start days field: whole days between zero and the shared upper bound."
+  },
   "settingsInfertileStartPreviewGoverned": "Applies from the cycle starting {date}",
   "@settingsInfertileStartPreviewGoverned": {
     "placeholders": {

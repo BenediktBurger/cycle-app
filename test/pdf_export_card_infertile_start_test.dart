@@ -63,6 +63,8 @@ Future<CycleDatabase> pumpCard(
   Future<void> Function(CycleDatabase db)? seed,
   List<CapturedRun>? runSink,
   Stream<List<InfertileStartEntry>>? infertileStartEntriesStream,
+  Stream<List<InfertileStartEntry>> Function()?
+  infertileStartEntriesStreamFactory,
   Stream<List<MeasurementMethodSnapshot>>? measurementMethodsStream,
 }) async {
   useTallSurface(tester, width: 900, height: 4200);
@@ -81,6 +83,10 @@ Future<CycleDatabase> pumpCard(
         if (infertileStartEntriesStream != null)
           infertileStartEntriesProvider.overrideWith(
             (ref) => infertileStartEntriesStream,
+          ),
+        if (infertileStartEntriesStreamFactory != null)
+          infertileStartEntriesProvider.overrideWith(
+            (ref) => infertileStartEntriesStreamFactory(),
           ),
         if (measurementMethodsStream != null)
           measurementMethodsProvider.overrideWith(
@@ -258,23 +264,17 @@ void main() {
   });
 
   testWidgets(
-    'a failed entries stream keeps both hand-offs disabled, matching the '
-    'methods stream failure behavior',
+    'a failed entries stream keeps both hand-offs disabled while surfacing '
+    'the failure and a retry that unlocks the export',
     (WidgetTester tester) async {
-      final startsCtrl = StreamController<List<InfertileStartEntry>>();
-      addTearDown(startsCtrl.close);
+      final retry = StreamRetryFixture<InfertileStartEntry>(const []);
       stubSaveFile();
 
       await pumpCard(
         tester,
         seed: seedCycles,
-        infertileStartEntriesStream: startsCtrl.stream,
+        infertileStartEntriesStreamFactory: retry.stream,
       );
-
-      startsCtrl.addError(
-        StateError('injected infertile-start stream failure'),
-      );
-      await tester.pumpAndSettle();
 
       expect(
         tester.widget<FilledButton>(pdfExportButton()).onPressed,
@@ -285,6 +285,35 @@ void main() {
         tester.widget<FilledButton>(pdfExportShareButton()).onPressed,
         isNull,
         reason: 'a failed entries stream keeps share disabled',
+      );
+      final cardFinder = find.byKey(const ValueKey('pdfExportCard'));
+      final loadError = find.descendant(
+        of: cardFinder,
+        matching: find.byKey(
+          const ValueKey('infertileStartEntriesStreamLoadError'),
+        ),
+      );
+      expect(loadError, findsOneWidget);
+
+      final retryButton = find.descendant(
+        of: cardFinder,
+        matching: find.byKey(
+          const ValueKey('infertileStartEntriesStreamRetryButton'),
+        ),
+      );
+      await tester.ensureVisible(retryButton);
+      await tester.tap(retryButton);
+      await tester.pumpAndSettle();
+
+      expect(retry.attempts, 2);
+      expect(loadError, findsNothing);
+      expect(
+        tester.widget<FilledButton>(pdfExportButton()).onPressed,
+        isNotNull,
+      );
+      expect(
+        tester.widget<FilledButton>(pdfExportShareButton()).onPressed,
+        isNotNull,
       );
     },
   );

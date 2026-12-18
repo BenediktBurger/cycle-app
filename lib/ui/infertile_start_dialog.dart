@@ -1,6 +1,5 @@
-// Add/edit dialog for "Unfruchtbare Zeit am Zyklusanfang": default date,
-// governed-cycle preview, calculated suggestion, note and validation. Writes
-// go through the provider CRUD seam; warnings never rewrite or clip a value.
+// Add/edit dialog for "Unfruchtbare Zeit am Zyklusanfang". Warnings never
+// rewrite or clip a value.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -115,11 +114,12 @@ final class _InfertileStartDialogState
 
   Future<void> _pickDate() async {
     if (_busy) return;
+    final year = _date.year;
     final picked = await showDatePicker(
       context: context,
-      initialDate: DateTime(_date.year, _date.month, _date.day),
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
+      initialDate: DateTime(year, _date.month, _date.day),
+      firstDate: year < 2000 ? DateTime(year, 1, 1) : DateTime(2000),
+      lastDate: year > 2100 ? DateTime(year, 12, 31) : DateTime(2100),
     );
     if (picked != null && mounted) {
       setState(() {
@@ -143,9 +143,10 @@ final class _InfertileStartDialogState
     final parsedDays = int.tryParse(_days.text.trim());
     final candidate = InfertileStartEntry(
       effectiveFrom: date,
-      days: parsedDays != null && parsedDays >= 0
+      days: parsedDays != null && isValidInfertileStartDays(parsedDays)
           ? parsedDays
           : (widget.entry?.days ?? 0),
+      note: normalizeInfertileStartNote(_note.text),
     );
     final preview = previewInfertileStartCandidate(
       existingEntries: entries,
@@ -173,8 +174,12 @@ final class _InfertileStartDialogState
     if (_busy) return;
     final l10n = AppLocalizations.of(context);
     final days = int.tryParse(_days.text.trim());
-    if (days == null || days < 0) {
-      setState(() => _daysError = l10n.settingsInfertileStartDaysError);
+    if (days == null || !isValidInfertileStartDays(days)) {
+      setState(
+        () => _daysError = l10n.settingsInfertileStartDaysError(
+          maxInfertileStartDays,
+        ),
+      );
       return;
     }
     final history = ref.read(infertileStartEntriesProvider);
@@ -403,7 +408,7 @@ final class _InfertileStartDialogState
     final warns =
         liveRule != null &&
         parsedDays != null &&
-        parsedDays >= 0 &&
+        isValidInfertileStartDays(parsedDays) &&
         liveRule.warnsForDays(parsedDays);
 
     final previewText = governedStart != null
@@ -451,6 +456,8 @@ final class _InfertileStartDialogState
               controller: _note,
               enabled: !_busy,
               maxLines: 2,
+              maxLength: maxInfertileStartNoteLength,
+              onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 labelText: l10n.settingsInfertileStartNoteLabel,
                 border: const OutlineInputBorder(),

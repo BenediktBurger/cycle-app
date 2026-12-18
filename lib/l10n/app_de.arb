@@ -503,7 +503,7 @@
   "settingsInfertileStartEffectiveFrom": "Gültig ab",
   "settingsInfertileStartDaysLabel": "Tage",
   "settingsInfertileStartNoteLabel": "Notiz (Begründung)",
-  "settingsInfertileStartDaysError": "Bitte eine ganze Zahl ≥ 0 eingeben",
+  "settingsInfertileStartDaysError": "Bitte eine ganze Zahl von 0 bis {max} eingeben",
   "settingsInfertileStartPreviewGoverned": "Gilt ab Zyklusbeginn {date}",
   "settingsInfertileStartPreviewNoCycleYet": "Für dieses Datum ist noch kein aufgezeichneter Zyklus gültig — der Eintrag gilt nur für Zyklen, die an oder nach seinem Gültigkeitsdatum beginnen, sofern kein neuerer Eintrag vorgeht.",
   "settingsInfertileStartPreviewCovered": "Ein neuerer Eintrag überdeckt die Zyklen ab diesem Datum.",
