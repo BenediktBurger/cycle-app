@@ -7,7 +7,6 @@ import 'package:cycle_app/db/cycle_database.dart';
 import 'package:cycle_app/domain/date_only.dart';
 import 'package:cycle_app/domain/infertile_start.dart';
 import 'package:cycle_app/domain/marks.dart';
-import 'package:cycle_app/domain/models.dart';
 import 'package:cycle_app/l10n/app_localizations.dart';
 import 'package:cycle_app/providers.dart';
 import 'package:flutter/material.dart';
@@ -76,32 +75,15 @@ Future<void> seedCycleStart(CycleDatabase db, DateTime start) async {
   await db.marksDao.addMark(start, CycleMarkTypes.cycleStart);
 }
 
-Future<void> seedEvaluatedCycles(
-  CycleDatabase db, {
-  required int count,
-  required DateTime firstStart,
-  int length = 28,
-  int circleDay = 20,
-}) async {
-  for (var i = 0; i < count; i++) {
-    final start = DateOnly.addDays(firstStart, i * length);
-    await db.marksDao.addMark(start, CycleMarkTypes.cycleStart);
-    final high = DateOnly.addDays(start, circleDay - 1);
-    final low = DateOnly.previousDay(high);
-    await db.entriesDao.upsertDaily(DailyEntry(date: low, bbtC: 36.4));
-    await db.entriesDao.upsertDaily(DailyEntry(date: high, bbtC: 36.7));
-    await db.marksDao.addMark(low, CycleMarkTypes.mucusPeakDay);
-    await db.marksDao.addMark(high, CycleMarkTypes.temperatureRise);
-  }
-}
-
 Future<CycleDatabase> openCard(
   WidgetTester tester, {
   Locale locale = const Locale('de'),
   Future<void> Function(CycleDatabase db)? seed,
   DateTime Function()? now,
   int? observedCyclesOutsideApp,
+  int? evaluatedCyclesOutsideApp,
   int? shortestCycleLengthOutsideApp,
+  int? earliestFirstHigherCycleDayOutsideApp,
 }) async {
   useTallSurface(tester, width: 900, height: 4200);
   CycleDatabase? db;
@@ -114,7 +96,10 @@ Future<CycleDatabase> openCard(
       },
       now: now,
       observedCyclesOutsideApp: observedCyclesOutsideApp,
+      evaluatedCyclesOutsideApp: evaluatedCyclesOutsideApp,
       shortestCycleLengthOutsideApp: shortestCycleLengthOutsideApp,
+      earliestFirstHigherCycleDayOutsideApp:
+          earliestFirstHigherCycleDayOutsideApp,
     ),
   );
   await tester.pumpAndSettle();
@@ -173,11 +158,20 @@ void main() {
       expect(find.textContaining('Regelvorschlag'), findsNothing);
       expect(find.textContaining('Live-Prüfung'), findsNothing);
       expect(paperHistoryNote(), findsOneWidget);
+      final noteText = textOf(tester, paperHistoryNote())!;
       expect(
-        textOf(tester, paperHistoryNote()),
+        noteText,
         de.settingsInfertileStartPaperHistoryNote,
         reason: 'the card explains the read-only paper-history stance',
       );
+      expect(noteText, contains('abgeschlossene'));
+      expect(noteText, contains('ausgewertete'));
+      expect(noteText, contains('ausdrücklich'));
+      expect(noteText, contains('12-Zyklen-Grenze'));
+      expect(noteText, contains('nur'));
+      expect(noteText, contains('fehlt'));
+      expect(noteText, contains('unbekannt'));
+      expect(noteText, contains('nicht 100 % sicher'));
       expect(
         find.byKey(const ValueKey('paperHistoryCard')),
         findsOneWidget,
@@ -410,6 +404,115 @@ void main() {
         tester.widget<IconButton>(deleteButton(isoDay)).onPressed,
         isNotNull,
         reason: 'the entry stays deletable despite the warning',
+      );
+    });
+
+    testWidgets('uses evaluated outside cycles and outside earliest in the '
+        'live suggestion and warning without rewriting the stored entry', (
+      WidgetTester tester,
+    ) async {
+      final first = DateTime.utc(2026, 1, 1);
+      final currentStart = DateOnly.addDays(first, 11 * 28);
+      final db = await openCard(
+        tester,
+        seed: (db) async {
+          await seedEvaluatedCycles(db, count: 11, firstStart: first);
+          await seedCycleStart(db, currentStart);
+          await seedInfertileStartEntries(db, [
+            InfertileStartEntry(effectiveFrom: currentStart, days: 8),
+          ]);
+        },
+        now: () => DateOnly.addDays(currentStart, 5),
+        evaluatedCyclesOutsideApp: 1,
+        earliestFirstHigherCycleDayOutsideApp: 13,
+      );
+
+      expect(
+        textOf(tester, liveCheck()),
+        'Berechneter Vorschlag: '
+        '${ruleText(de.settingsInfertileStartRuleDoring, 6)}',
+      );
+      expect(liveWarning(), findsOneWidget);
+      expect(textOf(tester, currentValue()), 'Aktueller Wert: 8 Tage (MDR)');
+      final isoDay = iso(currentStart);
+      expect(textOf(tester, rowDays(isoDay)), de.settingsInfertileStartDays(8));
+      expect(
+        (await db.infertileStartEntriesDao.allEntries()).single.days,
+        8,
+        reason: 'the warning never rewrites the stored entry',
+      );
+    });
+
+    testWidgets('outside evaluated cycles without an outside earliest leave '
+        'the live suggestion not established', (WidgetTester tester) async {
+      final first = DateTime.utc(2026, 1, 1);
+      final currentStart = DateOnly.addDays(first, 11 * 28);
+      await openCard(
+        tester,
+        seed: (db) async {
+          await seedEvaluatedCycles(db, count: 11, firstStart: first);
+          await seedCycleStart(db, currentStart);
+          await seedInfertileStartEntries(db, [
+            InfertileStartEntry(effectiveFrom: currentStart, days: 8),
+          ]);
+        },
+        now: () => DateOnly.addDays(currentStart, 5),
+        evaluatedCyclesOutsideApp: 1,
+      );
+
+      final text = textOf(tester, liveCheck())!;
+      expect(text, 'Berechneter Vorschlag: nicht gesichert');
+      expect(text.contains('6'), isFalse);
+      expect(liveWarning(), findsNothing);
+    });
+
+    testWidgets('a setting change to evaluated outside cycles adds a '
+        'persistent warning without rewriting the stored entry', (
+      WidgetTester tester,
+    ) async {
+      final first = DateTime.utc(2026, 1, 1);
+      final currentStart = DateOnly.addDays(first, 11 * 28);
+      final db = await openCard(
+        tester,
+        seed: (db) async {
+          await seedEvaluatedCycles(db, count: 11, firstStart: first);
+          await seedCycleStart(db, currentStart);
+          await seedInfertileStartEntries(db, [
+            InfertileStartEntry(effectiveFrom: currentStart, days: 8),
+          ]);
+        },
+        now: () => DateOnly.addDays(currentStart, 5),
+        earliestFirstHigherCycleDayOutsideApp: 13,
+      );
+      final isoDay = iso(currentStart);
+      expect(textOf(tester, liveCheck()), contains('nicht gesichert'));
+      expect(liveWarning(), findsNothing);
+
+      final container = ProviderScope.containerOf(tester.element(card()));
+      container.read(evaluatedCyclesOutsideAppProvider.notifier).set(1);
+      await tester.pumpAndSettle();
+      await tester.pumpAndSettle();
+
+      expect(
+        textOf(tester, liveCheck()),
+        'Berechneter Vorschlag: '
+        '${ruleText(de.settingsInfertileStartRuleDoring, 6)}',
+      );
+      expect(liveWarning(), findsOneWidget);
+      expect(textOf(tester, currentValue()), 'Aktueller Wert: 8 Tage (MDR)');
+      expect(textOf(tester, rowDays(isoDay)), de.settingsInfertileStartDays(8));
+      expect(
+        (await db.infertileStartEntriesDao.allEntries()).single.days,
+        8,
+        reason: 'the warning never rewrites the stored row',
+      );
+      expect(
+        tester.widget<IconButton>(editButton(isoDay)).onPressed,
+        isNotNull,
+      );
+      expect(
+        tester.widget<IconButton>(deleteButton(isoDay)).onPressed,
+        isNotNull,
       );
     });
 

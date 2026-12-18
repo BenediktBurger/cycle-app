@@ -342,7 +342,7 @@ final class _CycleChartState extends State<_CycleChart> {
       plotHeight: chartHeight,
     );
 
-    // Only a range under ~0.15 K clamps, far below the settings' 1 K minimum.
+    // Only a range under ~0.26 K clamps, far below the settings' 1 K minimum.
     final badgeTop = ordinalBadgeTop(
       scale: scale,
       rowCenterOffsetK: mucusRowCenterOffsetK,

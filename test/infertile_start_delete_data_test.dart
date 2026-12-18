@@ -25,6 +25,7 @@ void main() {
             );
             final store = SettingsStore(database.settingsDao);
             await store.persistLocale(const Locale('de'));
+            await store.persistEvaluatedCyclesOutsideApp(2);
           },
         ),
       );
@@ -60,6 +61,13 @@ void main() {
         await db.settingsDao.readValue(SettingKeys.locale),
         '"de"',
         reason: 'settings survive the wipe',
+      );
+      expect(
+        await SettingsStore(
+          db.settingsDao,
+        ).readSetting(SettingKeys.evaluatedCyclesOutsideApp),
+        2,
+        reason: 'the paper-history evaluated-cycles setting survives the wipe',
       );
     },
   );

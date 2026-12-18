@@ -12,19 +12,24 @@ import 'statistics.dart';
 final class InfertileStartRuleInputs {
   const InfertileStartRuleInputs({
     required this.evaluatedCycles,
+    this.evaluatedCyclesOutsideApp = 0,
     required this.inAppCompletedCycles,
     required this.observedCyclesOutsideApp,
     this.shortestCycle,
     this.earliestFirstHigherDay,
   }) : assert(evaluatedCycles >= 0),
+       assert(evaluatedCyclesOutsideApp >= 0),
        assert(inAppCompletedCycles >= 0),
        assert(observedCyclesOutsideApp >= 0);
 
   final int evaluatedCycles;
+  final int evaluatedCyclesOutsideApp;
   final int inAppCompletedCycles;
   final int observedCyclesOutsideApp;
   final int? shortestCycle;
   final int? earliestFirstHigherDay;
+
+  int get evaluatedCyclesTotal => evaluatedCycles + evaluatedCyclesOutsideApp;
 
   int get completedCycles => inAppCompletedCycles + observedCyclesOutsideApp;
 }
@@ -46,6 +51,7 @@ final class InfertileStartRuleResult {
     kind: kind,
     bound: bound,
     evaluatedCycles: inputs.evaluatedCycles,
+    evaluatedCyclesOutsideApp: inputs.evaluatedCyclesOutsideApp,
     inAppCompletedCycles: inputs.inAppCompletedCycles,
     observedCyclesOutsideApp: inputs.observedCyclesOutsideApp,
     shortestCycle: inputs.shortestCycle,
@@ -58,17 +64,23 @@ InfertileStartRuleResult evaluateInfertileStartRule({
   required DateTime governedCycleStart,
   int observedCyclesOutsideApp = 0,
   int? shortestCycleLengthOutsideApp,
+  int evaluatedCyclesOutsideApp = 0,
+  int? earliestFirstHigherCycleDayOutsideApp,
 }) {
   final inputs = _computeInputs(
     evaluations: evaluations,
     governedCycleStart: governedCycleStart,
     observedCyclesOutsideApp: observedCyclesOutsideApp,
     shortestCycleLengthOutsideApp: shortestCycleLengthOutsideApp,
+    evaluatedCyclesOutsideApp: evaluatedCyclesOutsideApp,
+    earliestFirstHigherCycleDayOutsideApp:
+        earliestFirstHigherCycleDayOutsideApp,
   );
 
   // Modified Döring takes precedence over Minus-20 even when Minus-20
   // would suggest fewer days.
-  if (inputs.evaluatedCycles >= 12 && inputs.earliestFirstHigherDay != null) {
+  if (inputs.evaluatedCyclesTotal >= 12 &&
+      inputs.earliestFirstHigherDay != null) {
     final e = inputs.earliestFirstHigherDay!;
     final rawBound = e >= 14 ? e - 8 : e - 7;
     return InfertileStartRuleResult(
@@ -98,6 +110,8 @@ InfertileStartRuleInputs _computeInputs({
   required DateTime governedCycleStart,
   required int observedCyclesOutsideApp,
   required int? shortestCycleLengthOutsideApp,
+  required int evaluatedCyclesOutsideApp,
+  required int? earliestFirstHigherCycleDayOutsideApp,
 }) {
   final governedStart = DateOnly.normalize(governedCycleStart);
   final earlier = _markOpenedStrictPrefix(evaluations, governedStart);
@@ -137,12 +151,25 @@ InfertileStartRuleInputs _computeInputs({
     );
   }
 
+  final int? effectiveEarliestFirstHigherDay;
+  if (evaluatedCyclesOutsideApp == 0) {
+    effectiveEarliestFirstHigherDay = earliestFirstHigherDay;
+  } else if (earliestFirstHigherCycleDayOutsideApp == null) {
+    effectiveEarliestFirstHigherDay = null;
+  } else {
+    effectiveEarliestFirstHigherDay = minRecordedFact(
+      earliestFirstHigherDay,
+      earliestFirstHigherCycleDayOutsideApp,
+    );
+  }
+
   return InfertileStartRuleInputs(
     evaluatedCycles: evaluatedCycles,
+    evaluatedCyclesOutsideApp: evaluatedCyclesOutsideApp,
     inAppCompletedCycles: earlier.length,
     observedCyclesOutsideApp: observedCyclesOutsideApp,
     shortestCycle: shortestCycle,
-    earliestFirstHigherDay: earliestFirstHigherDay,
+    earliestFirstHigherDay: effectiveEarliestFirstHigherDay,
   );
 }
 

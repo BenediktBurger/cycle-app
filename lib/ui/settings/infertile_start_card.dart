@@ -61,7 +61,11 @@ final class InfertileStartCard extends ConsumerWidget {
         ? null
         : effectiveInfertileStartEntry(entries, currentCycle.startDate);
     final observedOutside = ref.watch(observedCyclesOutsideAppProvider);
+    final evaluatedOutside = ref.watch(evaluatedCyclesOutsideAppProvider);
     final shortestOutside = ref.watch(shortestCycleLengthOutsideAppProvider);
+    final earliestOutside = ref.watch(
+      earliestFirstHigherCycleDayOutsideAppProvider,
+    );
     final liveRule = currentCycle == null
         ? null
         : evaluateInfertileStartRule(
@@ -69,6 +73,8 @@ final class InfertileStartCard extends ConsumerWidget {
             governedCycleStart: currentCycle.startDate,
             observedCyclesOutsideApp: observedOutside,
             shortestCycleLengthOutsideApp: shortestOutside,
+            evaluatedCyclesOutsideApp: evaluatedOutside,
+            earliestFirstHigherCycleDayOutsideApp: earliestOutside,
           );
     final warns =
         currentEntry != null &&

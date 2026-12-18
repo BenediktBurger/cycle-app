@@ -131,9 +131,9 @@ final class _NonNegativeIntegerFieldState
 }
 
 // --- paper history: the cycles outside this app --------------
-// The three facts a user observed OUTSIDE this app (cycle count,
-// shortest cycle, earliest first higher) are one migration story
-// and feed statistics and the PDF export.
+// Observed cycles, shortest cycle and earliest first higher feed statistics
+// and the PDF export; evaluated cycles outside feed only the
+// beginning-of-cycle rule check.
 final class PaperHistoryCard extends ConsumerWidget {
   const PaperHistoryCard({super.key});
 
@@ -170,6 +170,22 @@ final class PaperHistoryCard extends ConsumerWidget {
             const SizedBox(height: 8),
             Text(
               l10n.settingsObservedCyclesOutsideAppHelper,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 8),
+            _NonNegativeIntegerField(
+              fieldKey: const ValueKey('evaluatedCyclesOutsideAppField'),
+              errorKey: const ValueKey('evaluatedCyclesOutsideAppFieldError'),
+              errorText: l10n.settingsEvaluatedCyclesOutsideAppError,
+              initialValue: ref.watch(evaluatedCyclesOutsideAppProvider),
+              labelText: l10n.settingsEvaluatedCyclesOutsideApp,
+              onChanged: (value) => ref
+                  .read(evaluatedCyclesOutsideAppProvider.notifier)
+                  .set(value!),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              l10n.settingsEvaluatedCyclesOutsideAppHelper,
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 8),

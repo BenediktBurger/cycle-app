@@ -11,6 +11,7 @@ RuleSnapshot _fullSnapshot() => RuleSnapshot(
   kind: InfertileStartRuleKind.doring,
   bound: 5,
   evaluatedCycles: 14,
+  evaluatedCyclesOutsideApp: 2,
   inAppCompletedCycles: 16,
   observedCyclesOutsideApp: 3,
   shortestCycle: 27,
@@ -142,6 +143,7 @@ void main() {
           'rule_bound': 5,
           'rule_inputs': {
             'evaluated_cycles': 14,
+            'evaluated_cycles_outside_app': 2,
             'in_app_completed_cycles': 16,
             'observed_cycles_outside_app': 3,
             'shortest_cycle': 27,
@@ -176,6 +178,7 @@ void main() {
         });
         expect(parsed, isNotNull, reason: 'legacy memory_basis $legacyBasis');
         expect(parsed!.ruleAtEntry, expectedSnapshot);
+        expect(parsed.ruleAtEntry!.evaluatedCyclesOutsideApp, 0);
       }
     });
 

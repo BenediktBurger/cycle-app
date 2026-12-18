@@ -114,7 +114,6 @@ final class _InPlotGlyphRows extends StatelessWidget {
   /// day exists in the map.
   final Map<int, int> numbersByIndex;
 
-  /// The settings range, feeding the narrow-range hiding.
   final TemperatureRange range;
   final CycleChartScale scale;
 

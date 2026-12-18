@@ -25,6 +25,30 @@ List<CycleEvaluation> _evaluations({
     CycleMark(date: start, type: CycleMarkTypes.cycleStart),
 ], today: today);
 
+List<CycleEvaluation> _evaluationsWithCircles({
+  required List<DateTime> starts,
+  required DateTime today,
+  required Map<int, int> firstCircleDays,
+}) {
+  final entries = <DailyEntry>[];
+  final marks = <CycleMark>[];
+  for (var i = 0; i < starts.length; i++) {
+    final start = starts[i];
+    marks.add(CycleMark(date: start, type: CycleMarkTypes.cycleStart));
+    final circleDay = firstCircleDays[i];
+    if (circleDay == null) continue;
+    final highDay = DateOnly.addDays(start, circleDay - 1);
+    final lowDay = DateOnly.previousDay(highDay);
+    entries
+      ..add(DailyEntry(date: lowDay, bbtC: 36.4))
+      ..add(DailyEntry(date: highDay, bbtC: 36.7));
+    marks
+      ..add(CycleMark(date: lowDay, type: CycleMarkTypes.mucusPeakDay))
+      ..add(CycleMark(date: highDay, type: CycleMarkTypes.temperatureRise));
+  }
+  return evaluateCycles(entries, marks, today: today);
+}
+
 InfertileStartGlyph _glyphFor(
   List<InfertileStartGlyph> glyphs,
   DateTime cycleStart,
@@ -284,6 +308,53 @@ void main() {
       expect(warned.limitDay, unestablished.limitDay);
       expect(warned.hasVerticalTick, unestablished.hasVerticalTick);
       expect(warned.clampedToCycleEnd, isFalse);
+    });
+
+    test('outside evaluated cycles trigger the live warning without changing '
+        'geometry', () {
+      final starts = <DateTime>[DateTime(2026, 1, 1)];
+      for (var i = 1; i < 12; i++) {
+        starts.add(DateOnly.addDays(starts.last, 28));
+      }
+      final today = DateOnly.addDays(starts.last, 10);
+      final evaluations = _evaluationsWithCircles(
+        starts: starts,
+        today: today,
+        firstCircleDays: {for (var i = 0; i < 11; i++) i: 20},
+      );
+      final entry = _entry(starts.last, 8);
+
+      final baseline = buildInfertileStartGlyphs(
+        evaluations: evaluations,
+        entries: [entry],
+        today: today,
+      ).single;
+      final missingOutsideEarliest = buildInfertileStartGlyphs(
+        evaluations: evaluations,
+        entries: [entry],
+        today: today,
+        evaluatedCyclesOutsideApp: 1,
+      ).single;
+      final warned = buildInfertileStartGlyphs(
+        evaluations: evaluations,
+        entries: [entry],
+        today: today,
+        evaluatedCyclesOutsideApp: 1,
+        earliestFirstHigherCycleDayOutsideApp: 13,
+      ).single;
+
+      expect(baseline.exceedsRuleBound, isFalse);
+      expect(missingOutsideEarliest.exceedsRuleBound, isFalse);
+      expect(warned.exceedsRuleBound, isTrue);
+      expect(warned.hasWarning, isTrue);
+      expect(warned.labelDays, baseline.labelDays);
+      expect(warned.hasLine, baseline.hasLine);
+      expect(warned.lineStartDay, baseline.lineStartDay);
+      expect(warned.lineEndDay, baseline.lineEndDay);
+      expect(warned.lineEndColumn, baseline.lineEndColumn);
+      expect(warned.limitDay, baseline.limitDay);
+      expect(warned.hasVerticalTick, baseline.hasVerticalTick);
+      expect(warned.clampedToCycleEnd, baseline.clampedToCycleEnd);
     });
   });
 }

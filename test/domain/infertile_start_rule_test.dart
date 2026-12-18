@@ -64,6 +64,8 @@ InfertileStartRuleResult _evaluateFor(
   int cycleIndex = -1,
   int observedCyclesOutsideApp = 0,
   int? shortestCycleLengthOutsideApp,
+  int evaluatedCyclesOutsideApp = 0,
+  int? earliestFirstHigherCycleDayOutsideApp,
   DateTime? governedCycleStart,
 }) {
   final index = cycleIndex < 0 ? evaluations.length + cycleIndex : cycleIndex;
@@ -73,6 +75,9 @@ InfertileStartRuleResult _evaluateFor(
         governedCycleStart ?? evaluations[index].cycle.startDate,
     observedCyclesOutsideApp: observedCyclesOutsideApp,
     shortestCycleLengthOutsideApp: shortestCycleLengthOutsideApp,
+    evaluatedCyclesOutsideApp: evaluatedCyclesOutsideApp,
+    earliestFirstHigherCycleDayOutsideApp:
+        earliestFirstHigherCycleDayOutsideApp,
   );
 }
 
@@ -118,6 +123,69 @@ void main() {
       expect(twelveResult.kind, InfertileStartRuleKind.doring);
       expect(twelveResult.bound, 12);
       expect(twelveResult.inputs.evaluatedCycles, 12);
+    });
+
+    test('one outside evaluated cycle completes the 12-cycle gate and its '
+        'earliest day folds in with minRecordedFact', () {
+      final eleven = _withCirclesOnAll(11, circleDay: 20, earlierCycles: 11);
+      expect(_evaluateFor(eleven).kind, InfertileStartRuleKind.notEstablished);
+
+      final folded = _evaluateFor(
+        eleven,
+        evaluatedCyclesOutsideApp: 1,
+        earliestFirstHigherCycleDayOutsideApp: 13,
+      );
+      expect(folded.inputs.evaluatedCycles, 11);
+      expect(folded.inputs.evaluatedCyclesOutsideApp, 1);
+      expect(folded.inputs.evaluatedCyclesTotal, 12);
+      expect(folded.inputs.earliestFirstHigherDay, 13);
+      expect(folded.kind, InfertileStartRuleKind.doring);
+      expect(folded.bound, 6);
+
+      final inAppEarlier = _evaluateFor(
+        _withCirclesOnAll(11, circleDay: 12, earlierCycles: 11),
+        evaluatedCyclesOutsideApp: 1,
+        earliestFirstHigherCycleDayOutsideApp: 20,
+      );
+      expect(inAppEarlier.inputs.earliestFirstHigherDay, 12);
+      expect(inAppEarlier.bound, 5);
+    });
+
+    test(
+      'outside earliest day is ignored when no outside cycle is evaluated',
+      () {
+        final evaluations = _withCirclesOnAll(12, circleDay: 20);
+        final result = _evaluateFor(
+          evaluations,
+          earliestFirstHigherCycleDayOutsideApp: 12,
+        );
+
+        expect(result.inputs.evaluatedCyclesOutsideApp, 0);
+        expect(result.inputs.earliestFirstHigherDay, 20);
+        expect(result.kind, InfertileStartRuleKind.doring);
+        expect(result.bound, 12);
+      },
+    );
+
+    test('outside evaluated cycles without an outside earliest day leave E '
+        'unknown and Döring off', () {
+      final fallsThrough = _evaluateFor(
+        _withCirclesOnAll(12, circleDay: 20),
+        evaluatedCyclesOutsideApp: 1,
+      );
+      expect(fallsThrough.inputs.evaluatedCyclesTotal, 13);
+      expect(fallsThrough.inputs.earliestFirstHigherDay, isNull);
+      expect(fallsThrough.kind, InfertileStartRuleKind.minus20);
+      expect(fallsThrough.bound, 6);
+
+      final unestablished = _evaluateFor(
+        _withCirclesOnAll(11, circleDay: 20, earlierCycles: 11),
+        evaluatedCyclesOutsideApp: 1,
+      );
+      expect(unestablished.inputs.evaluatedCyclesTotal, 12);
+      expect(unestablished.inputs.earliestFirstHigherDay, isNull);
+      expect(unestablished.kind, InfertileStartRuleKind.notEstablished);
+      expect(unestablished.bound, isNull);
     });
 
     test('a cycle without a first circle counts as completed but not '
@@ -319,7 +387,33 @@ void main() {
       expect(result.bound, isNull);
     });
 
-    test('outside cycles never supply evaluated cycles or an outside '
+    test('outside evaluated cycles do not count as completed cycles or '
+        'supply a shortest cycle', () {
+      final eleven = _equalLengthCycles(earlierCycles: 11, length: 28);
+      final unestablished = _evaluateFor(
+        eleven,
+        evaluatedCyclesOutsideApp: 5,
+        earliestFirstHigherCycleDayOutsideApp: 20,
+      );
+      expect(unestablished.inputs.completedCycles, 11);
+      expect(unestablished.inputs.evaluatedCyclesTotal, 5);
+      expect(unestablished.kind, InfertileStartRuleKind.notEstablished);
+      expect(unestablished.bound, isNull);
+
+      final observedStillCounts = _evaluateFor(
+        eleven,
+        observedCyclesOutsideApp: 1,
+        shortestCycleLengthOutsideApp: 28,
+        evaluatedCyclesOutsideApp: 5,
+        earliestFirstHigherCycleDayOutsideApp: 20,
+      );
+      expect(observedStillCounts.inputs.completedCycles, 12);
+      expect(observedStillCounts.inputs.shortestCycle, 28);
+      expect(observedStillCounts.kind, InfertileStartRuleKind.minus20);
+      expect(observedStillCounts.bound, 6);
+    });
+
+    test('observed outside cycles never supply evaluated cycles or an outside '
         'earliest day', () {
       final evaluations = _equalLengthCycles(earlierCycles: 0, length: 28);
       final result = _evaluateFor(
@@ -367,11 +461,15 @@ void main() {
         evaluations,
         observedCyclesOutsideApp: 2,
         shortestCycleLengthOutsideApp: 25,
+        evaluatedCyclesOutsideApp: 1,
+        earliestFirstHigherCycleDayOutsideApp: 17,
       );
 
       expect(result.kind, InfertileStartRuleKind.doring);
       expect(result.bound, 7);
       expect(result.inputs.evaluatedCycles, 12);
+      expect(result.inputs.evaluatedCyclesOutsideApp, 1);
+      expect(result.inputs.evaluatedCyclesTotal, 13);
       expect(result.inputs.inAppCompletedCycles, 12);
       expect(result.inputs.observedCyclesOutsideApp, 2);
       expect(result.inputs.completedCycles, 14);
@@ -384,18 +482,17 @@ void main() {
           kind: InfertileStartRuleKind.doring,
           bound: 7,
           evaluatedCycles: 12,
+          evaluatedCyclesOutsideApp: 1,
           inAppCompletedCycles: 12,
           observedCyclesOutsideApp: 2,
           shortestCycle: 25,
           earliestFirstHigherDay: 15,
         ),
       );
-      expect(
-        (result.toSnapshot().toJson()['rule_inputs'] as Map).containsKey(
-          'memory_basis',
-        ),
-        isFalse,
-      );
+      final ruleInputs =
+          result.toSnapshot().toJson()['rule_inputs'] as Map<String, Object?>;
+      expect(ruleInputs['evaluated_cycles_outside_app'], 1);
+      expect(ruleInputs.containsKey('memory_basis'), isFalse);
     });
 
     test('compares the governed cycle start by calendar day', () {

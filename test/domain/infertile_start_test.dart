@@ -489,6 +489,7 @@ void main() {
         kind: InfertileStartRuleKind.minus20,
         bound: 6,
         evaluatedCycles: 9,
+        evaluatedCyclesOutsideApp: 3,
         inAppCompletedCycles: 12,
         observedCyclesOutsideApp: 2,
         shortestCycle: 26,
@@ -500,12 +501,31 @@ void main() {
       expect(json['rule_bound'], 6);
       expect(json['rule_inputs'], {
         'evaluated_cycles': 9,
+        'evaluated_cycles_outside_app': 3,
         'in_app_completed_cycles': 12,
         'observed_cycles_outside_app': 2,
         'shortest_cycle': 26,
         'earliest_first_higher_day': 15,
       });
       expect(RuleSnapshot.tryFromJson(json), snapshot);
+    });
+
+    test('a legacy snapshot without evaluated_cycles_outside_app parses as '
+        'zero', () {
+      final parsed = RuleSnapshot.tryFromJson({
+        'rule_kind': 'minus20',
+        'rule_bound': 6,
+        'rule_inputs': {
+          'evaluated_cycles': 9,
+          'in_app_completed_cycles': 12,
+          'observed_cycles_outside_app': 2,
+          'shortest_cycle': 26,
+        },
+      });
+
+      expect(parsed, isNotNull);
+      expect(parsed!.evaluatedCycles, 9);
+      expect(parsed.evaluatedCyclesOutsideApp, 0);
     });
 
     test('a legacy memory_basis input is ignored, not a parse failure', () {
@@ -535,6 +555,21 @@ void main() {
         });
         expect(parsed, expected, reason: 'legacy memory_basis $legacyBasis');
       }
+    });
+
+    test('equality includes evaluatedCyclesOutsideApp', () {
+      RuleSnapshot snapshot(int outside) => RuleSnapshot(
+        kind: InfertileStartRuleKind.doring,
+        bound: 5,
+        evaluatedCycles: 11,
+        evaluatedCyclesOutsideApp: outside,
+        inAppCompletedCycles: 11,
+        observedCyclesOutsideApp: 0,
+        earliestFirstHigherDay: 13,
+      );
+
+      expect(snapshot(1), snapshot(1));
+      expect(snapshot(1), isNot(snapshot(0)));
     });
 
     test('a not-established snapshot round-trips without a bound', () {
@@ -574,6 +609,20 @@ void main() {
         RuleSnapshot.tryFromJson({
           'rule_kind': 'sixDay',
           'rule_inputs': {'evaluated_cycles': -3},
+        }),
+        isNull,
+      );
+      expect(
+        RuleSnapshot.tryFromJson({
+          'rule_kind': 'sixDay',
+          'rule_inputs': {'evaluated_cycles_outside_app': -1},
+        }),
+        isNull,
+      );
+      expect(
+        RuleSnapshot.tryFromJson({
+          'rule_kind': 'sixDay',
+          'rule_inputs': {'evaluated_cycles_outside_app': '2'},
         }),
         isNull,
       );

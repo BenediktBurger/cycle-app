@@ -17,6 +17,7 @@ RuleSnapshot _fullSnapshot({
   kind: kind,
   bound: bound,
   evaluatedCycles: 14,
+  evaluatedCyclesOutsideApp: 2,
   inAppCompletedCycles: 16,
   observedCyclesOutsideApp: 3,
   shortestCycle: 27,
@@ -205,6 +206,7 @@ void main() {
       ))!;
       expect(driftRow.ruleKind, 'doring');
       expect(driftRow.ruleBound, 5);
+      expect(driftRow.ruleInputs, contains('"evaluated_cycles_outside_app":2'));
       final mapped = infertileStartEntryFromDrift(driftRow);
       expect(mapped, original);
     });

@@ -66,7 +66,8 @@ const baselineDashPattern = [6, 4];
 ///  - [infertileStartEntries] / [infertileStartEntriesStream] /
 ///    [infertileStartEntriesStreamFactory] pin the infertile-start history
 ///    stream (the chart's beginning-of-cycle glyphs);
-///    [shortestCycleLengthOutsideApp] pins a live rule-check setting.
+///    [shortestCycleLengthOutsideApp], [evaluatedCyclesOutsideApp] and
+///    [earliestFirstHigherCycleDayOutsideApp] pin live rule-check settings.
 ///  - [emptyHome] renders an EMPTY Scaffold body instead of the
 ///    ZyklusScreen. Routes pushed on the root navigator (the date picker
 ///    the AppBar's jump affordance opens) survive the body's unmount, which
@@ -82,6 +83,8 @@ Widget chartHarness({
   Stream<List<InfertileStartEntry>> Function()?
   infertileStartEntriesStreamFactory,
   int? shortestCycleLengthOutsideApp,
+  int evaluatedCyclesOutsideApp = 0,
+  int? earliestFirstHigherCycleDayOutsideApp,
   Stream<List<DailyEntry>>? entriesStream,
   Stream<List<DailyEntry>> Function()? entriesStreamFactory,
   Stream<List<CycleMark>> Function()? marksStreamFactory,
@@ -138,6 +141,10 @@ Widget chartHarness({
     if (temperatureRange != null) temperatureRangePin(temperatureRange),
     if (observedCyclesOutsideApp != 0)
       observedCyclesPin(observedCyclesOutsideApp),
+    if (evaluatedCyclesOutsideApp != 0)
+      evaluatedCyclesPin(evaluatedCyclesOutsideApp),
+    if (earliestFirstHigherCycleDayOutsideApp != null)
+      paperEarliestPin(earliestFirstHigherCycleDayOutsideApp),
   ];
   final screen = withScaffold
       ? Scaffold(body: emptyHome ? null : const ZyklusScreen())

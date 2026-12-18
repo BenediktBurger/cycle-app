@@ -17,6 +17,7 @@ RuleSnapshot _snapshot() => RuleSnapshot(
   kind: InfertileStartRuleKind.sixDay,
   bound: 6,
   evaluatedCycles: 0,
+  evaluatedCyclesOutsideApp: 2,
   inAppCompletedCycles: 0,
   observedCyclesOutsideApp: 0,
 );
@@ -90,6 +91,7 @@ void main() {
             'rule_bound': 6,
             'rule_inputs': {
               'evaluated_cycles': 0,
+              'evaluated_cycles_outside_app': 2,
               'in_app_completed_cycles': 0,
               'observed_cycles_outside_app': 0,
             },
@@ -284,6 +286,7 @@ void main() {
         kind: InfertileStartRuleKind.doring,
         bound: 5,
         evaluatedCycles: 14,
+        evaluatedCyclesOutsideApp: 2,
         inAppCompletedCycles: 16,
         observedCyclesOutsideApp: 3,
         shortestCycle: 27,

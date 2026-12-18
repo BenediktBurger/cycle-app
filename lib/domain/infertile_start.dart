@@ -27,6 +27,7 @@ final class RuleSnapshot {
     required this.kind,
     required this.bound,
     required this.evaluatedCycles,
+    this.evaluatedCyclesOutsideApp = 0,
     required this.inAppCompletedCycles,
     required this.observedCyclesOutsideApp,
     this.shortestCycle,
@@ -36,6 +37,7 @@ final class RuleSnapshot {
   final InfertileStartRuleKind kind;
   final int? bound;
   final int evaluatedCycles;
+  final int evaluatedCyclesOutsideApp;
   final int inAppCompletedCycles;
   final int observedCyclesOutsideApp;
   final int? shortestCycle;
@@ -46,6 +48,7 @@ final class RuleSnapshot {
     if (bound != null) 'rule_bound': bound,
     'rule_inputs': {
       'evaluated_cycles': evaluatedCycles,
+      'evaluated_cycles_outside_app': evaluatedCyclesOutsideApp,
       'in_app_completed_cycles': inAppCompletedCycles,
       'observed_cycles_outside_app': observedCyclesOutsideApp,
       if (shortestCycle != null) 'shortest_cycle': shortestCycle,
@@ -70,11 +73,15 @@ final class RuleSnapshot {
       return null;
     }
     final evaluatedCycles = _parseCount(inputs['evaluated_cycles']);
+    final evaluatedCyclesOutsideApp = _parseCount(
+      inputs['evaluated_cycles_outside_app'],
+    );
     final inAppCompletedCycles = _parseCount(inputs['in_app_completed_cycles']);
     final observedCyclesOutsideApp = _parseCount(
       inputs['observed_cycles_outside_app'],
     );
     if (evaluatedCycles == null ||
+        evaluatedCyclesOutsideApp == null ||
         inAppCompletedCycles == null ||
         observedCyclesOutsideApp == null) {
       return null;
@@ -88,6 +95,7 @@ final class RuleSnapshot {
       kind: kind,
       bound: boundRaw as int?,
       evaluatedCycles: evaluatedCycles,
+      evaluatedCyclesOutsideApp: evaluatedCyclesOutsideApp,
       inAppCompletedCycles: inAppCompletedCycles,
       observedCyclesOutsideApp: observedCyclesOutsideApp,
       shortestCycle: shortestCycle.value,
@@ -101,6 +109,7 @@ final class RuleSnapshot {
       other.kind == kind &&
       other.bound == bound &&
       other.evaluatedCycles == evaluatedCycles &&
+      other.evaluatedCyclesOutsideApp == evaluatedCyclesOutsideApp &&
       other.inAppCompletedCycles == inAppCompletedCycles &&
       other.observedCyclesOutsideApp == observedCyclesOutsideApp &&
       other.shortestCycle == shortestCycle &&
@@ -111,6 +120,7 @@ final class RuleSnapshot {
     kind,
     bound,
     evaluatedCycles,
+    evaluatedCyclesOutsideApp,
     inAppCompletedCycles,
     observedCyclesOutsideApp,
     shortestCycle,

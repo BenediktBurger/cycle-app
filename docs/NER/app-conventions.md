@@ -101,11 +101,24 @@ every rule detail of the book has been audited page by page.
   waits for the next cycle). Rule selection reads only mark-opened cycles
   strictly before the governed cycle in observation order — the governed
   cycle's own first circled higher measurement is excluded and feeds the
-  next cycle. Rule selection is data-based: Modifizierte Döring-Regel takes
-  precedence over Minus-20-Regel; the Minus-20 result is capped at 6 days
-  (twelve completed cycles all at least 26 days yield the 6-Tage-Regel
-  bound), otherwise no bound is established (never a silent 6-day
-  assumption).
+  next cycle. Rule selection is data-based with no remembered-cycle-length
+  setting: the user's knowledge of cycle lengths from the book or course
+  remains their own basis and is not asked for. Modifizierte Döring-Regel
+  takes precedence at twelve evaluated cycles with known `E`; evaluated
+  cycles are in-app evaluated mark-opened cycles plus the explicitly entered
+  paper-history count (`evaluatedCyclesOutsideApp`). Döring's `E` folds in
+  the outside earliest first-higher day (`minRecordedFact`) only when
+  evaluated cycles outside are entered; if evaluated outside cycles exist
+  but that day is missing, `E` stays unknown and Döring does not fire. The
+  Minus-20-Regel uses completed cycles (in-app mark-opened cycles plus
+  observed cycles outside) and the shortest cycle, and its result is capped
+  at 6 days; twelve completed cycles all at least 26 days therefore yield
+  the 6-day bound through the capped Minus-20 result (the stored/exported
+  `sixDay` token is legacy read/display only and is never produced by a new
+  evaluation). Otherwise no bound is established — never a silent 6-day
+  assumption. Settings copy presents the computed bound as a calculated
+  suggestion and states that beginning-of-cycle infertile time is not 100%
+  safe.
 
 ## Implementation map
 
@@ -126,7 +139,8 @@ every rule detail of the book has been audited page by page.
 | statistics earliest first higher            | `earliestFirstHigherCycleDay` / `firstCircledCandidateDay`                                                  |
 | statistics high-phase duration              | `cycleFacts` / `CycleEvaluation.riseDay` / `riseMarkUntilCycleEnd*`                                         |
 | infertile-start effective resolution        | `effectiveInfertileStartEntry`                                                                              |
-| infertile-start rule selection              | `evaluateInfertileStartRule` / `_markOpenedStrictPrefix`                                                    |
+| infertile-start rule selection              | `evaluateInfertileStartRule` / `_markOpenedStrictPrefix` / `RuleSnapshot`                                   |
+| paper-history evaluated cycles outside      | `evaluatedCyclesOutsideApp` / `evaluated_cycles_outside_app`                                                |
 | paper-history statistics fold               | `minRecordedFact`                                                                                           |
 
 ## Settled interpretations

@@ -534,11 +534,23 @@
   "settingsObservedCyclesOutsideAppError": "Please enter a whole number ≥ 0",
   "settingsPaperHistory": "Paper history (cycles outside this app)",
   "@settingsPaperHistory": {
-    "description": "Settings card title grouping the three values the user observed outside this app: the count of cycles, the shortest cycle length and the earliest first higher measurement."
+    "description": "Settings card title grouping the values the user observed or evaluated outside this app: the count of observed cycles, evaluated cycles, the shortest cycle length and the earliest first higher measurement."
   },
-  "settingsPaperHistoryHelper": "Optional — values from your paper charts (or an earlier tracker). All three feed the statistics and the PDF export.",
+  "settingsPaperHistoryHelper": "Optional — values from your paper charts (or an earlier tracker). Observed cycles, shortest cycle and earliest first higher measurement feed the statistics and the PDF export. For the calculated beginning-of-cycle suggestion, observed outside cycles count as completed cycles (Minus-20); evaluated outside cycles count only when you explicitly enter them (MDR).",
   "@settingsPaperHistoryHelper": {
-    "description": "Caption under the paper-history card title stating that the entries are optional, come from the paper charts and feed statistics and the PDF export."
+    "description": "Caption under the paper-history card title stating that the entries are optional, come from the paper charts, which values feed statistics and the PDF export, and that evaluated cycles outside count only for the calculated beginning-of-cycle suggestion."
+  },
+  "settingsEvaluatedCyclesOutsideApp": "Evaluated cycles outside this app",
+  "@settingsEvaluatedCyclesOutsideApp": {
+    "description": "Label of the paper-history card's explicitly entered evaluated-cycles-outside field (NER-evaluated temperature curve and S)."
+  },
+  "settingsEvaluatedCyclesOutsideAppHelper": "Only if you evaluated a temperature curve with S evaluation (per NER) outside this app yourself and explicitly enter the count here; the app does not infer it from other values. Evaluated outside cycles are a subset of your observed outside cycles and count as evaluated cycles toward the MDR rule's 12-cycle threshold — observed cycles outside never count as evaluated.",
+  "@settingsEvaluatedCyclesOutsideAppHelper": {
+    "description": "Helper text for the evaluated-cycles-outside field: explicitly entered temperature + S NER evaluation, never inferred, subset of outside cycles, counts toward the MDR 12-cycle threshold."
+  },
+  "settingsEvaluatedCyclesOutsideAppError": "Please enter a whole number ≥ 0",
+  "@settingsEvaluatedCyclesOutsideAppError": {
+    "description": "Validation error of the evaluated-cycles-outside field (0 or more cycles)."
   },
   "settingsInfertileStartTitle": "Beginning-of-cycle infertile time",
   "@settingsInfertileStartTitle": {
@@ -558,7 +570,7 @@
         "type": "String"
       }
     },
-    "description": "Prominent current-value summary combining the localized day count and the live rule label."
+    "description": "Prominent current-value summary combining the localized day count and the rule label."
   },
   "settingsInfertileStartCurrentValueNoRule": "Current value: {value}",
   "@settingsInfertileStartCurrentValueNoRule": {
@@ -567,7 +579,7 @@
         "type": "String"
       }
     },
-    "description": "Current-value summary when no live rule label is available."
+    "description": "Current-value summary when no rule label is available."
   },
   "settingsInfertileStartCurrentNoEntry": "Current value: No entry",
   "@settingsInfertileStartCurrentNoEntry": {
@@ -606,7 +618,7 @@
         "type": "int"
       }
     },
-    "description": "Maximum-days phrase appended to a rule label in the live rule check, history snapshot and warning."
+    "description": "Maximum-days phrase appended to a rule label in the calculated suggestion, history snapshot and warning."
   },
   "settingsInfertileStartHistoryTitle": "History",
   "settingsInfertileStartHistoryEmpty": "No entries yet.",
@@ -637,9 +649,9 @@
       }
     }
   },
-  "settingsInfertileStartPaperHistoryNote": "Paper history is only read here: cycles observed outside the app count as completed cycles for the Minus-20 rule, never as evaluated cycles for MDR. A shortest cycle outside feeds Minus-20; if missing while outside cycles exist, the shortest cycle stays unknown. The earliest first higher measurement outside is not used by these rules.",
+  "settingsInfertileStartPaperHistoryNote": "Paper history is only read here: cycles observed outside the app count as completed cycles for the Minus-20 rule, but never as evaluated cycles. Evaluated cycles outside count only when you explicitly enter them in the paper-history card, and then toward the MDR rule's 12-cycle threshold. A shortest cycle outside feeds Minus-20; if missing while outside cycles exist, the shortest cycle stays unknown. The earliest first higher measurement outside feeds the MDR rule only when evaluated outside cycles are entered; if it is missing then, the MDR value stays unknown. Beginning-of-cycle infertile time is not 100% safe.",
   "@settingsInfertileStartPaperHistoryNote": {
-    "description": "Read-only honesty note explaining how the paper-history fields feed the rule check (completed vs evaluated cycles, unknown shortest, unused earliest first higher)."
+    "description": "Read-only honesty note explaining how the paper-history fields feed the rule check (completed vs evaluated cycles, explicit outside evaluated, outside earliest only with evaluated, missing shortest/earliest unknown, not 100% safe)."
   },
   "settingsInfertileStartAdd": "Add entry",
   "settingsInfertileStartAddNew": "Add new entry",
@@ -683,7 +695,7 @@
         "type": "String"
       }
     },
-    "description": "Add/edit dialog warning when typed days exceed the live rule bound; save remains enabled and the entered value is stored."
+    "description": "Add/edit dialog warning when typed days exceed the calculated-suggestion bound; save remains enabled and the entered value is stored."
   },
   "settingsPaperShortestCycleLength": "Shortest cycle",
   "@settingsPaperShortestCycleLength": {
@@ -705,9 +717,9 @@
   "@settingsPaperEarliestFirstHigherError": {
     "description": "Validation error of the paper earliest-first-higher field (a cycle-day number counts from 1)."
   },
-  "settingsPaperEarliestFirstHigherHelper": "The earliest first higher measurement from your paper charts, as a cycle-day number (counting from 1).",
+  "settingsPaperEarliestFirstHigherHelper": "The earliest first higher measurement from your paper charts, as a cycle-day number (counting from 1). It feeds the MDR rule only when evaluated cycles outside this app are entered; if it is missing then, the MDR value stays unknown.",
   "@settingsPaperEarliestFirstHigherHelper": {
-    "description": "Caption naming the unit of the paper earliest-first-higher value (a 1-based cycle-day number)."
+    "description": "Caption naming the unit of the paper earliest-first-higher value (a 1-based cycle-day number), that it feeds MDR only with evaluated outside cycles, and that missing then leaves MDR unknown."
   },
   "cycleOrdinal": "Cycle {n}",
   "@cycleOrdinal": {

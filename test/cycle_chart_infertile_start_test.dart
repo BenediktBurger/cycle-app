@@ -41,6 +41,29 @@ List<CycleMark> _cycleStarts(List<DateTime> starts) => [
     CycleMark(date: start, type: CycleMarkTypes.cycleStart),
 ];
 
+({List<DailyEntry> entries, List<CycleMark> marks}) _evaluatedCycleHistory({
+  required DateTime firstStart,
+  required int count,
+  int length = 28,
+  int circleDay = 20,
+}) {
+  final entries = <DailyEntry>[];
+  final marks = <CycleMark>[];
+  for (var i = 0; i < count; i++) {
+    final start = DateOnly.addDays(firstStart, i * length);
+    final high = DateOnly.addDays(start, circleDay - 1);
+    final low = DateOnly.previousDay(high);
+    entries
+      ..add(DailyEntry(date: low, bbtC: 36.4))
+      ..add(DailyEntry(date: high, bbtC: 36.7));
+    marks
+      ..add(CycleMark(date: start, type: CycleMarkTypes.cycleStart))
+      ..add(CycleMark(date: low, type: CycleMarkTypes.mucusPeakDay))
+      ..add(CycleMark(date: high, type: CycleMarkTypes.temperatureRise));
+  }
+  return (entries: entries, marks: marks);
+}
+
 Finder _line(DateTime cycleStart) =>
     find.byKey(ValueKey('infertileStartLine-${_iso(cycleStart)}'));
 
@@ -441,6 +464,36 @@ void main() {
 
     expect(_warning(_jan1), findsOneWidget);
     expect(tester.getRect(_line(_jan1)), before);
+  });
+
+  testWidgets('changing evaluated outside cycles re-renders the warning '
+      'without changing the line', (tester) async {
+    final currentStart = DateOnly.addDays(_jan1, 11 * 28);
+    final history = _evaluatedCycleHistory(firstStart: _jan1, count: 11);
+    await pumpChart(
+      tester,
+      chartHarness(
+        entries: [...history.entries, ..._dailyEntries(currentStart, 8)],
+        marks: [
+          ...history.marks,
+          ..._cycleStarts([currentStart]),
+        ],
+        infertileStartEntries: [_entry(currentStart, 8)],
+        earliestFirstHigherCycleDayOutsideApp: 13,
+        locale: const Locale('de'),
+      ),
+    );
+    expect(_warning(currentStart), findsNothing);
+    final before = tester.getRect(_line(currentStart));
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(LineChart)),
+      listen: false,
+    );
+    container.read(evaluatedCyclesOutsideAppProvider.notifier).set(1);
+    await tester.pumpAndSettle();
+
+    expect(_warning(currentStart), findsOneWidget);
+    expect(tester.getRect(_line(currentStart)), before);
   });
 
   testWidgets(

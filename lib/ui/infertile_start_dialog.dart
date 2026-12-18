@@ -108,7 +108,9 @@ final class _InfertileStartDialogState
     required DerivedCycleData derived,
     required DateTime today,
     required int observedCyclesOutsideApp,
+    required int evaluatedCyclesOutsideApp,
     required int? shortestCycleLengthOutsideApp,
+    required int? earliestFirstHigherCycleDayOutsideApp,
   }) {
     final parsedDays = int.tryParse(_days.text.trim());
     final candidate = InfertileStartEntry(
@@ -132,6 +134,9 @@ final class _InfertileStartDialogState
             governedCycleStart: governedStart,
             observedCyclesOutsideApp: observedCyclesOutsideApp,
             shortestCycleLengthOutsideApp: shortestCycleLengthOutsideApp,
+            evaluatedCyclesOutsideApp: evaluatedCyclesOutsideApp,
+            earliestFirstHigherCycleDayOutsideApp:
+                earliestFirstHigherCycleDayOutsideApp,
           );
     return (preview: preview, rule: rule);
   }
@@ -153,8 +158,12 @@ final class _InfertileStartDialogState
       derived: ref.read(derivedCycleDataProvider),
       today: DateOnly.normalize(ref.read(nowProvider)()),
       observedCyclesOutsideApp: ref.read(observedCyclesOutsideAppProvider),
+      evaluatedCyclesOutsideApp: ref.read(evaluatedCyclesOutsideAppProvider),
       shortestCycleLengthOutsideApp: ref.read(
         shortestCycleLengthOutsideAppProvider,
+      ),
+      earliestFirstHigherCycleDayOutsideApp: ref.read(
+        earliestFirstHigherCycleDayOutsideAppProvider,
       ),
     );
     try {
@@ -207,14 +216,20 @@ final class _InfertileStartDialogState
     final derived = ref.watch(derivedCycleDataProvider);
     final today = DateOnly.normalize(ref.watch(nowProvider)());
     final observedOutside = ref.watch(observedCyclesOutsideAppProvider);
+    final evaluatedOutside = ref.watch(evaluatedCyclesOutsideAppProvider);
     final shortestOutside = ref.watch(shortestCycleLengthOutsideAppProvider);
+    final earliestOutside = ref.watch(
+      earliestFirstHigherCycleDayOutsideAppProvider,
+    );
     final evaluated = _evaluatePreview(
       date: _date,
       entries: entries,
       derived: derived,
       today: today,
       observedCyclesOutsideApp: observedOutside,
+      evaluatedCyclesOutsideApp: evaluatedOutside,
       shortestCycleLengthOutsideApp: shortestOutside,
+      earliestFirstHigherCycleDayOutsideApp: earliestOutside,
     );
     final preview = evaluated.preview;
     final liveRule = evaluated.rule;

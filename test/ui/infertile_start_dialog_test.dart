@@ -69,7 +69,9 @@ Future<CycleDatabase> openCard(
   Future<void> Function(CycleDatabase db)? seed,
   DateTime Function()? now,
   int? observedCyclesOutsideApp,
+  int? evaluatedCyclesOutsideApp,
   int? shortestCycleLengthOutsideApp,
+  int? earliestFirstHigherCycleDayOutsideApp,
   CycleDatabase Function()? builder,
 }) async {
   useTallSurface(tester, width: 900, height: 4200);
@@ -84,7 +86,10 @@ Future<CycleDatabase> openCard(
       builder: builder,
       now: now,
       observedCyclesOutsideApp: observedCyclesOutsideApp,
+      evaluatedCyclesOutsideApp: evaluatedCyclesOutsideApp,
       shortestCycleLengthOutsideApp: shortestCycleLengthOutsideApp,
+      earliestFirstHigherCycleDayOutsideApp:
+          earliestFirstHigherCycleDayOutsideApp,
     ),
   );
   await tester.pumpAndSettle();
@@ -500,6 +505,86 @@ void main() {
         '${en.settingsInfertileStartRuleBound(6)}',
       );
       expect(textOf(tester, liveCheck()), isNot(contains('Live rule check')));
+    });
+
+    testWidgets('uses evaluated outside cycles and outside earliest in the '
+        'live suggestion and stores them in the snapshot', (
+      WidgetTester tester,
+    ) async {
+      final first = DateTime.utc(2026, 1, 1);
+      final currentStart = DateOnly.addDays(first, 11 * 28);
+      final db = await openCard(
+        tester,
+        seed: (db) async {
+          await seedEvaluatedCycles(db, count: 11, firstStart: first);
+          await seedCycleStart(db, currentStart);
+        },
+        now: () => DateOnly.addDays(currentStart, 5),
+        evaluatedCyclesOutsideApp: 1,
+        earliestFirstHigherCycleDayOutsideApp: 13,
+      );
+      await openAddDialog(tester);
+
+      await tester.enterText(daysField(), '8');
+      await tester.pumpAndSettle();
+
+      expect(
+        textOf(tester, liveCheck()),
+        'Berechneter Vorschlag: '
+        '${ruleText(de.settingsInfertileStartRuleDoring, 6)}',
+      );
+      expect(warning(), findsOneWidget);
+      expect(
+        tester.widget<FilledButton>(saveButton()).onPressed,
+        isNotNull,
+        reason: 'a rule warning never disables saving',
+      );
+
+      await tester.tap(saveButton());
+      await tester.pumpAndSettle();
+
+      final stored = (await db.infertileStartEntriesDao.allEntries()).single;
+      expect(stored.days, 8);
+      expect(stored.ruleKind, InfertileStartRuleKind.doring.name);
+      expect(stored.ruleBound, 6);
+      expect(stored.ruleInputs, contains('"evaluated_cycles_outside_app":1'));
+      expect(stored.ruleInputs, contains('"earliest_first_higher_day":13'));
+
+      await openEditDialog(tester, currentStart);
+      await tester.enterText(daysField(), '7');
+      await tester.tap(saveButton());
+      await tester.pumpAndSettle();
+
+      final edited = (await db.infertileStartEntriesDao.allEntries()).single;
+      expect(edited.days, 7);
+      expect(edited.ruleKind, InfertileStartRuleKind.doring.name);
+      expect(edited.ruleBound, 6);
+      expect(edited.ruleInputs, contains('"evaluated_cycles_outside_app":1'));
+      expect(edited.ruleInputs, contains('"earliest_first_higher_day":13'));
+    });
+
+    testWidgets('outside evaluated cycles without an outside earliest leave '
+        'the dialog suggestion not established', (WidgetTester tester) async {
+      final first = DateTime.utc(2026, 1, 1);
+      final currentStart = DateOnly.addDays(first, 11 * 28);
+      await openCard(
+        tester,
+        seed: (db) async {
+          await seedEvaluatedCycles(db, count: 11, firstStart: first);
+          await seedCycleStart(db, currentStart);
+        },
+        now: () => DateOnly.addDays(currentStart, 5),
+        evaluatedCyclesOutsideApp: 1,
+      );
+      await openAddDialog(tester);
+
+      await tester.enterText(daysField(), '8');
+      await tester.pumpAndSettle();
+
+      final text = textOf(tester, liveCheck())!;
+      expect(text, 'Berechneter Vorschlag: nicht gesichert');
+      expect(text.contains('6'), isFalse);
+      expect(warning(), findsNothing);
     });
 
     testWidgets('a value above the live bound warns but Save stays enabled, '

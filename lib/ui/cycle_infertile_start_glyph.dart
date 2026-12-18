@@ -8,6 +8,8 @@ part of 'cycle.dart';
 typedef _InfertileStartChartInput = ({
   List<InfertileStartEntry> entries,
   int? shortestCycleLengthOutsideApp,
+  int evaluatedCyclesOutsideApp,
+  int? earliestFirstHigherCycleDayOutsideApp,
   DateTime today,
 });
 
@@ -21,6 +23,10 @@ extension _InfertileStartGlyphLayer on _CycleChartState {
         observedCyclesOutsideApp: widget.observedCyclesOutsideApp,
         shortestCycleLengthOutsideApp:
             widget.infertileStart.shortestCycleLengthOutsideApp,
+        evaluatedCyclesOutsideApp:
+            widget.infertileStart.evaluatedCyclesOutsideApp,
+        earliestFirstHigherCycleDayOutsideApp:
+            widget.infertileStart.earliestFirstHigherCycleDayOutsideApp,
       ),
       days: days,
       cellWidth: _columnWidth!,
@@ -36,6 +42,10 @@ extension _InfertileStartChartEquality on _CycleChart {
       identical(other.infertileStart.entries, infertileStart.entries) &&
       other.infertileStart.shortestCycleLengthOutsideApp ==
           infertileStart.shortestCycleLengthOutsideApp &&
+      other.infertileStart.evaluatedCyclesOutsideApp ==
+          infertileStart.evaluatedCyclesOutsideApp &&
+      other.infertileStart.earliestFirstHigherCycleDayOutsideApp ==
+          infertileStart.earliestFirstHigherCycleDayOutsideApp &&
       DateOnly.sameDay(other.infertileStart.today, infertileStart.today);
 }
 
