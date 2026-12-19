@@ -457,6 +457,9 @@ void main() {
           overrides: [
             dailyEntriesProvider.overrideWith((ref) => entriesCtrl.stream),
             marksProvider.overrideWith((ref) => marksCtrl.stream),
+            infertileStartEntriesProvider.overrideWith(
+              (ref) => Stream.value(const <InfertileStartEntry>[]),
+            ),
             pdfExportNamePin('Maria Muster'),
             pdfExportBirthDatePin(DateTime.utc(1990, 1, 2)),
           ],

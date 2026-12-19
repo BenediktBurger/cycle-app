@@ -85,6 +85,7 @@ Future<CycleDatabase> openCard(
   int? earliestFirstHigherCycleDayOutsideApp,
   CycleDatabase Function()? builder,
   List<Override> overrides = const [],
+  bool settle = true,
 }) async {
   useTallSurface(tester, width: 900, height: 4200);
   late CycleDatabase db;
@@ -105,8 +106,12 @@ Future<CycleDatabase> openCard(
       overrides: overrides,
     ),
   );
-  await tester.pumpAndSettle();
-  await scrollSettingsCardIntoView(tester, card());
+  if (settle) {
+    await tester.pumpAndSettle();
+    await scrollSettingsCardIntoView(tester, card());
+  } else {
+    await tester.pump();
+  }
   return db;
 }
 
@@ -515,17 +520,16 @@ void main() {
       );
       await openAddDialog(tester);
 
-      expect(
-        find.byKey(const ValueKey('marksStreamLoadError')),
-        findsOneWidget,
-      );
+      const errorKey = ValueKey('marksStreamLoadError');
+      final loadError = inDialog(errorKey);
+      expect(loadError, findsOneWidget);
       expect(tester.widget<FilledButton>(saveButton()).onPressed, isNull);
 
-      await tester.tap(find.byKey(const ValueKey('marksStreamRetryButton')));
+      await tester.tap(inDialog(const ValueKey('marksStreamRetryButton')));
       await tester.pumpAndSettle();
 
       expect(marksRetry.attempts, 2);
-      expect(find.byKey(const ValueKey('marksStreamLoadError')), findsNothing);
+      expect(loadError, findsNothing);
       expect(tester.widget<FilledButton>(saveButton()).onPressed, isNotNull);
       expect(daysField(), findsOneWidget);
     });
@@ -541,6 +545,7 @@ void main() {
         overrides: [
           infertileStartEntriesProvider.overrideWith((ref) => history.stream),
         ],
+        settle: false,
       );
       await tester.tap(addButton());
       await tester.pump();

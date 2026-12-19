@@ -66,6 +66,7 @@ Future<CycleDatabase> pumpCard(
   Stream<List<InfertileStartEntry>> Function()?
   infertileStartEntriesStreamFactory,
   Stream<List<MeasurementMethodSnapshot>>? measurementMethodsStream,
+  bool settle = true,
 }) async {
   useTallSurface(tester, width: 900, height: 4200);
   late CycleDatabase db;
@@ -104,8 +105,12 @@ Future<CycleDatabase> pumpCard(
       ],
     ),
   );
-  await tester.pumpAndSettle();
-  await scrollSettingsCardIntoView(tester, pdfExportButton());
+  if (settle) {
+    await tester.pumpAndSettle();
+    await scrollSettingsCardIntoView(tester, pdfExportButton());
+  } else {
+    await tester.pump();
+  }
   return db;
 }
 
@@ -168,6 +173,7 @@ void main() {
         runSink: [run],
         infertileStartEntriesStream: startsCtrl.stream,
         measurementMethodsStream: methodsCtrl.stream,
+        settle: false,
       );
 
       expect(
@@ -182,7 +188,8 @@ void main() {
       );
 
       methodsCtrl.add(const []);
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
       expect(
         tester.widget<FilledButton>(pdfExportButton()).onPressed,
         isNull,
@@ -233,6 +240,7 @@ void main() {
       seed: seedCycles,
       runSink: [run],
       infertileStartEntriesStream: startsCtrl.stream,
+      settle: false,
     );
 
     expect(
