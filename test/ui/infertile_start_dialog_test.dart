@@ -5,118 +5,17 @@
 // semantics, stored rule snapshot and the shared save-failure feedback.
 import 'dart:async';
 
-import 'package:cycle_app/db/cycle_database.dart';
 import 'package:cycle_app/domain/date_only.dart';
 import 'package:cycle_app/domain/infertile_start.dart';
 import 'package:cycle_app/domain/marks.dart';
-import 'package:cycle_app/l10n/app_localizations.dart';
 import 'package:cycle_app/providers.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/intl.dart';
 
 import '../support/database.dart';
 import '../support/faulty_db.dart';
+import '../support/infertile_start_harness.dart';
 import '../support/provider_fixtures.dart';
-import '../support/viewport.dart';
-
-final de = lookupAppLocalizations(const Locale('de'));
-
-Finder card() => find.byKey(const ValueKey('infertileStartCard'));
-Finder addButton() => find.byKey(const ValueKey('infertileStartAddButton'));
-Finder editButton(String iso) =>
-    find.byKey(ValueKey('infertileStartRowEdit-$iso'));
-Finder row(String iso) => find.byKey(ValueKey('infertileStartRow-$iso'));
-Finder dialog() => find.byType(AlertDialog);
-Finder inDialog(Key key) =>
-    find.descendant(of: dialog(), matching: find.byKey(key));
-Finder dateButton() =>
-    find.byKey(const ValueKey('infertileStartDialogDateButton'));
-Finder daysField() =>
-    find.byKey(const ValueKey('infertileStartDialogDaysField'));
-Finder noteField() =>
-    find.byKey(const ValueKey('infertileStartDialogNoteField'));
-Finder daysError() =>
-    find.byKey(const ValueKey('infertileStartDialogDaysError'));
-Finder saveButton() => find.byKey(const ValueKey('infertileStartDialogSave'));
-Finder deleteDialogButton() =>
-    find.byKey(const ValueKey('infertileStartDialogDelete'));
-Finder preview() => find.byKey(const ValueKey('infertileStartDialogPreview'));
-Finder pastWarning() =>
-    find.byKey(const ValueKey('infertileStartDialogPastWarning'));
-Finder liveCheck() =>
-    find.byKey(const ValueKey('infertileStartDialogLiveRuleCheck'));
-Finder warning() => find.byKey(const ValueKey('infertileStartDialogWarning'));
-Finder ruleHelper() =>
-    find.byKey(const ValueKey('infertileStartDialogRuleHelper'));
-Finder replaceConfirmButton() =>
-    find.byKey(const ValueKey('infertileStartDialogReplaceConfirm'));
-Finder replaceCancelButton() =>
-    find.byKey(const ValueKey('infertileStartDialogReplaceCancel'));
-
-String iso(DateTime date) => formatIsoDate(date);
-String dateText(DateTime date) => DateFormat.yMd('de').format(date);
-String? textOf(WidgetTester tester, Finder finder) =>
-    tester.widget<Text>(finder).data;
-
-String? dateButtonText(WidgetTester tester) => tester
-    .widget<Text>(
-      find.descendant(of: dateButton(), matching: find.byType(Text)),
-    )
-    .data;
-
-String ruleText(String name, int? bound) => bound == null
-    ? name
-    : '$name — ${de.settingsInfertileStartRuleBound(bound)}';
-
-Future<void> seedCycleStart(CycleDatabase db, DateTime start) async {
-  await db.marksDao.addMark(start, CycleMarkTypes.cycleStart);
-}
-
-Future<CycleDatabase> openCard(
-  WidgetTester tester, {
-  Locale locale = const Locale('de'),
-  Future<void> Function(CycleDatabase db)? seed,
-  DateTime Function()? now,
-  int? observedCyclesOutsideApp,
-  int? evaluatedCyclesOutsideApp,
-  int? shortestCycleLengthOutsideApp,
-  int? earliestFirstHigherCycleDayOutsideApp,
-  CycleDatabase Function()? builder,
-  List<Override> overrides = const [],
-  bool settle = true,
-}) async {
-  useTallSurface(tester, width: 900, height: 4200);
-  late CycleDatabase db;
-  await tester.pumpWidget(
-    KeyedSubtree(
-      key: UniqueKey(),
-      child: settingsHarness(
-        locale: locale,
-        seed: (database) async {
-          db = database;
-          await seed?.call(database);
-        },
-        builder: builder,
-        now: now,
-        observedCyclesOutsideApp: observedCyclesOutsideApp,
-        evaluatedCyclesOutsideApp: evaluatedCyclesOutsideApp,
-        shortestCycleLengthOutsideApp: shortestCycleLengthOutsideApp,
-        earliestFirstHigherCycleDayOutsideApp:
-            earliestFirstHigherCycleDayOutsideApp,
-        overrides: overrides,
-      ),
-    ),
-  );
-  if (settle) {
-    await tester.pumpAndSettle();
-    await scrollSettingsCardIntoView(tester, card());
-  } else {
-    await tester.pump();
-  }
-  return db;
-}
 
 Future<void> openAddDialog(WidgetTester tester) async {
   await tester.tap(addButton());
@@ -300,6 +199,53 @@ void main() {
         findsOneWidget,
         reason: 'the February cycle loses its entry when the date moves',
       );
+    });
+
+    testWidgets('editing a past entry without changing date, days or note '
+        'does not warn even when a rule snapshot is stored', (
+      WidgetTester tester,
+    ) async {
+      final earlierCycleStart = DateTime.utc(2026, 2, 1);
+      await openCard(
+        tester,
+        seed: (db) async {
+          await seedCycleStart(db, earlierCycleStart);
+          await seedCycleStart(db, cycleStart);
+          await seedInfertileStartEntries(db, [
+            InfertileStartEntry(
+              effectiveFrom: earlierCycleStart,
+              days: 6,
+              ruleAtEntry: storedSnapshot(),
+            ),
+          ]);
+        },
+        now: () => today,
+      );
+      await openEditDialog(tester, earlierCycleStart);
+
+      expect(pastWarning(), findsNothing);
+    });
+
+    testWidgets('an imported old or future entry opens the date picker', (
+      WidgetTester tester,
+    ) async {
+      for (final day in [
+        DateTime.utc(1990, 5, 15),
+        DateTime.utc(2200, 5, 15),
+      ]) {
+        await openCard(
+          tester,
+          seed: (db) => seedInfertileStartEntries(db, [
+            InfertileStartEntry(effectiveFrom: day, days: 4),
+          ]),
+          now: () => today,
+        );
+        await openEditDialog(tester, day);
+        await tester.tap(dateButton());
+        await tester.pumpAndSettle();
+
+        expect(find.byType(DatePickerDialog), findsOneWidget);
+      }
     });
   });
 
@@ -546,8 +492,43 @@ void main() {
       expect(stored.single.note, isNull);
     });
 
-    testWidgets('negative days is rejected and keeps the dialog open without '
-        'writing anything', (WidgetTester tester) async {
+    testWidgets('invalid days are rejected without writing while the upper '
+        'boundary value saves', (WidgetTester tester) async {
+      final db = await openCard(
+        tester,
+        seed: (db) => seedCycleStart(db, cycleStart),
+        now: () => today,
+      );
+      await openAddDialog(tester);
+      final msg = deL10n.settingsInfertileStartDaysError(maxInfertileStartDays);
+
+      for (final invalid in ['-1', 'abc', '401']) {
+        await tester.enterText(daysField(), invalid);
+        await tester.tap(saveButton());
+        await tester.pumpAndSettle();
+
+        expect(dialog(), findsOneWidget, reason: '$invalid keeps the dialog');
+        expect(daysError(), findsOneWidget, reason: invalid);
+        expect(textOf(tester, daysError()), msg, reason: invalid);
+        expect(
+          await db.infertileStartEntriesDao.allEntries(),
+          isEmpty,
+          reason: '$invalid writes nothing',
+        );
+      }
+
+      await tester.enterText(daysField(), '400');
+      await tester.tap(saveButton());
+      await tester.pumpAndSettle();
+
+      expect(dialog(), findsNothing);
+      final stored = await db.infertileStartEntriesDao.allEntries();
+      expect(stored.single.days, 400);
+    });
+
+    testWidgets('the note field caps input at the shared note length bound', (
+      WidgetTester tester,
+    ) async {
       final db = await openCard(
         tester,
         seed: (db) => seedCycleStart(db, cycleStart),
@@ -555,114 +536,92 @@ void main() {
       );
       await openAddDialog(tester);
 
-      await tester.enterText(daysField(), '-1');
-      await tester.tap(saveButton());
-      await tester.pumpAndSettle();
-
-      expect(dialog(), findsOneWidget);
-      expect(daysError(), findsOneWidget);
-      final msg = de.settingsInfertileStartDaysError(maxInfertileStartDays);
-      expect(textOf(tester, daysError()), msg);
-      expect(await db.infertileStartEntriesDao.allEntries(), isEmpty);
-    });
-
-    testWidgets('a non-numeric days value is rejected like a negative one', (
-      WidgetTester tester,
-    ) async {
-      await openCard(
-        tester,
-        seed: (db) => seedCycleStart(db, cycleStart),
-        now: () => today,
+      expect(
+        tester.widget<TextField>(noteField()).maxLength,
+        maxInfertileStartNoteLength,
       );
-      await openAddDialog(tester);
-
-      await tester.enterText(daysField(), 'abc');
+      await tester.enterText(
+        noteField(),
+        'x' * (maxInfertileStartNoteLength + 50),
+      );
+      await tester.pump();
+      expect(
+        tester.widget<TextField>(noteField()).controller!.text.length,
+        maxInfertileStartNoteLength,
+      );
+      await tester.enterText(daysField(), '5');
       await tester.tap(saveButton());
       await tester.pumpAndSettle();
 
-      expect(dialog(), findsOneWidget);
-      expect(daysError(), findsOneWidget);
+      final stored = await db.infertileStartEntriesDao.allEntries();
+      expect(stored.single.note, 'x' * maxInfertileStartNoteLength);
     });
   });
 
   group('rule helper and calculated suggestion', () {
-    testWidgets('the dialog shows one visible rule helper and the calculated '
-        'suggestion names the governed rule', (WidgetTester tester) async {
-      await openCard(
-        tester,
-        seed: (db) => seedCycleStart(db, cycleStart),
-        now: () => today,
-        observedCyclesOutsideApp: 12,
-        shortestCycleLengthOutsideApp: 30,
-      );
-      await openAddDialog(tester);
+    for (final (locale, l10n, helperLead, hintCopy, safetyCopy) in [
+      (
+        const Locale('de'),
+        deL10n,
+        'Wie viele Tage du am Anfang eines Zyklus als unfruchtbar annimmst',
+        'Die App unterstützt dich mit Hinweisen, entscheidet aber nicht',
+        'nach den NER-Regeln nicht 100 % sicher',
+      ),
+      (
+        const Locale('en'),
+        enL10n,
+        'How many days at the beginning of a cycle you assume to be infertile',
+        'The app supports you with hints but does not decide',
+        'not 100% safe under the NER rules',
+      ),
+    ]) {
+      testWidgets('${locale.languageCode} dialog shows one visible rule '
+          'helper and the calculated suggestion names the governed rule', (
+        WidgetTester tester,
+      ) async {
+        await openCard(
+          tester,
+          locale: locale,
+          seed: (db) => seedCycleStart(db, cycleStart),
+          now: () => today,
+          observedCyclesOutsideApp: 12,
+          shortestCycleLengthOutsideApp: 30,
+        );
+        await openAddDialog(tester);
 
-      expect(ruleHelper(), findsOneWidget);
-      final helperText = textOf(tester, ruleHelper())!;
-      expect(helperText, contains('MDR · Minus-20 · 6-Tage'));
-      expect(
-        helperText,
-        contains(
-          'Die App unterstützt dich mit Hinweisen, entscheidet aber nicht',
-        ),
-      );
-      expect(helperText, contains('nach den NER-Regeln nicht 100 % sicher'));
-      expect(
-        find.descendant(
-          of: dialog(),
-          matching: find.byWidgetPredicate(
-            (widget) => widget is Tooltip && widget.message == helperText,
+        expect(ruleHelper(), findsOneWidget);
+        final helperText = textOf(tester, ruleHelper())!;
+        expect(helperText, contains(helperLead));
+        expect(helperText, contains('MDR · Minus-20 · 6-Tage'));
+        expect(helperText, contains(hintCopy));
+        expect(helperText, contains(safetyCopy));
+        expect(
+          find.descendant(
+            of: dialog(),
+            matching: find.byWidgetPredicate(
+              (widget) => widget is Tooltip && widget.message == helperText,
+            ),
           ),
-        ),
-        findsNothing,
-        reason: 'the helper is not repeated in a tooltip',
-      );
-      expect(
-        find.descendant(of: dialog(), matching: find.text(helperText)),
-        findsOneWidget,
-        reason: 'the helper appears once in the dialog',
-      );
-      expect(
-        textOf(tester, liveCheck()),
-        'Berechneter Vorschlag: '
-        '${ruleText(de.settingsInfertileStartRuleMinus20, 6)}',
-      );
-      expect(textOf(tester, liveCheck()), contains('Minus-20-Regel'));
-    });
-
-    testWidgets('English helper and suggestion use calculated-suggestion '
-        'wording', (WidgetTester tester) async {
-      final en = lookupAppLocalizations(const Locale('en'));
-      await openCard(
-        tester,
-        locale: const Locale('en'),
-        seed: (db) => seedCycleStart(db, cycleStart),
-        now: () => today,
-        observedCyclesOutsideApp: 12,
-        shortestCycleLengthOutsideApp: 30,
-      );
-      await openAddDialog(tester);
-
-      final helperText = textOf(tester, ruleHelper())!;
-      expect(
-        helperText,
-        contains(
-          'How many days at the beginning of a cycle you assume to be '
-          'infertile',
-        ),
-      );
-      expect(helperText, contains('MDR · Minus-20 · 6-Tage'));
-      expect(
-        helperText,
-        contains('The app supports you with hints but does not decide'),
-      );
-      expect(helperText, contains('not 100% safe under the NER rules'));
-      expect(
-        textOf(tester, liveCheck()),
-        'Calculated suggestion: ${en.settingsInfertileStartRuleMinus20} — '
-        '${en.settingsInfertileStartRuleBound(6)}',
-      );
-    });
+          findsNothing,
+          reason: 'the helper is not repeated in a tooltip',
+        );
+        expect(
+          find.descendant(of: dialog(), matching: find.text(helperText)),
+          findsOneWidget,
+          reason: 'the helper appears once in the dialog',
+        );
+        expect(
+          textOf(tester, dialogLiveCheck()),
+          l10n.settingsInfertileStartLiveRuleCheck(
+            ruleText(l10n.settingsInfertileStartRuleMinus20, 6, l10n: l10n),
+          ),
+        );
+        expect(
+          textOf(tester, dialogLiveCheck()),
+          contains(l10n.settingsInfertileStartRuleMinus20),
+        );
+      });
+    }
 
     testWidgets('uses evaluated outside cycles and outside earliest in the '
         'live suggestion and stores them in the snapshot', (
@@ -686,7 +645,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        textOf(tester, liveCheck()),
+        textOf(tester, dialogLiveCheck()),
         'Berechneter Vorschlag: Modifizierte Döring-Regel (MDR) — '
         'höchstens 6 Tage',
       );
@@ -743,7 +702,7 @@ void main() {
       expect(warning(), findsOneWidget);
       expect(
         textOf(tester, warning()),
-        contains(de.settingsInfertileStartDays(8)),
+        contains(deL10n.settingsInfertileStartDays(8)),
       );
       expect(textOf(tester, warning()), contains('Minus-20-Regel'));
       expect(
@@ -849,7 +808,7 @@ void main() {
       await tester.tap(saveButton());
       await tester.pumpAndSettle();
 
-      expect(find.text(de.saveFailed), findsOneWidget);
+      expect(find.text(deL10n.saveFailed), findsOneWidget);
       expect(
         dialog(),
         findsOneWidget,

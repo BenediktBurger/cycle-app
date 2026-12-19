@@ -82,20 +82,20 @@ void main() {
 
         final blob = await exportDatabaseToBlob(db);
         final expectedRows = [
-          {'effective_from': '2026-03-01', 'days': 0},
-          {
-            'effective_from': '2026-04-01',
-            'days': 6,
-            'note': 'Old note',
-            'rule_kind': 'sixDay',
-            'rule_bound': 6,
-            'rule_inputs': {
-              'evaluated_cycles': 0,
-              'evaluated_cycles_outside_app': 2,
-              'in_app_completed_cycles': 0,
-              'observed_cycles_outside_app': 0,
-            },
-          },
+          infertileStartEntryToExportRow(
+            InfertileStartEntry(
+              effectiveFrom: DateTime.utc(2026, 3, 1),
+              days: 0,
+            ),
+          ),
+          infertileStartEntryToExportRow(
+            InfertileStartEntry(
+              effectiveFrom: DateTime.utc(2026, 4, 1),
+              days: 6,
+              note: 'Old note',
+              ruleAtEntry: _snapshot(),
+            ),
+          ),
         ];
         expect(blob.infertileStarts, expectedRows);
 

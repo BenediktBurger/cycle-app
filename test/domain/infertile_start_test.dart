@@ -1,6 +1,8 @@
 import 'package:cycle_app/domain/cycle_grouping.dart';
 import 'package:cycle_app/domain/date_only.dart';
+import 'package:cycle_app/domain/export_import.dart';
 import 'package:cycle_app/domain/infertile_start.dart';
+import 'package:cycle_app/domain/infertile_start_glyph.dart';
 import 'package:cycle_app/domain/marks.dart';
 import 'package:cycle_app/domain/models.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,6 +26,15 @@ List<Cycle> cyclesStartingAt(
   for (final start in starts)
     CycleMark(date: start, type: CycleMarkTypes.cycleStart),
 ], today: today);
+
+RuleSnapshot previewSnapshot() => const RuleSnapshot(
+  kind: InfertileStartRuleKind.doring,
+  bound: 5,
+  evaluatedCycles: 14,
+  inAppCompletedCycles: 16,
+  observedCyclesOutsideApp: 0,
+  earliestFirstHigherDay: 13,
+);
 
 void main() {
   group('InfertileStartEntry construction', () {
@@ -677,6 +688,103 @@ void main() {
         }),
         isNull,
       );
+    });
+  });
+
+  group('validation and import bounds', () {
+    test('the shared days validator accepts the inclusive 0..400 bound', () {
+      expect(isValidInfertileStartDays(0), isTrue);
+      expect(isValidInfertileStartDays(maxInfertileStartDays), isTrue);
+      expect(isValidInfertileStartDays(-1), isFalse);
+      expect(isValidInfertileStartDays(maxInfertileStartDays + 1), isFalse);
+    });
+
+    test('legacy stored rows with huge days stay readable and their limit '
+        'geometry saturates safely', () {
+      final hugeEntry = InfertileStartEntry(
+        effectiveFrom: DateTime.utc(2026, 3, 1),
+        days: 9223372036854775807,
+      );
+      final geometry = resolveInfertileStartLimitGeometry(
+        cycleStart: DateTime.utc(2026, 3, 1),
+        cycleEnd: DateTime.utc(2026, 3, 10),
+        days: hugeEntry.days,
+        isTrailing: false,
+        today: DateTime.utc(2026, 4, 1),
+      );
+      expect(
+        DateOnly.sameDay(geometry.lineEndDay, DateTime.utc(2026, 3, 10)),
+        isTrue,
+      );
+      expect(geometry.clampedToCycleEnd, isTrue);
+      expect(geometry.hasVerticalTick, isTrue);
+    });
+
+    test('import rejects days above the realistic maximum and accepts the '
+        'boundary', () {
+      final boundary = tryInfertileStartEntryFromExport({
+        'effective_from': '2026-03-01',
+        'days': 400,
+      });
+      expect(boundary, isNotNull);
+      expect(boundary!.days, 400);
+
+      for (final days in [401, 1 << 40, 9223372036854775807]) {
+        expect(
+          tryInfertileStartEntryFromExport({
+            'effective_from': '2026-03-01',
+            'days': days,
+          }),
+          isNull,
+          reason: 'days $days must be rejected before date arithmetic',
+        );
+      }
+    });
+  });
+
+  group('past-cycle preview comparison', () {
+    List<Cycle> cycles() => cyclesStartingAt([
+      DateTime(2026, 1, 1),
+      DateTime(2026, 1, 29),
+    ], today: DateTime(2026, 2, 10));
+
+    test('a differing stored rule snapshot on an unchanged past entry is not '
+        'a past-cycle change', () {
+      final existing = entry(
+        DateTime(2026, 1, 1),
+        6,
+        ruleAtEntry: previewSnapshot(),
+      );
+      final candidate = entry(DateTime(2026, 1, 1), 6);
+
+      final preview = previewInfertileStartCandidate(
+        existingEntries: [existing],
+        candidate: candidate,
+        replacingEffectiveFrom: existing.effectiveFrom,
+        cycles: cycles(),
+        today: DateTime(2026, 2, 10),
+      );
+
+      expect(preview.governsPastCycles, isFalse);
+    });
+
+    test('a note-only change on a past entry is a past-cycle change', () {
+      final existing = entry(
+        DateTime(2026, 1, 1),
+        6,
+        ruleAtEntry: previewSnapshot(),
+      );
+      final candidate = entry(DateTime(2026, 1, 1), 6, note: 'Neu');
+
+      final preview = previewInfertileStartCandidate(
+        existingEntries: [existing],
+        candidate: candidate,
+        replacingEffectiveFrom: existing.effectiveFrom,
+        cycles: cycles(),
+        today: DateTime(2026, 2, 10),
+      );
+
+      expect(preview.governsPastCycles, isTrue);
     });
   });
 }

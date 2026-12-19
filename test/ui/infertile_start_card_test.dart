@@ -6,19 +6,13 @@
 import 'package:cycle_app/db/cycle_database.dart';
 import 'package:cycle_app/domain/date_only.dart';
 import 'package:cycle_app/domain/infertile_start.dart';
-import 'package:cycle_app/domain/marks.dart';
-import 'package:cycle_app/l10n/app_localizations.dart';
 import 'package:cycle_app/providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/intl.dart';
 
 import '../support/database.dart';
-import '../support/viewport.dart';
-
-final de = lookupAppLocalizations(const Locale('de'));
-final en = lookupAppLocalizations(const Locale('en'));
+import '../support/infertile_start_harness.dart';
 
 const deSafetyHint =
     'Die App unterstützt dich mit Hinweisen, entscheidet aber nicht. '
@@ -63,97 +57,6 @@ const enInfoFragments = [
   'not 100% safe',
   'under the NER rules',
 ];
-
-Finder card() => find.byKey(const ValueKey('infertileStartCard'));
-Finder infoButton() => find.byKey(const ValueKey('infertileStartInfo'));
-Finder safetyHint() => find.byKey(const ValueKey('infertileStartSafetyHint'));
-Finder currentValue() =>
-    find.byKey(const ValueKey('infertileStartCurrentValue'));
-Finder validSince() => find.byKey(const ValueKey('infertileStartValidSince'));
-Finder liveCheck() => find.byKey(const ValueKey('infertileStartLiveRuleCheck'));
-Finder liveWarning() => find.byKey(const ValueKey('infertileStartLiveWarning'));
-Finder addButton() => find.byKey(const ValueKey('infertileStartAddButton'));
-Finder row(String iso) => find.byKey(ValueKey('infertileStartRow-$iso'));
-Finder rowDate(String iso) =>
-    find.byKey(ValueKey('infertileStartRowDate-$iso'));
-Finder rowDays(String iso) =>
-    find.byKey(ValueKey('infertileStartRowDays-$iso'));
-Finder rowNote(String iso) =>
-    find.byKey(ValueKey('infertileStartRowNote-$iso'));
-Finder rowRule(String iso) =>
-    find.byKey(ValueKey('infertileStartRowRule-$iso'));
-Finder editButton(String iso) =>
-    find.byKey(ValueKey('infertileStartRowEdit-$iso'));
-Finder deleteButton(String iso) =>
-    find.byKey(ValueKey('infertileStartRowDelete-$iso'));
-Finder dialog() => find.byType(AlertDialog);
-Finder dialogDaysField() =>
-    find.byKey(const ValueKey('infertileStartDialogDaysField'));
-Finder dialogNoteField() =>
-    find.byKey(const ValueKey('infertileStartDialogNoteField'));
-Finder dialogSaveButton() =>
-    find.byKey(const ValueKey('infertileStartDialogSave'));
-
-String iso(DateTime date) => formatIsoDate(date);
-String dateText(DateTime date) => DateFormat.yMd('de').format(date);
-
-String ruleText(String name, int? bound) => bound == null
-    ? name
-    : '$name — ${de.settingsInfertileStartRuleBound(bound)}';
-
-RuleSnapshot storedSnapshot({
-  InfertileStartRuleKind kind = InfertileStartRuleKind.doring,
-  int? bound = 5,
-}) => RuleSnapshot(
-  kind: kind,
-  bound: bound,
-  evaluatedCycles: 14,
-  inAppCompletedCycles: 16,
-  observedCyclesOutsideApp: 3,
-  shortestCycle: 27,
-  earliestFirstHigherDay: 13,
-);
-
-Future<void> seedCycleStart(CycleDatabase db, DateTime start) async {
-  await db.marksDao.addMark(start, CycleMarkTypes.cycleStart);
-}
-
-Future<CycleDatabase> openCard(
-  WidgetTester tester, {
-  Locale locale = const Locale('de'),
-  Future<void> Function(CycleDatabase db)? seed,
-  DateTime Function()? now,
-  int? observedCyclesOutsideApp,
-  int? evaluatedCyclesOutsideApp,
-  int? shortestCycleLengthOutsideApp,
-  int? earliestFirstHigherCycleDayOutsideApp,
-}) async {
-  useTallSurface(tester, width: 900, height: 4200);
-  CycleDatabase? db;
-  await tester.pumpWidget(
-    settingsHarness(
-      locale: locale,
-      seed: (database) async {
-        db = database;
-        await seed?.call(database);
-      },
-      now: now,
-      observedCyclesOutsideApp: observedCyclesOutsideApp,
-      evaluatedCyclesOutsideApp: evaluatedCyclesOutsideApp,
-      shortestCycleLengthOutsideApp: shortestCycleLengthOutsideApp,
-      earliestFirstHigherCycleDayOutsideApp:
-          earliestFirstHigherCycleDayOutsideApp,
-    ),
-  );
-  await tester.pumpAndSettle();
-  await scrollSettingsCardIntoView(tester, card());
-  return db!;
-}
-
-String? textOf(WidgetTester tester, Finder finder) {
-  final text = tester.widget<Text>(finder);
-  return text.data ?? text.textSpan?.toPlainText();
-}
 
 TextSpan noteSpan(WidgetTester tester, String note) {
   final root = tester.widget<Text>(currentValue()).textSpan! as TextSpan;
@@ -219,11 +122,16 @@ void main() {
     for (final (locale, l10n, fragments, fullRuleName) in [
       (
         const Locale('de'),
-        de,
+        deL10n,
         deInfoFragments,
         'Modifizierte Döring-Regel (MDR)',
       ),
-      (const Locale('en'), en, enInfoFragments, 'Modified Döring rule (MDR)'),
+      (
+        const Locale('en'),
+        enL10n,
+        enInfoFragments,
+        'Modified Döring rule (MDR)',
+      ),
     ]) {
       testWidgets('card title exposes one localized ${locale.languageCode} '
           'info affordance with tooltip and 48 dp tap target opening the '
@@ -358,7 +266,7 @@ void main() {
       expect(textOf(tester, currentValue()), 'Current value: 13 days (Note)');
       expect(textOf(tester, currentValue()), isNot(contains('MDR')));
       expect(
-        textOf(tester, liveCheck()),
+        textOf(tester, cardLiveCheck()),
         'Calculated suggestion: Modified Döring rule (MDR) — '
         'at most 12 days',
       );
@@ -408,7 +316,10 @@ void main() {
       final isoDay = iso(cycleStart);
       expect(row(isoDay), findsOneWidget);
       expect(textOf(tester, rowDate(isoDay)), dateText(cycleStart));
-      expect(textOf(tester, rowDays(isoDay)), de.settingsInfertileStartDays(8));
+      expect(
+        textOf(tester, rowDays(isoDay)),
+        deL10n.settingsInfertileStartDays(8),
+      );
       expect(textOf(tester, rowNote(isoDay)), 'Postpill');
       expect(
         textOf(tester, rowRule(isoDay)),
@@ -447,30 +358,6 @@ void main() {
       expect(validSince(), findsNothing);
     });
 
-    testWidgets('renders a current value without rule suffix and '
-        'valid-since date', (WidgetTester tester) async {
-      final first = DateTime.utc(2026, 1, 1);
-      final currentStart = DateOnly.addDays(first, 12 * 28);
-      await openCard(
-        tester,
-        seed: (db) async {
-          await seedEvaluatedCycles(db, count: 12, firstStart: first);
-          await seedCycleStart(db, currentStart);
-          await seedInfertileStartEntries(db, [
-            InfertileStartEntry(effectiveFrom: currentStart, days: 6),
-          ]);
-        },
-        now: () => DateOnly.addDays(currentStart, 5),
-      );
-
-      expect(textOf(tester, currentValue()), 'Aktueller Wert: 6 Tage');
-      expect(textOf(tester, currentValue()), isNot(contains('MDR')));
-      expect(
-        textOf(tester, validSince()),
-        'Gültig seit ${dateText(currentStart)}',
-      );
-    });
-
     testWidgets('renders the current value at bodyMedium size no larger than '
         'the card title and the inline note as a secondary italic span', (
       WidgetTester tester,
@@ -495,7 +382,7 @@ void main() {
       final title = tester.widget<Text>(
         find.descendant(
           of: card(),
-          matching: find.text(de.settingsInfertileStartTitle),
+          matching: find.text(deL10n.settingsInfertileStartTitle),
         ),
       );
       final valid = tester.widget<Text>(validSince());
@@ -526,32 +413,6 @@ void main() {
         greaterThan(bodySmall.fontSize!),
         reason: 'the current value remains distinct from secondary text',
       );
-    });
-
-    testWidgets('renders the German user note inline in parentheses while '
-        'the history row keeps it', (WidgetTester tester) async {
-      await openCard(
-        tester,
-        seed: (db) async {
-          await seedCycleStart(db, cycleStart);
-          await seedInfertileStartEntries(db, [
-            InfertileStartEntry(
-              effectiveFrom: cycleStart,
-              days: 8,
-              note: 'Postpill',
-            ),
-          ]);
-        },
-        now: () => today,
-      );
-
-      expect(
-        textOf(tester, currentValue()),
-        'Aktueller Wert: 8 Tage (Postpill)',
-      );
-      final note = noteSpan(tester, 'Postpill');
-      expect(note.style?.fontStyle, FontStyle.italic);
-      expect(textOf(tester, rowNote(iso(cycleStart))), 'Postpill');
     });
 
     testWidgets('renders the no-note current value exactly without '
@@ -606,7 +467,7 @@ void main() {
       final note = noteSpan(tester, 'MDR');
       expect(note.style?.fontStyle, FontStyle.italic);
       expect(
-        textOf(tester, liveCheck()),
+        textOf(tester, cardLiveCheck()),
         'Berechneter Vorschlag: Modifizierte Döring-Regel (MDR) — '
         'höchstens 12 Tage',
       );
@@ -615,25 +476,22 @@ void main() {
 
     testWidgets('wraps a long inline note at a narrow viewport without '
         'overflow, truncation or ellipsis', (WidgetTester tester) async {
-      useNarrowPhoneViewport(tester);
       final longNote = List.filled(14, 'ausführliche Begründung').join(' ');
-      await tester.pumpWidget(
-        settingsHarness(
-          seed: (db) async {
-            await seedCycleStart(db, cycleStart);
-            await seedInfertileStartEntries(db, [
-              InfertileStartEntry(
-                effectiveFrom: cycleStart,
-                days: 8,
-                note: longNote,
-              ),
-            ]);
-          },
-          now: () => today,
-        ),
+      await openCard(
+        tester,
+        viewport: const Size(320, 800),
+        seed: (db) async {
+          await seedCycleStart(db, cycleStart);
+          await seedInfertileStartEntries(db, [
+            InfertileStartEntry(
+              effectiveFrom: cycleStart,
+              days: 8,
+              note: longNote,
+            ),
+          ]);
+        },
+        now: () => today,
       );
-      await tester.pumpAndSettle();
-      await scrollSettingsCardIntoView(tester, card());
 
       expect(
         textOf(tester, currentValue()),
@@ -659,10 +517,7 @@ void main() {
     testWidgets('fits a narrow phone viewport without overflow', (
       WidgetTester tester,
     ) async {
-      useNarrowPhoneViewport(tester);
-      await tester.pumpWidget(settingsHarness());
-      await tester.pumpAndSettle();
-      await scrollSettingsCardIntoView(tester, card());
+      await openCard(tester, viewport: const Size(320, 800));
 
       expect(card(), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -688,7 +543,7 @@ void main() {
       );
 
       expect(
-        textOf(tester, liveCheck()),
+        textOf(tester, cardLiveCheck()),
         'Berechneter Vorschlag: Modifizierte Döring-Regel (MDR) — '
         'höchstens 12 Tage',
       );
@@ -711,9 +566,9 @@ void main() {
       );
 
       expect(
-        textOf(tester, liveCheck()),
+        textOf(tester, cardLiveCheck()),
         'Berechneter Vorschlag: '
-        '${ruleText(de.settingsInfertileStartRuleMinus20, 6)}',
+        '${ruleText(deL10n.settingsInfertileStartRuleMinus20, 6)}',
       );
     });
 
@@ -726,7 +581,7 @@ void main() {
         now: () => today,
       );
 
-      final text = textOf(tester, liveCheck())!;
+      final text = textOf(tester, cardLiveCheck())!;
       expect(text, 'Berechneter Vorschlag: nicht gesichert');
       expect(text.contains('6'), isFalse);
       expect(liveWarning(), findsNothing);
@@ -750,7 +605,7 @@ void main() {
       expect(liveWarning(), findsOneWidget);
       expect(
         textOf(tester, liveWarning()),
-        contains(de.settingsInfertileStartDays(8)),
+        contains(deL10n.settingsInfertileStartDays(8)),
       );
       expect(
         textOf(tester, liveWarning()),
@@ -759,7 +614,7 @@ void main() {
       final isoDay = iso(cycleStart);
       expect(
         textOf(tester, rowDays(isoDay)),
-        de.settingsInfertileStartDays(8),
+        deL10n.settingsInfertileStartDays(8),
         reason: 'the stored value is never rewritten or clipped',
       );
       expect(
@@ -800,7 +655,7 @@ void main() {
       );
 
       expect(
-        textOf(tester, liveCheck()),
+        textOf(tester, cardLiveCheck()),
         'Berechneter Vorschlag: Modifizierte Döring-Regel (MDR) — '
         'höchstens 6 Tage',
       );
@@ -811,7 +666,10 @@ void main() {
       );
       expect(textOf(tester, currentValue()), 'Aktueller Wert: 8 Tage');
       final isoDay = iso(currentStart);
-      expect(textOf(tester, rowDays(isoDay)), de.settingsInfertileStartDays(8));
+      expect(
+        textOf(tester, rowDays(isoDay)),
+        deL10n.settingsInfertileStartDays(8),
+      );
       expect(
         (await db.infertileStartEntriesDao.allEntries()).single.days,
         8,
@@ -836,114 +694,116 @@ void main() {
         evaluatedCyclesOutsideApp: 1,
       );
 
-      final text = textOf(tester, liveCheck())!;
+      final text = textOf(tester, cardLiveCheck())!;
       expect(text, 'Berechneter Vorschlag: nicht gesichert');
       expect(text.contains('6'), isFalse);
       expect(liveWarning(), findsNothing);
-    });
-
-    testWidgets('a setting change to evaluated outside cycles adds a '
-        'persistent warning without rewriting the stored entry', (
-      WidgetTester tester,
-    ) async {
-      final first = DateTime.utc(2026, 1, 1);
-      final currentStart = DateOnly.addDays(first, 11 * 28);
-      final db = await openCard(
-        tester,
-        seed: (db) async {
-          await seedEvaluatedCycles(db, count: 11, firstStart: first);
-          await seedCycleStart(db, currentStart);
-          await seedInfertileStartEntries(db, [
-            InfertileStartEntry(effectiveFrom: currentStart, days: 8),
-          ]);
-        },
-        now: () => DateOnly.addDays(currentStart, 5),
-        earliestFirstHigherCycleDayOutsideApp: 13,
-      );
-      final isoDay = iso(currentStart);
-      expect(textOf(tester, liveCheck()), contains('nicht gesichert'));
-      expect(liveWarning(), findsNothing);
-
-      final container = ProviderScope.containerOf(tester.element(card()));
-      container.read(evaluatedCyclesOutsideAppProvider.notifier).set(1);
-      await tester.pumpAndSettle();
-      await tester.pumpAndSettle();
-
-      expect(
-        textOf(tester, liveCheck()),
-        'Berechneter Vorschlag: Modifizierte Döring-Regel (MDR) — '
-        'höchstens 6 Tage',
-      );
-      expect(liveWarning(), findsOneWidget);
-      expect(textOf(tester, currentValue()), 'Aktueller Wert: 8 Tage');
-      expect(textOf(tester, rowDays(isoDay)), de.settingsInfertileStartDays(8));
-      expect(
-        (await db.infertileStartEntriesDao.allEntries()).single.days,
-        8,
-        reason: 'the warning never rewrites the stored row',
-      );
-      expect(
-        tester.widget<IconButton>(editButton(isoDay)).onPressed,
-        isNotNull,
-      );
-      expect(
-        tester.widget<IconButton>(deleteButton(isoDay)).onPressed,
-        isNotNull,
-      );
     });
 
     testWidgets('a settings change adds a persistent warning without '
         'rewriting, disabling or deleting the stored entry', (
       WidgetTester tester,
     ) async {
-      final db = await openCard(
-        tester,
-        seed: (db) async {
-          await seedCycleStart(db, cycleStart);
-          await seedInfertileStartEntries(db, [
-            InfertileStartEntry(effectiveFrom: cycleStart, days: 6),
-          ]);
-        },
-        now: () => today,
-        observedCyclesOutsideApp: 12,
-        shortestCycleLengthOutsideApp: 30,
-      );
-      final isoDay = iso(cycleStart);
-      expect(liveWarning(), findsNothing);
+      Future<void> expectWarningAfterSettingChange({
+        required Future<CycleDatabase> Function() open,
+        required void Function(ProviderContainer container) changeSetting,
+        required DateTime effectiveFrom,
+        required int storedDays,
+        required String expectedCheck,
+        String? initialCheckContains,
+      }) async {
+        final db = await open();
+        final isoDay = iso(effectiveFrom);
+        if (initialCheckContains != null) {
+          expect(
+            textOf(tester, cardLiveCheck()),
+            contains(initialCheckContains),
+          );
+        }
+        expect(liveWarning(), findsNothing);
 
-      final container = ProviderScope.containerOf(tester.element(card()));
-      container.read(shortestCycleLengthOutsideAppProvider.notifier).set(24);
-      await tester.pumpAndSettle();
-      await tester.pumpAndSettle();
+        final container = ProviderScope.containerOf(tester.element(card()));
+        changeSetting(container);
+        await tester.pumpAndSettle();
+        await tester.pumpAndSettle();
 
-      expect(liveWarning(), findsOneWidget);
-      expect(
-        textOf(tester, liveCheck()),
-        'Berechneter Vorschlag: '
-        '${ruleText(de.settingsInfertileStartRuleMinus20, 4)}',
+        expect(textOf(tester, cardLiveCheck()), expectedCheck);
+        expect(liveWarning(), findsOneWidget);
+        expect(
+          textOf(tester, currentValue()),
+          'Aktueller Wert: ${deL10n.settingsInfertileStartDays(storedDays)}',
+        );
+        expect(
+          textOf(tester, rowDays(isoDay)),
+          deL10n.settingsInfertileStartDays(storedDays),
+          reason: 'the stored value stays on screen unchanged',
+        );
+        expect(
+          (await db.infertileStartEntriesDao.allEntries()).single.days,
+          storedDays,
+          reason: 'the warning never rewrites the stored row',
+        );
+        expect(
+          tester.widget<IconButton>(editButton(isoDay)).onPressed,
+          isNotNull,
+        );
+        expect(
+          tester.widget<IconButton>(deleteButton(isoDay)).onPressed,
+          isNotNull,
+        );
+        expect(
+          row(isoDay),
+          findsOneWidget,
+          reason: 'a warning never deletes the stored entry',
+        );
+      }
+
+      final first = DateTime.utc(2026, 1, 1);
+      final currentStart = DateOnly.addDays(first, 11 * 28);
+      await expectWarningAfterSettingChange(
+        open: () => openCard(
+          tester,
+          seed: (db) async {
+            await seedEvaluatedCycles(db, count: 11, firstStart: first);
+            await seedCycleStart(db, currentStart);
+            await seedInfertileStartEntries(db, [
+              InfertileStartEntry(effectiveFrom: currentStart, days: 8),
+            ]);
+          },
+          now: () => DateOnly.addDays(currentStart, 5),
+          earliestFirstHigherCycleDayOutsideApp: 13,
+        ),
+        changeSetting: (container) =>
+            container.read(evaluatedCyclesOutsideAppProvider.notifier).set(1),
+        effectiveFrom: currentStart,
+        storedDays: 8,
+        expectedCheck:
+            'Berechneter Vorschlag: Modifizierte Döring-Regel (MDR) — '
+            'höchstens 6 Tage',
+        initialCheckContains: 'nicht gesichert',
       );
-      expect(
-        textOf(tester, rowDays(isoDay)),
-        de.settingsInfertileStartDays(6),
-        reason: 'the stored value stays on screen unchanged',
-      );
-      expect(
-        (await db.infertileStartEntriesDao.allEntries()).single.days,
-        6,
-        reason: 'the warning never rewrites the stored row',
-      );
-      expect(
-        tester.widget<IconButton>(editButton(isoDay)).onPressed,
-        isNotNull,
-      );
-      expect(
-        tester.widget<IconButton>(deleteButton(isoDay)).onPressed,
-        isNotNull,
-      );
-      expect(
-        row(isoDay),
-        findsOneWidget,
-        reason: 'a warning never deletes the stored entry',
+
+      await expectWarningAfterSettingChange(
+        open: () => openCard(
+          tester,
+          seed: (db) async {
+            await seedCycleStart(db, cycleStart);
+            await seedInfertileStartEntries(db, [
+              InfertileStartEntry(effectiveFrom: cycleStart, days: 6),
+            ]);
+          },
+          now: () => today,
+          observedCyclesOutsideApp: 12,
+          shortestCycleLengthOutsideApp: 30,
+        ),
+        changeSetting: (container) => container
+            .read(shortestCycleLengthOutsideAppProvider.notifier)
+            .set(24),
+        effectiveFrom: cycleStart,
+        storedDays: 6,
+        expectedCheck:
+            'Berechneter Vorschlag: '
+            '${ruleText(deL10n.settingsInfertileStartRuleMinus20, 4)}',
       );
     });
   });
@@ -961,14 +821,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(dialog(), findsOneWidget);
 
-      await tester.enterText(dialogDaysField(), '5');
-      await tester.enterText(dialogNoteField(), '  Begründung  ');
-      await tester.tap(dialogSaveButton());
+      await tester.enterText(daysField(), '5');
+      await tester.enterText(noteField(), '  Begründung  ');
+      await tester.tap(saveButton());
       await tester.pumpAndSettle();
 
       final isoDay = iso(cycleStart);
       expect(row(isoDay), findsOneWidget);
-      expect(textOf(tester, rowDays(isoDay)), de.settingsInfertileStartDays(5));
+      expect(
+        textOf(tester, rowDays(isoDay)),
+        deL10n.settingsInfertileStartDays(5),
+      );
       expect(textOf(tester, rowNote(isoDay)), 'Begründung');
       final stored = await db.infertileStartEntriesDao.allEntries();
       expect(stored, hasLength(1));
@@ -999,18 +862,18 @@ void main() {
       await tester.tap(editButton(isoDay));
       await tester.pumpAndSettle();
       expect(dialog(), findsOneWidget);
-      expect(tester.widget<TextField>(dialogDaysField()).controller?.text, '6');
-      expect(
-        tester.widget<TextField>(dialogNoteField()).controller?.text,
-        'Alt',
-      );
+      expect(tester.widget<TextField>(daysField()).controller?.text, '6');
+      expect(tester.widget<TextField>(noteField()).controller?.text, 'Alt');
 
-      await tester.enterText(dialogDaysField(), '4');
-      await tester.enterText(dialogNoteField(), 'Neu');
-      await tester.tap(dialogSaveButton());
+      await tester.enterText(daysField(), '4');
+      await tester.enterText(noteField(), 'Neu');
+      await tester.tap(saveButton());
       await tester.pumpAndSettle();
 
-      expect(textOf(tester, rowDays(isoDay)), de.settingsInfertileStartDays(4));
+      expect(
+        textOf(tester, rowDays(isoDay)),
+        deL10n.settingsInfertileStartDays(4),
+      );
       expect(textOf(tester, rowNote(isoDay)), 'Neu');
       final stored = await db.infertileStartEntriesDao.allEntries();
       expect(stored.single.days, 4);

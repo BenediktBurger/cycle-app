@@ -4,69 +4,15 @@
 // that restores the real content.
 import 'dart:async';
 
-import 'package:cycle_app/db/cycle_database.dart';
 import 'package:cycle_app/domain/infertile_start.dart';
 import 'package:cycle_app/domain/marks.dart';
 import 'package:cycle_app/domain/models.dart';
-import 'package:cycle_app/l10n/app_localizations.dart';
 import 'package:cycle_app/providers.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../support/database.dart';
+import '../support/infertile_start_harness.dart';
 import '../support/provider_fixtures.dart';
-import '../support/viewport.dart';
-
-final de = lookupAppLocalizations(const Locale('de'));
-
-Finder card() => find.byKey(const ValueKey('infertileStartCard'));
-Finder inCard(Finder finder) => find.descendant(of: card(), matching: finder);
-Finder loading() => inCard(find.byType(CircularProgressIndicator));
-Finder addButton() => find.byKey(const ValueKey('infertileStartAddButton'));
-Finder currentValue() =>
-    find.byKey(const ValueKey('infertileStartCurrentValue'));
-Finder liveCheck() => find.byKey(const ValueKey('infertileStartLiveRuleCheck'));
-Finder streamLoadError(String scope) =>
-    inCard(find.byKey(ValueKey('${scope}StreamLoadError')));
-Finder streamRetryButton(String scope) =>
-    inCard(find.byKey(ValueKey('${scope}StreamRetryButton')));
-
-Future<CycleDatabase> pumpCard(
-  WidgetTester tester, {
-  Future<void> Function(CycleDatabase db)? seed,
-  DateTime Function()? now,
-  int? observedCyclesOutsideApp,
-  int? shortestCycleLengthOutsideApp,
-  List<Override> overrides = const [],
-  bool settle = true,
-}) async {
-  useTallSurface(tester, width: 900, height: 4200);
-  late CycleDatabase db;
-  await tester.pumpWidget(
-    KeyedSubtree(
-      key: UniqueKey(),
-      child: settingsHarness(
-        locale: const Locale('de'),
-        seed: (database) async {
-          db = database;
-          await seed?.call(database);
-        },
-        now: now,
-        observedCyclesOutsideApp: observedCyclesOutsideApp,
-        shortestCycleLengthOutsideApp: shortestCycleLengthOutsideApp,
-        overrides: overrides,
-      ),
-    ),
-  );
-  if (settle) {
-    await tester.pumpAndSettle();
-    await scrollSettingsCardIntoView(tester, card());
-  } else {
-    await tester.pump();
-  }
-  return db;
-}
 
 void main() {
   final cycleStart = DateTime.utc(2026, 3, 1);
@@ -75,10 +21,9 @@ void main() {
   testWidgets('a failed history read shows a retryable error instead of a '
       'false empty state', (WidgetTester tester) async {
     final retry = StreamRetryFixture<InfertileStartEntry>(const []);
-    final db = await pumpCard(
+    final db = await openCard(
       tester,
-      seed: (database) =>
-          database.marksDao.addMark(cycleStart, CycleMarkTypes.cycleStart),
+      seed: (database) => seedCycleStart(database, cycleStart),
       now: () => today,
       overrides: [
         infertileStartEntriesProvider.overrideWith((ref) => retry.stream()),
@@ -88,15 +33,24 @@ void main() {
     await tester.pumpAndSettle();
     final loadError = streamLoadError('infertileStartEntries');
     expect(loadError, findsOneWidget);
-    expect(find.text(de.settingsInfertileStartCurrentNoEntry), findsNothing);
-    expect(find.text(de.settingsInfertileStartHistoryEmpty), findsNothing);
+    expect(
+      find.text(deL10n.settingsInfertileStartCurrentNoEntry),
+      findsNothing,
+    );
+    expect(find.text(deL10n.settingsInfertileStartHistoryEmpty), findsNothing);
 
     await tester.tap(streamRetryButton('infertileStartEntries'));
     await tester.pumpAndSettle();
 
     expect(loadError, findsNothing);
-    expect(find.text(de.settingsInfertileStartCurrentNoEntry), findsOneWidget);
-    expect(find.text(de.settingsInfertileStartHistoryEmpty), findsOneWidget);
+    expect(
+      find.text(deL10n.settingsInfertileStartCurrentNoEntry),
+      findsOneWidget,
+    );
+    expect(
+      find.text(deL10n.settingsInfertileStartHistoryEmpty),
+      findsOneWidget,
+    );
     expect(await db.infertileStartEntriesDao.allEntries(), isEmpty);
   });
 
@@ -104,10 +58,9 @@ void main() {
       'states and keeps the add action available', (WidgetTester tester) async {
     final history = StreamController<List<InfertileStartEntry>>();
     addTearDown(history.close);
-    await pumpCard(
+    await openCard(
       tester,
-      seed: (database) =>
-          database.marksDao.addMark(cycleStart, CycleMarkTypes.cycleStart),
+      seed: (database) => seedCycleStart(database, cycleStart),
       now: () => today,
       overrides: [
         infertileStartEntriesProvider.overrideWith((ref) => history.stream),
@@ -118,9 +71,15 @@ void main() {
 
     expect(loading(), findsOneWidget);
     expect(currentValue(), findsNothing);
-    expect(find.text(de.settingsInfertileStartCurrentNoCycle), findsNothing);
-    expect(find.text(de.settingsInfertileStartCurrentNoEntry), findsNothing);
-    expect(find.text(de.settingsInfertileStartHistoryEmpty), findsNothing);
+    expect(
+      find.text(deL10n.settingsInfertileStartCurrentNoCycle),
+      findsNothing,
+    );
+    expect(
+      find.text(deL10n.settingsInfertileStartCurrentNoEntry),
+      findsNothing,
+    );
+    expect(find.text(deL10n.settingsInfertileStartHistoryEmpty), findsNothing);
     expect(addButton(), findsOneWidget);
 
     history.add(const <InfertileStartEntry>[]);
@@ -128,8 +87,14 @@ void main() {
 
     expect(loading(), findsNothing);
     expect(currentValue(), findsOneWidget);
-    expect(find.text(de.settingsInfertileStartCurrentNoEntry), findsOneWidget);
-    expect(find.text(de.settingsInfertileStartHistoryEmpty), findsOneWidget);
+    expect(
+      find.text(deL10n.settingsInfertileStartCurrentNoEntry),
+      findsOneWidget,
+    );
+    expect(
+      find.text(deL10n.settingsInfertileStartHistoryEmpty),
+      findsOneWidget,
+    );
   });
 
   testWidgets('pending daily entries or marks keep the suggestion loading '
@@ -142,7 +107,7 @@ void main() {
     for (final pendingScope in ['entries', 'marks']) {
       final entries = StreamController<List<DailyEntry>>();
       final marks = StreamController<List<CycleMark>>();
-      await pumpCard(
+      await openCard(
         tester,
         now: () => today,
         observedCyclesOutsideApp: 12,
@@ -167,7 +132,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(loading(), findsOneWidget, reason: 'pending $pendingScope');
-      expect(liveCheck(), findsNothing, reason: 'pending $pendingScope');
+      expect(cardLiveCheck(), findsNothing, reason: 'pending $pendingScope');
 
       if (pendingScope == 'entries') {
         entries.add(const <DailyEntry>[]);
@@ -177,7 +142,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(loading(), findsNothing, reason: 'delivered $pendingScope');
-      expect(liveCheck(), findsOneWidget, reason: 'delivered $pendingScope');
+      expect(
+        cardLiveCheck(),
+        findsOneWidget,
+        reason: 'delivered $pendingScope',
+      );
 
       unawaited(entries.close());
       unawaited(marks.close());
@@ -193,7 +162,7 @@ void main() {
     final entry = InfertileStartEntry(effectiveFrom: cycleStart, days: 5);
 
     Future<void> expectRetry(String scope, List<Override> overrides) async {
-      await pumpCard(
+      await openCard(
         tester,
         now: () => today,
         observedCyclesOutsideApp: 12,
@@ -203,7 +172,7 @@ void main() {
 
       final loadError = streamLoadError(scope);
       expect(loadError, findsOneWidget);
-      expect(liveCheck(), findsNothing);
+      expect(cardLiveCheck(), findsNothing);
       expect(loading(), findsNothing);
 
       await tester.tap(streamRetryButton(scope));
@@ -211,7 +180,7 @@ void main() {
 
       expect(loadError, findsNothing);
       expect(loading(), findsNothing);
-      expect(liveCheck(), findsOneWidget);
+      expect(cardLiveCheck(), findsOneWidget);
     }
 
     final entriesRetry = StreamRetryFixture<DailyEntry>(const []);

@@ -117,120 +117,106 @@ void main() {
     });
   }
 
-  testWidgets(
-    'before tapping, the German card shows only the short caption, compact '
-    'per-field hints and no long helper paragraphs',
-    (WidgetTester tester) async {
-      await pumpPaperCard(tester);
-
-      expect(find.text(de.settingsPaperHistory), findsOneWidget);
-
-      final caption = de.settingsPaperHistoryHelper;
-      expect(find.text(caption), findsOneWidget);
-      expect(caption, contains('Optional'));
-      expect(caption, isNot(contains('Minus-20')));
-      expect(caption, isNot(contains('Statistik')));
-
-      expect(find.text(de.settingsEvaluatedCyclesOutsideApp), findsOneWidget);
-      expect(
-        find.descendant(
-          of: paperCard(),
-          matching: find.textContaining('ausdrücklich'),
+  for (final (
+        locale,
+        l10n,
+        captionForbidden,
+        explicitFragment,
+        noInferFragment,
+        shortestUnit,
+        shortestForbidden,
+        earliestFragments,
+        thresholdFragment,
+        subsetFragment,
+      )
+      in [
+        (
+          const Locale('de'),
+          de,
+          'Statistik',
+          'ausdrücklich',
+          'leitet nichts ab',
+          'Tagen',
+          'Papierformular',
+          ['Zyklustag', 'ab 1'],
+          '12-Zyklen-Grenze',
+          'Teilmenge',
         ),
-        findsNothing,
-      );
-      expect(
-        find.descendant(
-          of: paperCard(),
-          matching: find.textContaining('leitet nichts ab'),
+        (
+          const Locale('en'),
+          en,
+          'statistics',
+          'explicitly',
+          'does not infer',
+          'days',
+          'paper charts',
+          ['counting from 1'],
+          '12-cycle threshold',
+          'subset',
         ),
-        findsNothing,
-      );
+      ]) {
+    testWidgets(
+      'before tapping, the ${locale.languageCode} card shows only the short '
+      'caption, compact per-field hints and no long helper paragraphs',
+      (WidgetTester tester) async {
+        await pumpPaperCard(tester, locale: locale);
 
-      final shortestHelper = de.settingsPaperShortestCycleLengthHelper;
-      expect(find.text(shortestHelper), findsOneWidget);
-      expect(shortestHelper, contains('Tagen'));
-      expect(shortestHelper, isNot(contains('Papierformular')));
+        expect(find.text(l10n.settingsPaperHistory), findsOneWidget);
 
-      final earliestHelper = de.settingsPaperEarliestFirstHigherHelper;
-      expect(find.text(earliestHelper), findsOneWidget);
-      expect(earliestHelper, contains('Zyklustag'));
-      expect(earliestHelper, contains('ab 1'));
-      expect(earliestHelper, isNot(contains('MDR')));
+        final caption = l10n.settingsPaperHistoryHelper;
+        expect(find.text(caption), findsOneWidget);
+        expect(caption, contains('Optional'));
+        expect(caption, isNot(contains('Minus-20')));
+        expect(caption, isNot(contains(captionForbidden)));
 
-      expect(
-        find.descendant(
-          of: paperCard(),
-          matching: find.textContaining('12-Zyklen-Grenze'),
-        ),
-        findsNothing,
-      );
-      expect(
-        find.descendant(
-          of: paperCard(),
-          matching: find.textContaining('Teilmenge'),
-        ),
-        findsNothing,
-      );
-    },
-  );
+        expect(
+          find.text(l10n.settingsEvaluatedCyclesOutsideApp),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: paperCard(),
+            matching: find.textContaining(explicitFragment),
+          ),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: paperCard(),
+            matching: find.textContaining(noInferFragment),
+          ),
+          findsNothing,
+        );
 
-  testWidgets(
-    'before tapping, the English card shows only the short caption, compact '
-    'per-field hints and no long helper paragraphs',
-    (WidgetTester tester) async {
-      await pumpPaperCard(tester, locale: const Locale('en'));
+        final shortestHelper = l10n.settingsPaperShortestCycleLengthHelper;
+        expect(find.text(shortestHelper), findsOneWidget);
+        expect(shortestHelper, contains(shortestUnit));
+        expect(shortestHelper, isNot(contains(shortestForbidden)));
 
-      expect(find.text(en.settingsPaperHistory), findsOneWidget);
+        final earliestHelper = l10n.settingsPaperEarliestFirstHigherHelper;
+        expect(find.text(earliestHelper), findsOneWidget);
+        for (final fragment in earliestFragments) {
+          expect(earliestHelper, contains(fragment));
+        }
+        expect(earliestHelper, isNot(contains('MDR')));
 
-      final caption = en.settingsPaperHistoryHelper;
-      expect(find.text(caption), findsOneWidget);
-      expect(caption, contains('Optional'));
-      expect(caption, isNot(contains('Minus-20')));
-      expect(caption, isNot(contains('statistics')));
-
-      expect(find.text(en.settingsEvaluatedCyclesOutsideApp), findsOneWidget);
-      expect(
-        find.descendant(
-          of: paperCard(),
-          matching: find.textContaining('explicitly'),
-        ),
-        findsNothing,
-      );
-      expect(
-        find.descendant(
-          of: paperCard(),
-          matching: find.textContaining('does not infer'),
-        ),
-        findsNothing,
-      );
-
-      final shortestHelper = en.settingsPaperShortestCycleLengthHelper;
-      expect(find.text(shortestHelper), findsOneWidget);
-      expect(shortestHelper, contains('days'));
-      expect(shortestHelper, isNot(contains('paper charts')));
-
-      final earliestHelper = en.settingsPaperEarliestFirstHigherHelper;
-      expect(find.text(earliestHelper), findsOneWidget);
-      expect(earliestHelper, contains('counting from 1'));
-      expect(earliestHelper, isNot(contains('MDR')));
-
-      expect(
-        find.descendant(
-          of: paperCard(),
-          matching: find.textContaining('12-cycle threshold'),
-        ),
-        findsNothing,
-      );
-      expect(
-        find.descendant(
-          of: paperCard(),
-          matching: find.textContaining('subset'),
-        ),
-        findsNothing,
-      );
-    },
-  );
+        expect(
+          find.descendant(
+            of: paperCard(),
+            matching: find.textContaining(thresholdFragment),
+          ),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: paperCard(),
+            matching: find.textContaining(subsetFragment),
+          ),
+          findsNothing,
+        );
+      },
+    );
+  }
 
   for (final (locale, l10n, fragments) in [
     (const Locale('de'), de, deInfoFragments),

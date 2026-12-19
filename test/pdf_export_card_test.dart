@@ -18,12 +18,10 @@ import 'package:cycle_app/domain/infertile_start.dart';
 import 'package:cycle_app/domain/marks.dart';
 import 'package:cycle_app/domain/measurement_method.dart';
 import 'package:cycle_app/domain/models.dart';
-import 'package:cycle_app/domain/pdf_export_model.dart';
 import 'package:cycle_app/domain/temperature_range.dart';
 import 'package:cycle_app/l10n/app_localizations.dart';
 import 'package:cycle_app/main.dart' show CycleApp;
-import 'package:cycle_app/pdf/cycle_pdf.dart'
-    show PdfExportOptions, pdfExportFileName;
+import 'package:cycle_app/pdf/cycle_pdf.dart' show pdfExportFileName;
 import 'package:cycle_app/providers.dart';
 import 'package:cycle_app/ui/file_transfer_io.dart'
     show canShareFileOverride, saveFileBytesOverride, shareFileBytesOverride;
@@ -34,28 +32,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/database.dart';
 import 'support/finders.dart';
+import 'support/pdf_export_card_fixtures.dart';
+import 'support/pdf_fixtures.dart';
 import 'support/provider_fixtures.dart';
-
-DateTime d(int month, int day) => DateTime.utc(2026, month, day);
-
-const List<int> fakePdfBytes = [
-  37, 80, 68, 70, 45, 102, 97, 107, 101, // "%PDF-fake"
-];
-
-/// Three mark-opened cycles with starts Mar 1, Mar 29, Apr 26 — enough for
-/// the selection page to have rows and the default (all) selection to
-/// matter.
-List<DailyEntry> cardEntries() => [
-  for (var i = 0; i < 28; i++) DailyEntry(date: d(3, 1 + i), bbtC: 36.5),
-  for (var i = 0; i < 28; i++) DailyEntry(date: d(3, 29 + i), bbtC: 36.6),
-  for (var i = 0; i < 5; i++) DailyEntry(date: d(4, 26 + i), bbtC: 36.7),
-];
-
-List<CycleMark> cardMarks() => [
-  CycleMark(date: d(3, 1), type: CycleMarkTypes.cycleStart),
-  CycleMark(date: d(3, 29), type: CycleMarkTypes.cycleStart),
-  CycleMark(date: d(4, 26), type: CycleMarkTypes.cycleStart),
-];
 
 /// A many-cycle fixture: [n] mark-opened cycles 28 days apart, each with a
 /// single tracked day on its opening mark (Jan 15 2026 + 28*i). Enough
@@ -72,12 +51,6 @@ List<CycleMark> manyMarks(int n) => [
   for (var i = 0; i < n; i++)
     CycleMark(date: nthCycleStart(i), type: CycleMarkTypes.cycleStart),
 ];
-
-/// What one stubbed generation run captured (model + options).
-class CapturedRun {
-  PdfExportModel? model;
-  PdfExportOptions? options;
-}
 
 void main() {
   // The suite models a share-capable native host, independent of the Linux

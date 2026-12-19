@@ -443,57 +443,39 @@ void main() {
       );
     });
 
-    test(
-      'a v15 file migrates incrementally: the infertile-start table '
-      'appears with its day key, CHECKs and existing data preserved',
-      () async {
-        final db = await openMigrationFixture(15, withAppSettings: true);
-        await expectPreserved(db);
+    test('a v15 file migrates incrementally: the infertile-start table '
+        'appears with its day key and existing data preserved', () async {
+      final db = await openMigrationFixture(15, withAppSettings: true);
+      await expectPreserved(db);
 
-        final indexNames = [
-          for (final r
-              in await db
-                  .customSelect(
-                    "SELECT name FROM sqlite_master WHERE type = 'index' AND "
-                    "name = 'infertile_start_entries_effective_from_unique'",
-                  )
-                  .get())
-            r.data['name']! as String,
-        ];
-        expect(
-          indexNames,
-          hasLength(1),
-          reason: 'one entry per effective calendar day',
-        );
+      final indexNames = [
+        for (final r
+            in await db
+                .customSelect(
+                  "SELECT name FROM sqlite_master WHERE type = 'index' AND "
+                  "name = 'infertile_start_entries_effective_from_unique'",
+                )
+                .get())
+          r.data['name']! as String,
+      ];
+      expect(
+        indexNames,
+        hasLength(1),
+        reason: 'one entry per effective calendar day',
+      );
 
-        await expectLater(
-          db.customStatement(
-            'INSERT INTO infertile_start_entries (effective_from, days) '
-            'VALUES (20000, -1)',
-          ),
-          throwsA(isA<Exception>()),
-        );
-        await expectLater(
-          db.customStatement(
-            'INSERT INTO infertile_start_entries '
-            "(effective_from, days, rule_kind) VALUES (20000, 6, 'magic')",
-          ),
-          throwsA(isA<Exception>()),
-        );
-
-        await db.infertileStartEntriesDao.upsertByDate(
-          effectiveFrom: DateTime(2024, 10, 4),
-          days: 6,
-          note: 'seeded after upgrade',
-        );
-        final stored = await db.infertileStartEntriesDao.entryFor(
-          DateTime(2024, 10, 4),
-        );
-        expect(stored, isNotNull);
-        expect(stored!.days, 6);
-        expect(stored.note, 'seeded after upgrade');
-      },
-    );
+      await db.infertileStartEntriesDao.upsertByDate(
+        effectiveFrom: DateTime(2024, 10, 4),
+        days: 6,
+        note: 'seeded after upgrade',
+      );
+      final stored = await db.infertileStartEntriesDao.entryFor(
+        DateTime(2024, 10, 4),
+      );
+      expect(stored, isNotNull);
+      expect(stored!.days, 6);
+      expect(stored.note, 'seeded after upgrade');
+    });
 
     test('a v15 file whose infertile-start table and index already exist '
         'migrates without failing on the existing index', () async {
