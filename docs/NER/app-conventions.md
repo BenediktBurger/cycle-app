@@ -123,6 +123,18 @@ every rule detail of the book has been audited page by page.
   warnings and saved history use the full localized Döring name (de
   „Modifizierte Döring-Regel (MDR)“, en „Modified Döring rule (MDR)“) while
   the helper keeps the compact `MDR · Minus-20 · 6-Tage` rule list.
+- **Contraception timing mask**: intercourse with contraception is stored in
+  the sibling mask `DailyEntry.sexContraceptionTimings` — the same
+  `SexTiming` bits as `sexTimings`, overlap legal, both masks kept. The chart
+  and PDF render one glyph per timing, X winning an overlap, while the diary
+  form keeps both rows independent. O stands for the book's four
+  circle-based method signs (○, Ⓐ, Ⓜ, Ⓕ, some with an additional letter) as
+  one generic glyph for simplicity, not as a new sign family; it is
+  provisional — see
+  [ADR-0016](../adr/0016-contraception-timing-mask.md). The book's stance
+  (p. 63) is that contraception on fertile days instead of abstaining is no
+  longer NER while everything should still be noted; the O row is therefore
+  default-off.
 
 ## Implementation map
 
@@ -146,6 +158,7 @@ every rule detail of the book has been audited page by page.
 | infertile-start rule selection              | `evaluateInfertileStartRule` / `_markOpenedStrictPrefix` / `RuleSnapshot`                                   |
 | paper-history evaluated cycles outside      | `evaluatedCyclesOutsideApp` / `evaluated_cycles_outside_app`                                                |
 | paper-history statistics fold               | `minRecordedFact`                                                                                           |
+| contraception timing mask                   | `DailyEntry.sexContraceptionTimings` / `chartDayMarks` / `sexContraceptionGlyph`                            |
 
 ## Settled interpretations
 
@@ -254,6 +267,15 @@ INER-expert ruling on the „Hochlage“ start (2026-12-11):
   decision of 2026-11-12 (see “Candidate walk”); whether the morning chip
   survives as a manual annotation or is relabeled/removed (with a migration
   or read-compat plan) remains a separate owner UI decision.
+- **Contraception symbols vs. the book's method list**: the app stores and
+  renders one generic O for every contraception method, while the book lists
+  ○/Ⓐ/Ⓜ/Ⓕ plus X on p. 63 (body text; the printed „Tabelle 12“, S. 62 is the
+  illness chart). The owner reports that the INER form instructs deviations
+  to use these symbols and names them „Tabelle 12“; the form is not in this
+  repository, so the verified book citation stays the p. 63 text. Questions
+  for the INER experts: is a generic O acceptable for the INER-compatible
+  mode, and which printed table/page does the form actually name? See
+  [ADR-0016](../adr/0016-contraception-timing-mask.md).
 
 ## Statistics ruling
 

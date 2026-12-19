@@ -27,14 +27,15 @@ void main() {
     addTearDown(db.close);
   });
 
-  test('the schema version is 16 (the infertile-start table)', () async {
+  test('the schema version is 17 (infertile-start table and contraception '
+      'mask)', () async {
     final version = await db.customSelect('PRAGMA user_version').getSingle();
     expect(
       version.data['user_version'],
-      16,
+      17,
       reason:
           'v16 adds the infertile_start_entries table and its effective-day '
-          'unique index; existing tables are untouched',
+          'unique index; v17 adds the sex_contraception_timings column',
     );
   });
   group('incremental upgrade from an older schemaVersion', () {
@@ -90,13 +91,14 @@ void main() {
     /// the `custom_marks` column at all, so it is stripped from the
     /// replayed `cycle_entries` statement the same way (the migration's
     /// addColumn is what must create it). Per the documented history, the
-    /// remaining DDL of a v9/v10/v11/v12/v13/v14/v15-shaped file is the
+    /// remaining DDL of a v9/v10/v11/v12/v13/v14/v15/v16-shaped file is the
     /// current DDL — v9→v10 adds only `app_settings`, v10→v11 changes no
     /// SQL, v11→v12 touches only the bleeding column, the
     /// `measurement_methods` snapshot table is NEW in v13 (no pre-v13 file
     /// carries it), v13→v14 adds only `custom_marks`, v14→v15 changes no
-    /// SQL, and `infertile_start_entries` is NEW in v16 (no pre-v16 file
-    /// carries it).
+    /// SQL, `infertile_start_entries` is NEW in v16 (no pre-v16 file
+    /// carries it), and v16→v17 adds the `sex_contraception_timings` column
+    /// (no pre-v17 file carries it).
     /// These deltas are all the fixture controls. The seeded user data is
     /// written with raw SQL and explicit
     /// created_at/updated_at values so the rows are individually
@@ -112,18 +114,26 @@ void main() {
     }) async {
       // Pre-v14 files carry no custom_marks column: it is stripped from
       // the replayed DDL so the migration's addColumn is the step that
-      // creates it (same trick as the bleeding CHECK strip).
+      // creates it (same trick as the bleeding CHECK strip). Pre-v17 files
+      // likewise carry no sex_contraception_timings column: it is stripped
+      // so the v17 addColumn (or the pre-v12 table recreation) creates it.
       String cycleEntriesSql(String sql) {
         final bleedingStripped = sql.replaceAllMapped(
           RegExp(r'"bleeding" INTEGER[^,]*'),
           (_) => '"bleeding" INTEGER NOT NULL DEFAULT 0',
         );
-        return from < 14
+        final contraceptionStripped = from < 17
             ? bleedingStripped.replaceAll(
-                RegExp(r',\s*"custom_marks" TEXT[^,]*'),
+                RegExp(r',\s*"sex_contraception_timings" INTEGER[^,]*'),
                 '',
               )
             : bleedingStripped;
+        return from < 14
+            ? contraceptionStripped.replaceAll(
+                RegExp(r',\s*"custom_marks" TEXT[^,]*'),
+                '',
+              )
+            : contraceptionStripped;
       }
 
       final statements = [
@@ -205,6 +215,11 @@ void main() {
       expect(row.painBreast, isTrue);
       expect(row.painMittelschmerz, isFalse);
       expect(row.sexTimings, 5);
+      expect(
+        row.sexContraceptionTimings,
+        0,
+        reason: 'a pre-v17 row has no contraception recorded',
+      );
       expect(row.notes, 'seeded row');
       expect(
         dailyEntryFromDrift(row).customMarks,
@@ -221,6 +236,15 @@ void main() {
         isTrue,
         reason: 'the explicit updated_at survives the migration verbatim',
       );
+
+      // Whichever step ran (table recreation below v12, addColumn from v12),
+      // the sibling mask column exists after the upgrade.
+      final columns = [
+        for (final r
+            in await db.customSelect('PRAGMA table_info(cycle_entries)').get())
+          r.data['name']! as String,
+      ];
+      expect(columns, contains('sex_contraception_timings'));
 
       // The table recreation must not lose the unique index the EntriesDao
       // upsert path relies on.
@@ -510,6 +534,47 @@ void main() {
       );
       expect(stored, isNotNull);
       expect(stored!.days, 5);
+    });
+
+    test('a v16 file gains the sex_contraception_timings column in place '
+        'and rejects out-of-range masks', () async {
+      final db = await openMigrationFixture(16, withAppSettings: true);
+      await expectPreserved(db);
+
+      final raw = await db
+          .customSelect('SELECT sex_contraception_timings FROM cycle_entries')
+          .getSingle();
+      expect(
+        raw.data['sex_contraception_timings'],
+        0,
+        reason: 'the added column defaults to 0 on the migrated row',
+      );
+
+      await expectLater(
+        db.customStatement(
+          'UPDATE cycle_entries SET sex_contraception_timings = 8',
+        ),
+        throwsA(isA<Exception>()),
+        reason: 'the engine CHECK survives the incremental addColumn',
+      );
+
+      // The new column round-trips through the normal DAO immediately after
+      // the upgrade, overlap with sex_timings included.
+      await db.entriesDao.upsertDaily(
+        DailyEntry(
+          date: DateTime(2024, 10, 4),
+          bleeding: Bleeding.heavy,
+          sexTimings: SexTiming.morning.bit,
+          sexContraceptionTimings: 7,
+        ),
+      );
+      final row = (await db.entriesDao.entryFor(DateTime(2024, 10, 4)))!;
+      expect(row.sexTimings, 1);
+      expect(
+        row.sexContraceptionTimings,
+        7,
+        reason: 'the migrated file stores the whole sibling mask',
+      );
     });
 
     test('a pre-existing out-of-range bleeding row fails the migration '

@@ -16,12 +16,12 @@ import 'support/fixtures.dart';
 // vertically when the day column is narrower than the text (never dropped,
 // the narrow-space tradeoff), horizontal in wide columns (the clock lives
 // only in the row corner, never on the day cells),
-// the sex time slots (one X glyph per SET SexTiming bit, drawn at
-// that slot's third of the day column — multiple bits render multiple X
-// marks), the letter-coded pain flag B (breast, in the notes band's pain
-// row) and M (Mittelschmerz, inside the plot below the mucus
-// letters). Days without
-// the respective fact render nothing.
+// the sex glyph slots (one glyph per timing recorded in either mask — X for
+// full intercourse, O for contraception-only, X winning an overlap — drawn
+// at that slot's third of the day column), the letter-coded pain flag B
+// (breast, in the notes band's pain row) and M (Mittelschmerz, inside the
+// plot below the mucus letters). Days without the respective fact render
+// nothing.
 
 // Seven-plus-one chart days:
 //  0: temperature WITH a recorded measurement time (6:30) -> clock glyph
@@ -330,6 +330,60 @@ void main() {
       findsOneWidget,
       reason: 'a single recorded slot renders exactly one X',
     );
+  });
+
+  testWidgets('a contraception-only day renders O in its sex slot box; an '
+      'overlap day renders X there', (tester) async {
+    await pumpChart(
+      tester,
+      chartHarness(
+        entries: [
+          DailyEntry(date: septSevenDay(0), bbtC: 36.4),
+          DailyEntry(
+            date: septSevenDay(1),
+            sexContraceptionTimings: SexTiming.morning.bit,
+          ),
+          DailyEntry(
+            date: septSevenDay(2),
+            sexTimings: SexTiming.midday.bit,
+            sexContraceptionTimings: SexTiming.midday.bit,
+          ),
+        ],
+      ),
+    );
+
+    final contraception = find.byKey(const ValueKey('inPlotSex-1-morning'));
+    final overlap = find.byKey(const ValueKey('inPlotSex-2-midday'));
+    expect(
+      tester.widget<Text>(contraception).data,
+      'O',
+      reason: 'a contraception-only timing renders the O glyph',
+    );
+    expect(
+      tester.widget<Text>(overlap).data,
+      'X',
+      reason: 'overlap at one timing resolves to X',
+    );
+
+    List<String> glyphsOnDay(int day) => [
+      for (final text in tester.widgetList<Text>(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Text &&
+              widget.key is ValueKey<String> &&
+              (widget.key! as ValueKey<String>).value.startsWith(
+                'inPlotSex-$day-',
+              ),
+        ),
+      ))
+        text.data!,
+    ];
+    expect(glyphsOnDay(1), [
+      'O',
+    ], reason: 'the contraception-only day keeps its single O glyph');
+    expect(glyphsOnDay(2), [
+      'X',
+    ], reason: 'the overlap day draws exactly one X glyph and no O');
   });
 
   testWidgets('pain renders B in its band row; Mittelschmerz renders M '
