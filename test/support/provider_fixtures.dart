@@ -121,6 +121,18 @@ class _FixedObserved extends ObservedCyclesOutsideAppNotifier {
   int build() => seed;
 }
 
+Override evaluatedCyclesPin(int value) => evaluatedCyclesOutsideAppProvider
+    .overrideWith(() => _FixedEvaluatedCycles(value));
+
+class _FixedEvaluatedCycles extends EvaluatedCyclesOutsideAppNotifier {
+  _FixedEvaluatedCycles(this.seed);
+
+  final int seed;
+
+  @override
+  int build() => seed;
+}
+
 Override paperShortestPin(int? value) => shortestCycleLengthOutsideAppProvider
     .overrideWith(() => _FixedShortest(value));
 

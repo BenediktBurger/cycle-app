@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
+import '../section_header.dart';
 
 /// The integer field of the settings pane's integer cards: free-text entry
 /// validated per keystroke against "whole number >= [minValue]" — a valid
@@ -131,9 +132,9 @@ final class _NonNegativeIntegerFieldState
 }
 
 // --- paper history: the cycles outside this app --------------
-// The three facts a user observed OUTSIDE this app (cycle count,
-// shortest cycle, earliest first higher) are one migration story
-// and feed statistics and the PDF export.
+// Observed cycles, shortest cycle and earliest first higher feed statistics
+// and the PDF export; evaluated cycles outside feed only the
+// beginning-of-cycle rule check.
 final class PaperHistoryCard extends ConsumerWidget {
   const PaperHistoryCard({super.key});
 
@@ -147,9 +148,10 @@ final class PaperHistoryCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              l10n.settingsPaperHistory,
-              style: Theme.of(context).textTheme.titleSmall,
+            SectionHeader(
+              title: l10n.settingsPaperHistory,
+              info: l10n.settingsPaperHistoryInfo,
+              infoKey: const ValueKey('paperHistoryInfo'),
             ),
             const SizedBox(height: 8),
             Text(
@@ -168,9 +170,15 @@ final class PaperHistoryCard extends ConsumerWidget {
                   .set(value!),
             ),
             const SizedBox(height: 8),
-            Text(
-              l10n.settingsObservedCyclesOutsideAppHelper,
-              style: Theme.of(context).textTheme.bodySmall,
+            _NonNegativeIntegerField(
+              fieldKey: const ValueKey('evaluatedCyclesOutsideAppField'),
+              errorKey: const ValueKey('evaluatedCyclesOutsideAppFieldError'),
+              errorText: l10n.settingsEvaluatedCyclesOutsideAppError,
+              initialValue: ref.watch(evaluatedCyclesOutsideAppProvider),
+              labelText: l10n.settingsEvaluatedCyclesOutsideApp,
+              onChanged: (value) => ref
+                  .read(evaluatedCyclesOutsideAppProvider.notifier)
+                  .set(value!),
             ),
             const SizedBox(height: 8),
             _NonNegativeIntegerField(

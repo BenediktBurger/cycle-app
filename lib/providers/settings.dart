@@ -96,6 +96,23 @@ class ObservedCyclesOutsideAppNotifier
   void set(int value) => state = value;
 }
 
+/// The count of cycles the user evaluated OUTSIDE this app (NER-evaluated
+/// temperature curve and S on paper), explicitly entered in the paper-history
+/// card. Feeds only the beginning-of-cycle rule check's evaluated-cycle count
+/// and outside-earliest fold — never the observed-cycle ordinals, statistics
+/// or PDF facts.
+///
+/// Persisted exactly as [localeProvider] (registrar-table entry below).
+@Riverpod(keepAlive: true)
+class EvaluatedCyclesOutsideAppNotifier
+    extends _$EvaluatedCyclesOutsideAppNotifier
+    implements SettableSetting<int> {
+  @override
+  int build() => 0;
+  @override
+  void set(int value) => state = value;
+}
+
 /// The shortest cycle's LENGTH IN DAYS (>= 1) observed outside this app
 /// (the paper-history family next to [observedCyclesOutsideApp]); null
 /// means "not given" — the value is optional. Statistics and the PDF
@@ -287,6 +304,13 @@ final _persistedSettings = <PersistedSetting>[
     untouched: 0,
     fromSnapshot: (snapshot) => snapshot.observedCyclesOutsideApp,
     persist: (store, value) => store.persistObservedCyclesOutsideApp(value),
+  ),
+  PersistedSetting.bind(
+    provider: evaluatedCyclesOutsideAppProvider,
+    notifier: evaluatedCyclesOutsideAppProvider.notifier,
+    untouched: 0,
+    fromSnapshot: (snapshot) => snapshot.evaluatedCyclesOutsideApp,
+    persist: (store, value) => store.persistEvaluatedCyclesOutsideApp(value),
   ),
   PersistedSetting.bind(
     provider: shortestCycleLengthOutsideAppProvider,

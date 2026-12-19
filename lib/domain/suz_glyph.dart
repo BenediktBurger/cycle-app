@@ -1,16 +1,15 @@
-// The user-placed „Sicher unfruchtbare Zeit“ glyph's shared anchoring
-// constants — pure Dart, NO Flutter imports (the cycle chart and the PDF
-// export both anchor the glyph in °C scale units, and the PDF generation
-// layer must stay free of material imports for the host smoke scripts,
+// Shared anchoring constants for the user-placed „Sicher unfruchtbare Zeit“
+// glyph and the beginning-of-cycle annotation lane — pure Dart, NO Flutter
+// imports (the chart and the PDF export anchor in °C scale units, and PDF
+// generation must stay material-free for the host smoke scripts,
 // tool/pdf_smoke.dart).
 //
-// The bar hangs DOWN from the temperature plot's top border by
-// [suzBarHangSpanDegrees] of the scale — exactly spanning the sex X row
-// and the arrow row, stopping short of the mucus glyph row — and the
-// right-pointing arrow glyph centers at [suzArrowTopInsetDegrees] below
-// that border, inside the hung band on the peak dot's row (a rare
-// same-column dot/arrow co-occurrence stays an accepted collision;
+// The vertical bars (the SUZ bar and the beginning-of-cycle limit tick) hang
+// DOWN from the plot's top border by [suzBarHangSpanDegrees]; the
+// right-pointing arrow and the beginning-of-cycle horizontal line center on
+// the shared annotation lane at [suzArrowTopInsetDegrees] below that border,
+// between the sex X row above and the mucus-peak row below.
 // TODO(user-review): both values are owner-eyeball rendering details, not
-// settled rules — no avoidance logic).
+// settled rules — no avoidance logic.
 const double suzBarHangSpanDegrees = 0.2;
-const double suzArrowTopInsetDegrees = 0.15;
+const double suzArrowTopInsetDegrees = 0.10;

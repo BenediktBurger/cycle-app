@@ -173,6 +173,59 @@ final class MeasurementMethodsProvider
 String _$measurementMethodsHash() =>
     r'da72cf769b6b6fffd0ba8079c6129da9db5cadce';
 
+/// Live stream of the "Unfruchtbare Zeit am Zyklusanfang" entries (as pure
+/// domain models). Re-emits on every write; consumers derive the per-cycle
+/// effective entry from it (effectiveInfertileStartEntry).
+
+@ProviderFor(infertileStartEntries)
+final infertileStartEntriesProvider = InfertileStartEntriesProvider._();
+
+/// Live stream of the "Unfruchtbare Zeit am Zyklusanfang" entries (as pure
+/// domain models). Re-emits on every write; consumers derive the per-cycle
+/// effective entry from it (effectiveInfertileStartEntry).
+
+final class InfertileStartEntriesProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<InfertileStartEntry>>,
+          List<InfertileStartEntry>,
+          Stream<List<InfertileStartEntry>>
+        >
+    with
+        $FutureModifier<List<InfertileStartEntry>>,
+        $StreamProvider<List<InfertileStartEntry>> {
+  /// Live stream of the "Unfruchtbare Zeit am Zyklusanfang" entries (as pure
+  /// domain models). Re-emits on every write; consumers derive the per-cycle
+  /// effective entry from it (effectiveInfertileStartEntry).
+  InfertileStartEntriesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'infertileStartEntriesProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$infertileStartEntriesHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<List<InfertileStartEntry>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<InfertileStartEntry>> create(Ref ref) {
+    return infertileStartEntries(ref);
+  }
+}
+
+String _$infertileStartEntriesHash() =>
+    r'ac22f9a600bb730922888a56d98b8b157159d999';
+
 /// The earliest moment the app tracked data: the minimum `createdAt` over
 /// entries and measurement-method snapshots. A marks-only database anchors at
 /// its earliest mark day because marks carry no timestamp.

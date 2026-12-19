@@ -58,6 +58,20 @@ void main() {
       },
     );
 
+    test(
+      'a legacy memory-basis setting row is ignored and left in place',
+      () async {
+        await seedRaw('infertileStart.memoryBasis', '"aboutFourWeeks"');
+
+        expect(await store.load(), PersistedSettings.defaults());
+        expect(
+          await db.settingsDao.readValue('infertileStart.memoryBasis'),
+          '"aboutFourWeeks"',
+          reason: 'no migration removes the schema-free legacy row',
+        );
+      },
+    );
+
     test('round-trips all three typed settings in one snapshot', () async {
       await store.persistLocale(const Locale('de'));
       await store.persistThemeMode(ThemeMode.dark);
@@ -226,6 +240,92 @@ void main() {
               'error and must not poison the count',
         );
       }
+    });
+  });
+
+  group('evaluated cycles outside the app (int >= 0)', () {
+    test('an empty table loads to 0', () async {
+      final snapshot = await store.load();
+      expect(snapshot.evaluatedCyclesOutsideApp, 0);
+    });
+
+    test('non-negative integers round-trip under the cyclesOutsideApp key; an '
+        'explicit 0 row is kept', () async {
+      expect(
+        SettingKeys.evaluatedCyclesOutsideApp,
+        'cyclesOutsideApp.evaluatedCycles',
+      );
+
+      await store.persistEvaluatedCyclesOutsideApp(7);
+      expect(
+        await store.readSetting(SettingKeys.evaluatedCyclesOutsideApp),
+        7,
+        reason: 'the value column stores the plain JSON integer',
+      );
+      expect((await store.load()).evaluatedCyclesOutsideApp, 7);
+
+      await store.persistEvaluatedCyclesOutsideApp(0);
+      expect(
+        await store.readSetting(SettingKeys.evaluatedCyclesOutsideApp),
+        0,
+        reason: 'an explicit default row is kept',
+      );
+      expect(
+        (await store.load()).evaluatedCyclesOutsideApp,
+        0,
+        reason: 'an explicit 0 reads back as the default count',
+      );
+    });
+
+    test(
+      'negative counts are rejected and leave the stored row untouched',
+      () async {
+        await store.persistEvaluatedCyclesOutsideApp(4);
+        expect(
+          () => store.persistEvaluatedCyclesOutsideApp(-1),
+          throwsArgumentError,
+        );
+        expect(
+          await store.readSetting(SettingKeys.evaluatedCyclesOutsideApp),
+          4,
+        );
+      },
+    );
+
+    test('non-integer, negative and corrupt rows fall back to 0', () async {
+      await store.persistObservedCyclesOutsideApp(3);
+      for (final raw in [
+        '"3"', // JSON string, not an integer
+        '2.5', // JSON double
+        '-1', // outside the allowed range (int >= 0)
+        'true', // JSON bool
+        'garbage{', // not JSON at all
+      ]) {
+        await seedRaw(SettingKeys.evaluatedCyclesOutsideApp, raw);
+        final snapshot = await store.load();
+        expect(
+          snapshot.evaluatedCyclesOutsideApp,
+          0,
+          reason:
+              'corrupt/negative stored value "$raw" must not surface an '
+              'error and must not poison the count',
+        );
+        expect(
+          snapshot.observedCyclesOutsideApp,
+          3,
+          reason: 'a corrupt evaluated row degrades only its own key',
+        );
+      }
+    });
+
+    test('snapshots differing only in evaluated cycles are unequal', () {
+      const defaults = PersistedSettings.defaults();
+      const other = PersistedSettings(evaluatedCyclesOutsideApp: 2);
+      expect(other == defaults, isFalse);
+      expect(
+        other.hashCode,
+        const PersistedSettings(evaluatedCyclesOutsideApp: 2).hashCode,
+      );
     });
   });
 

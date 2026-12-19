@@ -12,6 +12,10 @@
 //    shared helper tryMethodSnapshotFromExport rejects are skipped and
 //    counted (a foreign `method` token cannot pass the NOT NULL CHECK —
 //    no coercion exists to tolerate).
+//  - infertile-start entries: overwritten by effective day via
+//    InfertileStartEntriesDao.upsertByDate (the entries merge rule); rows
+//    rejected by the shared helper tryInfertileStartEntryFromExport are
+//    skipped and counted.
 //  - custom category definitions: name-keyed merge into the definitions row
 //    the device holds — a colliding name keeps its stored position and
 //    unions its labels, the document's visibility wins, unknown names
@@ -68,6 +72,10 @@ Future<ExportBlob> exportDatabaseToBlob(CycleDatabase db) async {
       // tryParseMeasurementRoute — a corrupt stored token fails loudly
       // instead of exporting a value no reader can parse back.
       measurementSnapshotFromDrift(m),
+  ];
+  final infertileStarts = [
+    for (final e in await db.infertileStartEntriesDao.allEntries())
+      infertileStartEntryFromDrift(e),
   ];
 
   return ExportBlob(
@@ -137,6 +145,10 @@ Future<ExportBlob> exportDatabaseToBlob(CycleDatabase db) async {
           if (s.thermometer != null) 'thermometer': s.thermometer,
         },
     ],
+    infertileStarts: [
+      for (final entry in infertileStarts)
+        infertileStartEntryToExportRow(entry),
+    ],
   );
 }
 
@@ -161,6 +173,7 @@ Future<ImportSummary> planDatabaseImport(CycleDatabase db, String raw) async {
     existingEntryKeys: existing.entryKeys,
     existingMarkKeys: existing.markKeys,
     existingMethodKeys: existing.methodKeys,
+    existingInfertileStartKeys: existing.infertileStartKeys,
     existingCustomCategories: existing.customCategories,
   );
 }
@@ -188,6 +201,7 @@ Future<ImportSummary> importJsonToDatabase(CycleDatabase db, String raw) async {
         existingEntryKeys: existing.entryKeys,
         existingMarkKeys: existing.markKeys,
         existingMethodKeys: existing.methodKeys,
+        existingInfertileStartKeys: existing.infertileStartKeys,
         existingCustomCategories: existing.customCategories,
       );
 
@@ -273,7 +287,24 @@ Future<ImportSummary> importJsonToDatabase(CycleDatabase db, String raw) async {
         );
       }
 
-      // 4) Category definitions — the plan's merged list, written only on a
+      // 4) Infertile-start entries in document order, effective-day-keyed
+      //    overwrite. The shared helper is the same row gate as the planner;
+      //    the seen key only consumes valid rows so counted == written.
+      final seenInfertileStartKeys = <String>{};
+      for (final row in doc.infertileStarts) {
+        final entry = tryInfertileStartEntryFromExport(row);
+        if (entry == null) continue;
+        final key = importInfertileStartKey(formatIsoDay(entry.effectiveFrom));
+        if (!seenInfertileStartKeys.add(key)) continue; // duplicate: first wins
+        await db.infertileStartEntriesDao.upsertByDate(
+          effectiveFrom: entry.effectiveFrom,
+          days: entry.days,
+          note: entry.note,
+          ruleAtEntry: entry.ruleAtEntry,
+        );
+      }
+
+      // 5) Category definitions — the plan's merged list, written only on a
       //    change (see the import semantics above). The literal key mirrors
       //    SettingKeys.customDiaryCategories (see exportDatabaseToBlob).
       if (summary.customCategoriesChanged) {
@@ -319,12 +350,14 @@ final class _Existing {
     this.entryKeys,
     this.markKeys,
     this.methodKeys,
+    this.infertileStartKeys,
     this.customCategories,
   );
 
   final Set<String> entryKeys;
   final Set<String> markKeys;
   final Set<String> methodKeys;
+  final Set<String> infertileStartKeys;
   final List<CustomCategory> customCategories;
 }
 
@@ -332,6 +365,7 @@ Future<_Existing> _existingKeys(CycleDatabase db) async {
   final entries = await db.entriesDao.allEntries();
   final marks = await db.marksDao.allMarks();
   final methods = await db.measurementMethodsDao.allSnapshots();
+  final infertileStarts = await db.infertileStartEntriesDao.allEntries();
   final definitions = _storedCategoryRows(
     await db.settingsDao.readValue('customDiaryCategories'),
   );
@@ -343,6 +377,10 @@ Future<_Existing> _existingKeys(CycleDatabase db) async {
         importMarkKey(formatIsoDay(m.entryDate), m.markType),
     },
     {for (final m in methods) importMethodKey(formatIsoDay(m.date))},
+    {
+      for (final e in infertileStarts)
+        importInfertileStartKey(formatIsoDay(e.effectiveFrom)),
+    },
     [for (final row in definitions) CustomCategory.fromJson(row)],
   );
 }

@@ -1,7 +1,7 @@
 // Widget tests of the cycle ordinal on the cycle chart: every cycle
 // boundary day (the same isCycleBoundary predicate that draws the thick
 // separator line) renders the "Cycle N" ordinal as an in-plot badge on the
-// mucus-peak row, pinned to the cycle's first column, with N shifted by the
+// mucus-sign row, pinned to the cycle's first column, with N shifted by the
 // persisted "cycles observed outside this app" setting. The leading
 // pre-mark group carries no ordinal (the shared ordinal rule,
 // lib/domain/cycle_grouping.dart — the evaluation table numbers through the
@@ -14,8 +14,8 @@ import 'package:cycle_app/domain/marks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'support/fixtures.dart';
 import 'support/chart_pump.dart';
+import 'support/fixtures.dart';
 
 /// Twenty-one consecutive tracked days from 2026-01-01 with a repeating
 /// temperature run (the shared long-range fixture's first 21 days); the
@@ -57,7 +57,7 @@ void main() {
       findsOneWidget,
       reason:
           'the boundary day renders its ordinal label inside the plot '
-          'on the mucus-peak row',
+          'on the mucus-sign row',
     );
     expect(
       ordinalText(tester, 9),

@@ -78,6 +78,9 @@ import 'pdf_curve.dart';
 import 'pdf_layout.dart';
 import 'pdf_symbols.dart';
 
+part 'pdf_cycle_header.dart';
+part 'pdf_curve_paint.dart';
+
 /// Per-export generation options. `anonymized` is the per-export toggle:
 /// NOT persisted anywhere, it decides the identifying values' fate for
 /// THIS document only (see [pdfHeaderFacts]).
@@ -92,63 +95,6 @@ final class PdfExportOptions {
   /// generation time (tests may fix it through their stubs).
   final DateTime? exportDate;
 }
-
-/// The header facts as ready-to-label rows, one record per line: the pure
-/// mapping from model + per-cycle index + per-export anonymize toggle to
-/// the paper-form info (every missing value becomes the "—" convention).
-///
-/// The cumulative facts are read at [cycleIndex] — the printed cycle's
-/// point of view, never the whole record's, so a page shows the state as
-/// of ITS cycle (print idempotency). The anonymized mapping hides name and
-/// birth date and adds the marker line; the OBSERVATION WINDOW is NOT
-/// anonymized — it belongs to the evaluation, not the person.
-List<({String label, String value})> pdfHeaderFacts({
-  required PdfExportModel model,
-  required bool anonymized,
-  required int cycleIndex,
-  ({DateTime first, DateTime last})? cycleWindow,
-}) {
-  final birthDate = model.birthDate == null
-      ? null
-      : _formatDate(DateOnly.normalize(model.birthDate!));
-  final earliest = model.earliestFirstHigherCycleDays[cycleIndex];
-  final shortest = model.shortestCycleLengths[cycleIndex];
-  // A model with fewer facts than cycles indexes past the list — that
-  // page reads as "—", never throws.
-  final method = cycleIndex < model.measurementMethods.length
-      ? model.measurementMethods[cycleIndex]
-      : null;
-  return [
-    if (anonymized) (label: 'Anonymisierung', value: 'anonymisiert'),
-    (label: 'Name', value: anonymized ? 'anonymisiert' : (model.name ?? '—')),
-    (label: 'Geburtsdatum', value: anonymized ? '—' : (birthDate ?? '—')),
-    (label: 'Beobachtete Zyklen', value: '${model.ordinalOf(cycleIndex)}'),
-    (
-      label: 'Kürzester Zyklus',
-      value: shortest == null ? '—' : '$shortest Tage',
-    ),
-    (
-      label: 'Früheste erste höhere Messung',
-      value: earliest == null ? '—' : 'Zyklustag $earliest',
-    ),
-    (
-      label: 'Messmethode',
-      value: method == null
-          ? '—'
-          : pdfMethodFactText(method.route, method.thermometer),
-    ),
-    if (cycleWindow != null)
-      (
-        label: 'Zykluszeitraum',
-        value:
-            '${_formatDate(DateOnly.normalize(cycleWindow.first))} – '
-            '${_formatDate(DateOnly.normalize(cycleWindow.last))}',
-      ),
-  ];
-}
-
-/// The app identifier printed in every page header (German wording).
-const String pdfAppIdentifier = 'Zyklus-App';
 
 /// The scaffold's rail legends — the pure pin-able strings the private row
 /// builders place into the left rail. The curve block has no caption row:
@@ -233,6 +179,9 @@ Future<List<int>> generatePdfBytes({
       range: model.temperatureRange,
       windowFirstIndex: window.firstDayIndex,
       windowDayCount: window.dayCount,
+      infertileLimitDay: window.cycleIndex < model.infertileLimitDays.length
+          ? model.infertileLimitDays[window.cycleIndex]
+          : null,
     );
     doc.addPage(
       pw.Page(
@@ -287,8 +236,6 @@ Future<List<int>> generatePdfBytes({
 /// height and the printable width (pdf_axis.dart) both key on it.
 const double pdfPageMargin = 28;
 
-/// The header block's fixed height, pt.
-const double pdfHeaderHeight = 58;
 const double _headerGap = 4;
 const double _dayNumberRowHeight = 10;
 const double _dateRowHeight = 14;
@@ -332,9 +279,6 @@ const double pdfLabelFontSize = 6.5;
 /// evaluation day numbers' tiny style).
 const double pdfTinyFontSize = 5.2;
 
-/// The header block's fact lines' ink size, pt.
-const double pdfHeaderFactFontSize = 6.4;
-
 /// The raised mucus quality token's ink size, pt.
 const double pdfMucusQualityFontSize = 4.8;
 
@@ -366,71 +310,6 @@ final PdfColor _paper = PdfColor.fromInt(0xFFFFFFFF);
 final PdfColor pdfWeekendShade = PdfColor.fromInt(0xFFE6E6E6);
 
 const pw.BorderSide _hairline = pw.BorderSide(width: 0.35);
-
-pw.Widget _cycleHeader({
-  required int ordinal,
-  required int pageInCycle,
-  required int pagesInCycle,
-  required DateTime exportDate,
-  required List<({String label, String value})> facts,
-}) {
-  const bold = pw.TextStyle(fontSize: 10.5);
-  const normal = pw.TextStyle(fontSize: pdfHeaderFactFontSize);
-  final continuation = pagesInCycle > 1
-      ? ' — Blatt ${pageInCycle + 1}/$pagesInCycle'
-      : '';
-  return pw.SizedBox(
-    height: pdfHeaderHeight,
-    child: pw.Row(
-      crossAxisAlignment: pw.CrossAxisAlignment.start,
-      children: [
-        pw.Expanded(
-          child: pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              pw.Text(pdfAppIdentifier, style: bold),
-              pw.SizedBox(height: 3),
-              pw.Text('Zyklus $ordinal$continuation', style: bold),
-              pw.SizedBox(height: 3),
-              pw.Text(
-                'Exportiert am ${_formatDate(exportDate)}',
-                style: normal,
-              ),
-            ],
-          ),
-        ),
-        pw.Expanded(child: _factColumns(facts)),
-      ],
-    ),
-  );
-}
-
-/// The header's fact lines, split into two side-by-side columns: a full
-/// page's fact set (7–8 lines incl. the anonymize marker) overflows the
-/// fixed header height as one stack — the pdf package paints a Column
-/// beyond (then past) a container's bounds and the last line drops off
-/// the sheet. The paper-form reading order flows down the left column
-/// then the right.
-pw.Widget _factColumns(List<({String label, String value})> facts) {
-  const normal = pw.TextStyle(fontSize: pdfHeaderFactFontSize);
-  final lines = [
-    for (final fact in facts)
-      pw.Text('${fact.label}: ${fact.value}', style: normal),
-  ];
-  final mid = (lines.length + 1) ~/ 2;
-  return pw.Row(
-    crossAxisAlignment: pw.CrossAxisAlignment.start,
-    children: [
-      for (final half in [lines.sublist(0, mid), lines.sublist(mid)])
-        pw.Expanded(
-          child: pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: half,
-          ),
-        ),
-    ],
-  );
-}
 
 /// One page window's paper-form scaffold. The raster is ALWAYS the full
 /// 40 columns (rail + columns), labels only in the window's columns —
@@ -1151,30 +1030,14 @@ void _paintCurveBlock(
       ..closePath()
       ..fillPath();
   }
+
+  if (drawing.infertileLimitColumn case final column?) {
+    _paintInfertileLimitLine(canvas, plotHeight, column);
+  }
 }
 
 double _columnCenterX(int windowColumn) =>
     (windowColumn + 0.5) * pdfColumnWidth;
-
-/// Fills a circle centered at (x, y) with the given radius.
-///
-/// SEMANTICS PIN: PdfGraphics.drawEllipse(x, y, radiusX, radiusY) draws an
-/// ellipse CENTERED on (x, y) with the two radii as HALF-axes —
-/// corner+size arithmetic drifts every circle off-center and double its
-/// size (pinned byte-level in test/pdf/pdf_circle_geometry_test.dart).
-void pdfFillCircle(PdfGraphics canvas, double x, double y, double radius) {
-  canvas
-    ..drawEllipse(x, y, radius, radius)
-    ..fillPath();
-}
-
-/// Strokes a circle centered at (x, y) with the given radius (see
-/// [pdfFillCircle] for the drawEllipse semantics pin).
-void pdfStrokeCircle(PdfGraphics canvas, double x, double y, double radius) {
-  canvas
-    ..drawEllipse(x, y, radius, radius)
-    ..strokePath();
-}
 
 /// The measurement-time row: the recorded time-of-day as a vertical
 /// "HH:mm" (the ~18 pt paper column cannot hold "08:33" lying down).
@@ -1369,11 +1232,3 @@ pw.Widget _rotatedTopText(String text) => pw.LayoutBuilder(
     );
   },
 );
-
-/// The German calendar-date format "24.12.1980" (no intl dependency — the
-/// document fixed its German wording).
-String _formatDate(DateTime date) => [
-  date.day.toString().padLeft(2, '0'),
-  date.month.toString().padLeft(2, '0'),
-  date.year.toString(),
-].join('.');

@@ -376,6 +376,92 @@ abstract class _$ObservedCyclesOutsideAppNotifier extends $Notifier<int> {
   }
 }
 
+/// The count of cycles the user evaluated OUTSIDE this app (NER-evaluated
+/// temperature curve and S on paper), explicitly entered in the paper-history
+/// card. Feeds only the beginning-of-cycle rule check's evaluated-cycle count
+/// and outside-earliest fold — never the observed-cycle ordinals, statistics
+/// or PDF facts.
+///
+/// Persisted exactly as [localeProvider] (registrar-table entry below).
+
+@ProviderFor(EvaluatedCyclesOutsideAppNotifier)
+final evaluatedCyclesOutsideAppProvider =
+    EvaluatedCyclesOutsideAppNotifierProvider._();
+
+/// The count of cycles the user evaluated OUTSIDE this app (NER-evaluated
+/// temperature curve and S on paper), explicitly entered in the paper-history
+/// card. Feeds only the beginning-of-cycle rule check's evaluated-cycle count
+/// and outside-earliest fold — never the observed-cycle ordinals, statistics
+/// or PDF facts.
+///
+/// Persisted exactly as [localeProvider] (registrar-table entry below).
+final class EvaluatedCyclesOutsideAppNotifierProvider
+    extends $NotifierProvider<EvaluatedCyclesOutsideAppNotifier, int> {
+  /// The count of cycles the user evaluated OUTSIDE this app (NER-evaluated
+  /// temperature curve and S on paper), explicitly entered in the paper-history
+  /// card. Feeds only the beginning-of-cycle rule check's evaluated-cycle count
+  /// and outside-earliest fold — never the observed-cycle ordinals, statistics
+  /// or PDF facts.
+  ///
+  /// Persisted exactly as [localeProvider] (registrar-table entry below).
+  EvaluatedCyclesOutsideAppNotifierProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'evaluatedCyclesOutsideAppProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() =>
+      _$evaluatedCyclesOutsideAppNotifierHash();
+
+  @$internal
+  @override
+  EvaluatedCyclesOutsideAppNotifier create() =>
+      EvaluatedCyclesOutsideAppNotifier();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(int value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<int>(value),
+    );
+  }
+}
+
+String _$evaluatedCyclesOutsideAppNotifierHash() =>
+    r'a9008476bb6a70947a84e767463f570f6f690f22';
+
+/// The count of cycles the user evaluated OUTSIDE this app (NER-evaluated
+/// temperature curve and S on paper), explicitly entered in the paper-history
+/// card. Feeds only the beginning-of-cycle rule check's evaluated-cycle count
+/// and outside-earliest fold — never the observed-cycle ordinals, statistics
+/// or PDF facts.
+///
+/// Persisted exactly as [localeProvider] (registrar-table entry below).
+
+abstract class _$EvaluatedCyclesOutsideAppNotifier extends $Notifier<int> {
+  int build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<int, int>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<int, int>,
+              int,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 /// The shortest cycle's LENGTH IN DAYS (>= 1) observed outside this app
 /// (the paper-history family next to [observedCyclesOutsideApp]); null
 /// means "not given" — the value is optional. Statistics and the PDF

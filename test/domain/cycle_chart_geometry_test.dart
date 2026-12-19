@@ -319,24 +319,31 @@ void main() {
   group('ordinalBadgeTop', () {
     const scale = CycleChartScale(min: 36, max: 38, plotHeight: 260);
 
-    test('a normal range centers the chip on the mucus-peak row', () {
+    test('a normal range centers the badge on the given row', () {
       expect(
-        ordinalBadgeTop(scale: scale, peakRowOffsetK: 0.15, badgeHeight: 14),
+        ordinalBadgeTop(scale: scale, rowCenterOffsetK: 0.15, badgeHeight: 14),
         closeTo(12.5, 1e-9),
+      );
+    });
+
+    test('the mucus-sign row centers the chip below the peak row', () {
+      expect(
+        ordinalBadgeTop(scale: scale, rowCenterOffsetK: 0.25, badgeHeight: 14),
+        closeTo(25.5, 1e-9),
       );
     });
 
     test('a degenerate range clamps the chip top inside the plot', () {
       const narrow = CycleChartScale(min: 37.9, max: 38, plotHeight: 260);
       expect(
-        ordinalBadgeTop(scale: narrow, peakRowOffsetK: 0.15, badgeHeight: 14),
+        ordinalBadgeTop(scale: narrow, rowCenterOffsetK: 0.15, badgeHeight: 14),
         246,
       );
     });
 
-    test('a peak above the scale max clamps the chip top to the plot top', () {
+    test('a row above the scale max clamps the chip top to the plot top', () {
       expect(
-        ordinalBadgeTop(scale: scale, peakRowOffsetK: -0.15, badgeHeight: 14),
+        ordinalBadgeTop(scale: scale, rowCenterOffsetK: -0.15, badgeHeight: 14),
         0,
       );
     });

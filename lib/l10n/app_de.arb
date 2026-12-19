@@ -470,16 +470,54 @@
   "@settingsObservedCyclesOutsideApp": {
     "description": "Settings card title for the count of cycles the user observed before using this app (e.g. on paper). It shifts the cycle ordinals on the cycle page."
   },
-  "settingsObservedCyclesOutsideAppHelper": "Wie viele Zyklen du vor dieser App beobachtet hast (z. B. auf Papier). Die Zyklus-Nummern auf der Zyklusseite fangen erst nach dieser Zahl an zu zählen.",
   "settingsObservedCyclesOutsideAppError": "Bitte eine ganze Zahl ≥ 0 eingeben",
   "settingsPaperHistory": "Papierhistorie (Zyklen außerhalb dieser App)",
-  "settingsPaperHistoryHelper": "Optional — Werte aus deinem Papierformular (oder einem früheren Tracker). Alle drei fließen in die Statistik und den PDF-Export ein.",
+  "settingsPaperHistoryHelper": "Optional — Werte aus deinem Papierformular (oder einem früheren Tracker).",
+  "settingsPaperHistoryInfo": "Hier trägst du Zyklen ein, die du außerhalb dieser App beobachtet hast – zum Beispiel auf Papier oder in einem früheren Tracker.\n\nBeobachtete Zyklen sind alle Zyklen, die du außerhalb der App notiert hast. Sie verschieben die Zyklusnummern in der App, fließen in Statistik und PDF-Export ein und zählen beim Vorschlag für die unfruchtbare Zeit am Zyklusanfang als abgeschlossene Zyklen. Der kürzeste Zyklus ist die kürzeste Zykluslänge in Tagen; die früheste erste höhere Messung ist der Zyklustag (ab 1 gezählt), an dem die erste umrandete höhere Messung nach dem Schleimhöhepunkt liegt. Beide fließen in Statistik und PDF-Export ein. Der kürzeste Zyklus wird außerdem für die Minus-20-Regel gebraucht: Fehlt er, obwohl du beobachtete Zyklen außerhalb eingetragen hast, kann die App den kürzesten Zyklus nicht kennen.\n\nAusgewertet sind nur Zyklen, die du selbst nach der Natürlichen Empfängnisregelung (NER) ausgewertet hast – mit einer Temperaturkurve und einem S in deinem Papierformular. Ein beobachteter Zyklus ist nicht automatisch auch ausgewertet; die App leitet das nicht aus anderen Angaben ab. Ausgewertete Zyklen außerhalb der App fließen in die Hinweise zur unfruchtbaren Zeit am Zyklusanfang ein und zählen mit, wenn die Modifizierte Döring-Regel (MDR) ab zwölf ausgewerteten Zyklen greift. Für die MDR-Regel wird die früheste erste höhere Messung außerhalb nur gebraucht, wenn du ausgewertete Zyklen außerhalb der App einträgst. Fehlt sie dann, kann die App den MDR-Wert nicht berechnen.",
+  "settingsEvaluatedCyclesOutsideApp": "Ausgewertete Zyklen außerhalb dieser App",
+  "settingsEvaluatedCyclesOutsideAppError": "Bitte eine ganze Zahl ≥ 0 eingeben",
+  "settingsInfertileStartTitle": "Unfruchtbare Zeit am Zyklusanfang",
+  "settingsInfertileStartSafetyHint": "Die App unterstützt dich mit Hinweisen, entscheidet aber nicht. Die unfruchtbare Zeit am Zyklusanfang ist nach den NER-Regeln nicht 100 % sicher.",
+  "settingsInfertileStartInfo": "Hier legst du fest, wie viele Tage du am Anfang eines Zyklus als unfruchtbar annimmst. Die App unterstützt dich mit Hinweisen, entscheidet aber nicht: Die unfruchtbare Zeit am Zyklusanfang ist nach den NER-Regeln nicht 100 % sicher.\n\nDie Hinweise basieren auf MDR · Minus-20 · 6-Tage.\n\nDie Modifizierte Döring-Regel (MDR) gilt ab zwölf ausgewerteten Zyklen – also Zyklen, die du selbst nach der Natürlichen Empfängnisregelung (NER) mit einer Temperaturkurve und einem S ausgewertet hast. Sie nutzt die früheste erste höhere Messung – den frühesten Zyklustag, an dem die erste umrandete höhere Messung nach dem Schleimhöhepunkt liegt. Zyklen außerhalb der App zählen dabei nur, wenn du sie in der Papierhistorie einträgst; beobachtete Zyklen außerhalb der App sind nie automatisch ausgewertet.\n\nDie Minus-20-Regel gilt ab zwölf abgeschlossenen Zyklen (früheren Zyklen) und nutzt den kürzesten Zyklus, also die kürzeste Zykluslänge in Tagen. Beobachtete Zyklen außerhalb der App zählen als abgeschlossene Zyklen; der kürzeste Zyklus außerhalb fließt mit ein.\n\nDie 6-Tage-Regel begrenzt die Minus-20-Regel auf höchstens sechs Tage; die Modifizierte Döring-Regel (MDR) kann mehr als sechs Tage ergeben.\n\nFehlen nötige Angaben zu Zyklen außerhalb der App, kann die App die betroffene Regel nicht anwenden; dann greift eine andere Regel oder sie zeigt keinen berechneten Vorschlag.",
+  "settingsInfertileStartRuleHelper": "Wie viele Tage du am Anfang eines Zyklus als unfruchtbar annimmst – basierend auf MDR · Minus-20 · 6-Tage. Die App unterstützt dich mit Hinweisen, entscheidet aber nicht. Die unfruchtbare Zeit am Zyklusanfang ist nach den NER-Regeln nicht 100 % sicher.",
+  "settingsInfertileStartCurrentValue": "Aktueller Wert: {value}",
+  "settingsInfertileStartNoteSuffix": "({note})",
+  "settingsInfertileStartCurrentNoEntry": "Aktueller Wert: Kein Eintrag",
+  "settingsInfertileStartCurrentNoCycle": "Aktueller Wert: Noch kein Zyklus vorhanden.",
+  "settingsInfertileStartValidSince": "Gültig seit {date}",
+  "settingsInfertileStartDays": "{days, plural, =1{1 Tag} other{{days} Tage}}",
+  "settingsInfertileStartRuleDoring": "Modifizierte Döring-Regel (MDR)",
+  "settingsInfertileStartRuleMinus20": "Minus-20-Regel",
+  "settingsInfertileStartRuleSixDay": "6-Tage-Regel",
+  "settingsInfertileStartRuleNotEstablished": "nicht gesichert",
+  "settingsInfertileStartRuleBound": "{bound, plural, =1{höchstens 1 Tag} other{höchstens {bound} Tage}}",
+  "settingsInfertileStartHistoryTitle": "Verlauf",
+  "settingsInfertileStartHistoryEmpty": "Noch keine Einträge.",
+  "settingsInfertileStartHistoryStoredRule": "Beim Speichern: {rule}",
+  "settingsInfertileStartLiveRuleCheck": "Berechneter Vorschlag: {rule}",
+  "settingsInfertileStartWarning": "Gespeicherter Wert: {days} — über dem berechneten Vorschlag ({rule}). Der Wert bleibt unverändert erhalten.",
+  "settingsInfertileStartAdd": "Eintrag hinzufügen",
+  "settingsInfertileStartAddNew": "Neuen Eintrag anlegen",
+  "settingsInfertileStartEdit": "Eintrag bearbeiten",
+  "settingsInfertileStartDelete": "Eintrag löschen",
+  "settingsInfertileStartEffectiveFrom": "Gültig ab",
+  "settingsInfertileStartDaysLabel": "Tage",
+  "settingsInfertileStartNoteLabel": "Notiz (Begründung)",
+  "settingsInfertileStartDaysError": "Bitte eine ganze Zahl von 0 bis {max} eingeben",
+  "settingsInfertileStartPreviewGoverned": "Gilt ab Zyklusbeginn {date}",
+  "settingsInfertileStartPreviewNoCycleYet": "Für dieses Datum ist noch kein aufgezeichneter Zyklus gültig — der Eintrag gilt nur für Zyklen, die an oder nach seinem Gültigkeitsdatum beginnen, sofern kein neuerer Eintrag vorgeht.",
+  "settingsInfertileStartPreviewCovered": "Ein neuerer Eintrag überdeckt die Zyklen ab diesem Datum.",
+  "settingsInfertileStartPreviewPastWarning": "Diese Änderung betrifft vergangene Zyklen — frühere Diagramme und PDFs können sich ändern.",
+  "settingsInfertileStartReplaceTitle": "Eintrag ersetzen?",
+  "settingsInfertileStartReplaceBody": "Für dieses Datum gibt es bereits einen Eintrag. Beim Speichern wird er ersetzt.",
+  "settingsInfertileStartReplaceConfirm": "Ersetzen",
+  "settingsInfertileStartDialogWarning": "{days} — über dem berechneten Vorschlag ({rule}). Du kannst den Wert unverändert speichern.",
   "settingsPaperShortestCycleLength": "Kürzester Zyklus",
   "settingsPaperShortestCycleLengthError": "Bitte eine ganze Zahl ≥ 1 eingeben",
-  "settingsPaperShortestCycleLengthHelper": "Der kürzeste Zyklus aus deinem Papierformular, als Länge in Tagen.",
+  "settingsPaperShortestCycleLengthHelper": "Länge in Tagen.",
   "settingsPaperEarliestFirstHigher": "Früheste erste höhere Messung",
   "settingsPaperEarliestFirstHigherError": "Bitte eine ganze Zahl ≥ 1 eingeben",
-  "settingsPaperEarliestFirstHigherHelper": "Die früheste erste höhere Messung aus deinem Papierformular, als Zyklustag (Zählung ab 1).",
+  "settingsPaperEarliestFirstHigherHelper": "Zyklustag (Zählung ab 1).",
   "cycleOrdinal": "Zyklus {n}",
   "@cycleOrdinal": {
     "placeholders": {
@@ -597,12 +635,12 @@
   },
   "settingsDeleteData": "Daten löschen",
   "@settingsDeleteData": {
-    "description": "Title of the danger-tinted card that wipes ALL tracked data (entries + marks + method snapshots) after an explicit confirmation; settings and the onboarding flag survive by design."
+    "description": "Title of the danger-tinted card that wipes ALL tracked data (entries + marks + method snapshots + infertile-start entries) after an explicit confirmation; settings and the onboarding flag survive by design."
   },
-  "settingsDeleteDataNote": "Entfernt alle Tagebucheinträge, Markierungen und Messmethoden. Deine Einstellungen bleiben erhalten. Wenn du die Daten behalten willst: vorher exportieren (siehe Export).",
+  "settingsDeleteDataNote": "Entfernt alle Tagebucheinträge, Markierungen, Messmethoden und Einträge zur unfruchtbaren Zeit. Deine Einstellungen bleiben erhalten. Wenn du die Daten behalten willst: vorher exportieren (siehe Export).",
   "settingsDeleteDataButton": "Alle Daten löschen …",
   "deleteDataDialogTitle": "Daten löschen?",
-  "deleteDataDialogBody": "Es werden {entries, plural, =1{1 Tagebucheintrag} other{{entries} Tagebucheinträge}}, {marks, plural, =1{1 Markierung} other{{marks} Markierungen}} und {methods, plural, =1{1 Messmethode} other{{methods} Messmethoden}} gelöscht. Einstellungen bleiben erhalten. Wenn du die Daten behalten willst: vorher exportieren (siehe Export).",
+  "deleteDataDialogBody": "Es werden {entries, plural, =1{1 Tagebucheintrag} other{{entries} Tagebucheinträge}}, {marks, plural, =1{1 Markierung} other{{marks} Markierungen}}, {methods, plural, =1{1 Messmethode} other{{methods} Messmethoden}} und {infertileStarts, plural, =1{1 Eintrag zur unfruchtbaren Zeit} other{{infertileStarts} Einträge zur unfruchtbaren Zeit}} gelöscht. Einstellungen bleiben erhalten. Wenn du die Daten behalten willst: vorher exportieren (siehe Export).",
   "@deleteDataDialogBody": {
     "placeholders": {
       "entries": {
@@ -613,11 +651,14 @@
       },
       "methods": {
         "type": "int"
+      },
+      "infertileStarts": {
+        "type": "int"
       }
     }
   },
   "deleteDataConfirm": "Löschen",
-  "deleteDataDone": "{entries, plural, =1{1 Tagebucheintrag} other{{entries} Tagebucheinträge}}, {marks, plural, =1{1 Markierung} other{{marks} Markierungen}} und {methods, plural, =1{1 Messmethode} other{{methods} Messmethoden}} gelöscht.",
+  "deleteDataDone": "{entries, plural, =1{1 Tagebucheintrag} other{{entries} Tagebucheinträge}}, {marks, plural, =1{1 Markierung} other{{marks} Markierungen}}, {methods, plural, =1{1 Messmethode} other{{methods} Messmethoden}} und {infertileStarts, plural, =1{1 Eintrag zur unfruchtbaren Zeit} other{{infertileStarts} Einträge zur unfruchtbaren Zeit}} gelöscht.",
   "@deleteDataDone": {
     "placeholders": {
       "entries": {
@@ -627,6 +668,9 @@
         "type": "int"
       },
       "methods": {
+        "type": "int"
+      },
+      "infertileStarts": {
         "type": "int"
       }
     }
@@ -892,7 +936,7 @@
   "importApply": "Import durchführen",
   "importInvalid": "Ungültiges Dokument (kein gültiger cycle-app-Export).",
   "importFailed": "Import fehlgeschlagen — die Daten wurden nicht geändert.",
-  "importSummary": "{newDays, plural, =1{1 Tag} other{{newDays} Tage}} neu, {overwritten, plural, =1{1 Tag} other{{overwritten} Tage}} überschrieben, {duplicates, plural, =1{1 doppelte Zeile} other{{duplicates} doppelte Zeilen}} im Dokument, {invalid, plural, =1{1 ungültige Zeile} other{{invalid} ungültige Zeilen}}, {newMarks, plural, =1{1 Markierung} other{{newMarks} Markierungen}} neu, {skipped, plural, =1{1 Markierung} other{{skipped} Markierungen}} übersprungen, {newMethods, plural, =1{1 Methode} other{{newMethods} Methoden}} neu, {methodsOverwritten, plural, =1{1 Methode} other{{methodsOverwritten} Methoden}} überschrieben.",
+  "importSummary": "{newDays, plural, =1{1 Tag} other{{newDays} Tage}} neu, {overwritten, plural, =1{1 Tag} other{{overwritten} Tage}} überschrieben, {duplicates, plural, =1{1 doppelte Zeile} other{{duplicates} doppelte Zeilen}} im Dokument, {invalid, plural, =1{1 ungültige Zeile} other{{invalid} ungültige Zeilen}}, {newMarks, plural, =1{1 Markierung} other{{newMarks} Markierungen}} neu, {skipped, plural, =1{1 Markierung} other{{skipped} Markierungen}} übersprungen, {newMethods, plural, =1{1 Methode} other{{newMethods} Methoden}} neu, {methodsOverwritten, plural, =1{1 Methode} other{{methodsOverwritten} Methoden}} überschrieben, {newInfertileStarts, plural, =1{1 Eintrag zur unfruchtbaren Zeit} other{{newInfertileStarts} Einträge zur unfruchtbaren Zeit}} neu, {infertileStartsOverwritten, plural, =1{1 Eintrag zur unfruchtbaren Zeit} other{{infertileStartsOverwritten} Einträge zur unfruchtbaren Zeit}} überschrieben, {infertileStartsInvalid, plural, =1{1 ungültiger Eintrag zur unfruchtbaren Zeit} other{{infertileStartsInvalid} ungültige Einträge zur unfruchtbaren Zeit}}, {infertileStartsDuplicates, plural, =1{1 doppelter Eintrag zur unfruchtbaren Zeit} other{{infertileStartsDuplicates} doppelte Einträge zur unfruchtbaren Zeit}} im Dokument.",
   "importEmpty": "Import: nichts zu ändern (Dokument leer oder bereits identisch).",
   "importOverwriteWarning": "{days, plural, =1{1 Tag wird überschrieben.} other{{days} Tage werden überschrieben.}}",
   "@importOverwriteWarning": {
@@ -990,6 +1034,9 @@
     "description": "Tooltip/semantics label of the close button on the non-modal day options panel below the cycle chart."
   },
   "cycleLegendIgnoreTemperature": "Temperatur ignoriert (heller gezeichnet)",
+  "cycleInfertileStartWarningOverBound": "Warnung: länger als der berechnete Vorschlag",
+  "cycleInfertileStartWarningClamped": "Warnung: reicht über das Zyklusende hinaus",
+  "cycleInfertileStartWarningClampedAndOverBound": "Warnung: reicht über das Zyklusende hinaus und ist länger als der berechnete Vorschlag",
   "statisticsShortest": "Kürzester",
   "methodDialogTitle": "Messmethode",
   "@methodDialogTitle": {
@@ -1021,7 +1068,7 @@
         "type": "String"
       }
     },
-    "description": "Tooltip- und Semantics-Label der Info-Schaltfläche an einer Abschnittsüberschrift des Tagebuch-Eingabeformulars; als {topic} wird der jeweilige Abschnittstitel eingesetzt."
+    "description": "Tooltip- und Semantics-Label der Info-Schaltfläche an einer Abschnitts- oder Kartenüberschrift (Tagebuch-Eingabeformular und Einstellungen); als {topic} wird der jeweilige Titel eingesetzt."
   },
   "termCervix": "Muttermund",
   "@termCervix": {

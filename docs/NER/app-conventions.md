@@ -95,6 +95,34 @@ every rule detail of the book has been audited page by page.
   start (through the last tracked day for the trailing cycle), the marked
   day included; a rise-only cycle feeds this card. See “Statistics ruling”
   below.
+- **Unfruchtbare Zeit am Zyklusanfang**: user-authored effective-dated
+  history; a cycle is governed by the latest entry whose effective date is
+  at or before the cycle's start date (same day counts; a mid-cycle date
+  waits for the next cycle). Rule selection reads only mark-opened cycles
+  strictly before the governed cycle in observation order — the governed
+  cycle's own first circled higher measurement is excluded and feeds the
+  next cycle. Rule selection is data-based with no remembered-cycle-length
+  setting. Modifizierte Döring-Regel (MDR) takes precedence at twelve
+  evaluated cycles with known `E`; evaluated cycles are in-app evaluated
+  mark-opened cycles plus the explicitly entered paper-history count
+  (`evaluatedCyclesOutsideApp`), and evaluated outside cycles feed the
+  beginning-of-cycle infertility hints. Döring's `E` folds in
+  the outside earliest first-higher day (`minRecordedFact`) only when
+  evaluated cycles outside are entered; if evaluated outside cycles exist
+  but that day is missing, `E` stays unknown and Döring does not fire. The
+  Minus-20-Regel uses completed cycles (in-app mark-opened cycles plus
+  observed cycles outside) and the shortest cycle, and its result is capped
+  at 6 days; twelve completed cycles all at least 26 days therefore yield
+  the 6-day bound through the capped Minus-20 result (the stored/exported
+  `sixDay` token is legacy read/display only and is never produced by a new
+  evaluation). Otherwise no bound is established — never a silent 6-day
+  assumption. Settings copy presents the app as hint-only — it gives hints
+  but does not decide — states that beginning-of-cycle infertile time is
+  not 100% safe, shows only the stored day count on the current-value line,
+  and lets the calculated suggestion carry the rule; the suggestion,
+  warnings and saved history use the full localized Döring name (de
+  „Modifizierte Döring-Regel (MDR)“, en „Modified Döring rule (MDR)“) while
+  the helper keeps the compact `MDR · Minus-20 · 6-Tage` rule list.
 
 ## Implementation map
 
@@ -114,6 +142,9 @@ every rule detail of the book has been audited page by page.
 | computed „sicher unfruchtbare Zeit“ trigger | `suzBegins` / `cycleSheetSuzSuggestion*`                                                                    |
 | statistics earliest first higher            | `earliestFirstHigherCycleDay` / `firstCircledCandidateDay`                                                  |
 | statistics high-phase duration              | `cycleFacts` / `CycleEvaluation.riseDay` / `riseMarkUntilCycleEnd*`                                         |
+| infertile-start effective resolution        | `effectiveInfertileStartEntry`                                                                              |
+| infertile-start rule selection              | `evaluateInfertileStartRule` / `_markOpenedStrictPrefix` / `RuleSnapshot`                                   |
+| paper-history evaluated cycles outside      | `evaluatedCyclesOutsideApp` / `evaluated_cycles_outside_app`                                                |
 | paper-history statistics fold               | `minRecordedFact`                                                                                           |
 
 ## Settled interpretations

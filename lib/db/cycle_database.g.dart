@@ -2078,6 +2078,588 @@ class MeasurementMethodsCompanion extends UpdateCompanion<MeasurementMethod> {
   }
 }
 
+class $InfertileStartEntriesTable extends InfertileStartEntries
+    with TableInfo<$InfertileStartEntriesTable, InfertileStartEntryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $InfertileStartEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> effectiveFrom =
+      GeneratedColumn<int>(
+        'effective_from',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>(
+        $InfertileStartEntriesTable.$convertereffectiveFrom,
+      );
+  static const VerificationMeta _daysMeta = const VerificationMeta('days');
+  @override
+  late final GeneratedColumn<int> days = GeneratedColumn<int>(
+    'days',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (days >= 0)',
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _ruleKindMeta = const VerificationMeta(
+    'ruleKind',
+  );
+  @override
+  late final GeneratedColumn<String> ruleKind = GeneratedColumn<String>(
+    'rule_kind',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'CHECK (rule_kind IS NULL OR rule_kind IN (\'doring\', \'minus20\', \'sixDay\', \'notEstablished\'))',
+  );
+  static const VerificationMeta _ruleBoundMeta = const VerificationMeta(
+    'ruleBound',
+  );
+  @override
+  late final GeneratedColumn<int> ruleBound = GeneratedColumn<int>(
+    'rule_bound',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'CHECK (rule_bound IS NULL OR rule_bound >= 0)',
+  );
+  static const VerificationMeta _ruleInputsMeta = const VerificationMeta(
+    'ruleInputs',
+  );
+  @override
+  late final GeneratedColumn<String> ruleInputs = GeneratedColumn<String>(
+    'rule_inputs',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    effectiveFrom,
+    days,
+    note,
+    ruleKind,
+    ruleBound,
+    ruleInputs,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'infertile_start_entries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<InfertileStartEntryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('days')) {
+      context.handle(
+        _daysMeta,
+        days.isAcceptableOrUnknown(data['days']!, _daysMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_daysMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('rule_kind')) {
+      context.handle(
+        _ruleKindMeta,
+        ruleKind.isAcceptableOrUnknown(data['rule_kind']!, _ruleKindMeta),
+      );
+    }
+    if (data.containsKey('rule_bound')) {
+      context.handle(
+        _ruleBoundMeta,
+        ruleBound.isAcceptableOrUnknown(data['rule_bound']!, _ruleBoundMeta),
+      );
+    }
+    if (data.containsKey('rule_inputs')) {
+      context.handle(
+        _ruleInputsMeta,
+        ruleInputs.isAcceptableOrUnknown(data['rule_inputs']!, _ruleInputsMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  InfertileStartEntryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return InfertileStartEntryRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      effectiveFrom: $InfertileStartEntriesTable.$convertereffectiveFrom
+          .fromSql(
+            attachedDatabase.typeMapping.read(
+              DriftSqlType.int,
+              data['${effectivePrefix}effective_from'],
+            )!,
+          ),
+      days: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}days'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      ruleKind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rule_kind'],
+      ),
+      ruleBound: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rule_bound'],
+      ),
+      ruleInputs: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rule_inputs'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $InfertileStartEntriesTable createAlias(String alias) {
+    return $InfertileStartEntriesTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertereffectiveFrom =
+      const EpochDayConverter();
+}
+
+class InfertileStartEntryRow extends DataClass
+    implements Insertable<InfertileStartEntryRow> {
+  final int id;
+
+  /// Calendar day the entry starts applying (unix-epoch days).
+  final DateTime effectiveFrom;
+
+  /// User's limit in cycle days; 0 means no limit day. customConstraint
+  /// replaces drift's own constraints, so NOT NULL is written out explicitly;
+  /// the engine CHECK mirrors the domain constructor assert.
+  final int days;
+
+  /// Optional reason note. Trimming and blank -> null is a writer rule via
+  /// normalizeInfertileStartNote (lib/domain/infertile_start.dart), not SQL.
+  final String? note;
+
+  /// Rule kind of the snapshot recorded when the entry was saved; NULL when
+  /// no snapshot was stored. The engine CHECK mirrors the
+  /// InfertileStartRuleKind tokens.
+  final String? ruleKind;
+
+  /// Suggestion bound of the stored snapshot; NULL for notEstablished or no
+  /// snapshot.
+  final int? ruleBound;
+
+  /// JSON object of the stored snapshot inputs (see RuleSnapshot.toJson).
+  final String? ruleInputs;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const InfertileStartEntryRow({
+    required this.id,
+    required this.effectiveFrom,
+    required this.days,
+    this.note,
+    this.ruleKind,
+    this.ruleBound,
+    this.ruleInputs,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    {
+      map['effective_from'] = Variable<int>(
+        $InfertileStartEntriesTable.$convertereffectiveFrom.toSql(
+          effectiveFrom,
+        ),
+      );
+    }
+    map['days'] = Variable<int>(days);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    if (!nullToAbsent || ruleKind != null) {
+      map['rule_kind'] = Variable<String>(ruleKind);
+    }
+    if (!nullToAbsent || ruleBound != null) {
+      map['rule_bound'] = Variable<int>(ruleBound);
+    }
+    if (!nullToAbsent || ruleInputs != null) {
+      map['rule_inputs'] = Variable<String>(ruleInputs);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  InfertileStartEntriesCompanion toCompanion(bool nullToAbsent) {
+    return InfertileStartEntriesCompanion(
+      id: Value(id),
+      effectiveFrom: Value(effectiveFrom),
+      days: Value(days),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      ruleKind: ruleKind == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ruleKind),
+      ruleBound: ruleBound == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ruleBound),
+      ruleInputs: ruleInputs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ruleInputs),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory InfertileStartEntryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return InfertileStartEntryRow(
+      id: serializer.fromJson<int>(json['id']),
+      effectiveFrom: serializer.fromJson<DateTime>(json['effectiveFrom']),
+      days: serializer.fromJson<int>(json['days']),
+      note: serializer.fromJson<String?>(json['note']),
+      ruleKind: serializer.fromJson<String?>(json['ruleKind']),
+      ruleBound: serializer.fromJson<int?>(json['ruleBound']),
+      ruleInputs: serializer.fromJson<String?>(json['ruleInputs']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'effectiveFrom': serializer.toJson<DateTime>(effectiveFrom),
+      'days': serializer.toJson<int>(days),
+      'note': serializer.toJson<String?>(note),
+      'ruleKind': serializer.toJson<String?>(ruleKind),
+      'ruleBound': serializer.toJson<int?>(ruleBound),
+      'ruleInputs': serializer.toJson<String?>(ruleInputs),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  InfertileStartEntryRow copyWith({
+    int? id,
+    DateTime? effectiveFrom,
+    int? days,
+    Value<String?> note = const Value.absent(),
+    Value<String?> ruleKind = const Value.absent(),
+    Value<int?> ruleBound = const Value.absent(),
+    Value<String?> ruleInputs = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => InfertileStartEntryRow(
+    id: id ?? this.id,
+    effectiveFrom: effectiveFrom ?? this.effectiveFrom,
+    days: days ?? this.days,
+    note: note.present ? note.value : this.note,
+    ruleKind: ruleKind.present ? ruleKind.value : this.ruleKind,
+    ruleBound: ruleBound.present ? ruleBound.value : this.ruleBound,
+    ruleInputs: ruleInputs.present ? ruleInputs.value : this.ruleInputs,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  InfertileStartEntryRow copyWithCompanion(
+    InfertileStartEntriesCompanion data,
+  ) {
+    return InfertileStartEntryRow(
+      id: data.id.present ? data.id.value : this.id,
+      effectiveFrom: data.effectiveFrom.present
+          ? data.effectiveFrom.value
+          : this.effectiveFrom,
+      days: data.days.present ? data.days.value : this.days,
+      note: data.note.present ? data.note.value : this.note,
+      ruleKind: data.ruleKind.present ? data.ruleKind.value : this.ruleKind,
+      ruleBound: data.ruleBound.present ? data.ruleBound.value : this.ruleBound,
+      ruleInputs: data.ruleInputs.present
+          ? data.ruleInputs.value
+          : this.ruleInputs,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InfertileStartEntryRow(')
+          ..write('id: $id, ')
+          ..write('effectiveFrom: $effectiveFrom, ')
+          ..write('days: $days, ')
+          ..write('note: $note, ')
+          ..write('ruleKind: $ruleKind, ')
+          ..write('ruleBound: $ruleBound, ')
+          ..write('ruleInputs: $ruleInputs, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    effectiveFrom,
+    days,
+    note,
+    ruleKind,
+    ruleBound,
+    ruleInputs,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is InfertileStartEntryRow &&
+          other.id == this.id &&
+          other.effectiveFrom == this.effectiveFrom &&
+          other.days == this.days &&
+          other.note == this.note &&
+          other.ruleKind == this.ruleKind &&
+          other.ruleBound == this.ruleBound &&
+          other.ruleInputs == this.ruleInputs &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class InfertileStartEntriesCompanion
+    extends UpdateCompanion<InfertileStartEntryRow> {
+  final Value<int> id;
+  final Value<DateTime> effectiveFrom;
+  final Value<int> days;
+  final Value<String?> note;
+  final Value<String?> ruleKind;
+  final Value<int?> ruleBound;
+  final Value<String?> ruleInputs;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  const InfertileStartEntriesCompanion({
+    this.id = const Value.absent(),
+    this.effectiveFrom = const Value.absent(),
+    this.days = const Value.absent(),
+    this.note = const Value.absent(),
+    this.ruleKind = const Value.absent(),
+    this.ruleBound = const Value.absent(),
+    this.ruleInputs = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  InfertileStartEntriesCompanion.insert({
+    this.id = const Value.absent(),
+    required DateTime effectiveFrom,
+    required int days,
+    this.note = const Value.absent(),
+    this.ruleKind = const Value.absent(),
+    this.ruleBound = const Value.absent(),
+    this.ruleInputs = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  }) : effectiveFrom = Value(effectiveFrom),
+       days = Value(days);
+  static Insertable<InfertileStartEntryRow> custom({
+    Expression<int>? id,
+    Expression<int>? effectiveFrom,
+    Expression<int>? days,
+    Expression<String>? note,
+    Expression<String>? ruleKind,
+    Expression<int>? ruleBound,
+    Expression<String>? ruleInputs,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (effectiveFrom != null) 'effective_from': effectiveFrom,
+      if (days != null) 'days': days,
+      if (note != null) 'note': note,
+      if (ruleKind != null) 'rule_kind': ruleKind,
+      if (ruleBound != null) 'rule_bound': ruleBound,
+      if (ruleInputs != null) 'rule_inputs': ruleInputs,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  InfertileStartEntriesCompanion copyWith({
+    Value<int>? id,
+    Value<DateTime>? effectiveFrom,
+    Value<int>? days,
+    Value<String?>? note,
+    Value<String?>? ruleKind,
+    Value<int?>? ruleBound,
+    Value<String?>? ruleInputs,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+  }) {
+    return InfertileStartEntriesCompanion(
+      id: id ?? this.id,
+      effectiveFrom: effectiveFrom ?? this.effectiveFrom,
+      days: days ?? this.days,
+      note: note ?? this.note,
+      ruleKind: ruleKind ?? this.ruleKind,
+      ruleBound: ruleBound ?? this.ruleBound,
+      ruleInputs: ruleInputs ?? this.ruleInputs,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (effectiveFrom.present) {
+      map['effective_from'] = Variable<int>(
+        $InfertileStartEntriesTable.$convertereffectiveFrom.toSql(
+          effectiveFrom.value,
+        ),
+      );
+    }
+    if (days.present) {
+      map['days'] = Variable<int>(days.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (ruleKind.present) {
+      map['rule_kind'] = Variable<String>(ruleKind.value);
+    }
+    if (ruleBound.present) {
+      map['rule_bound'] = Variable<int>(ruleBound.value);
+    }
+    if (ruleInputs.present) {
+      map['rule_inputs'] = Variable<String>(ruleInputs.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InfertileStartEntriesCompanion(')
+          ..write('id: $id, ')
+          ..write('effectiveFrom: $effectiveFrom, ')
+          ..write('days: $days, ')
+          ..write('note: $note, ')
+          ..write('ruleKind: $ruleKind, ')
+          ..write('ruleBound: $ruleBound, ')
+          ..write('ruleInputs: $ruleInputs, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$CycleDatabase extends GeneratedDatabase {
   _$CycleDatabase(QueryExecutor e) : super(e);
   $CycleDatabaseManager get managers => $CycleDatabaseManager(this);
@@ -2086,6 +2668,8 @@ abstract class _$CycleDatabase extends GeneratedDatabase {
   late final $AppSettingsTable appSettings = $AppSettingsTable(this);
   late final $MeasurementMethodsTable measurementMethods =
       $MeasurementMethodsTable(this);
+  late final $InfertileStartEntriesTable infertileStartEntries =
+      $InfertileStartEntriesTable(this);
   late final Index cycleEntriesDateUnique = Index(
     'cycle_entries_date_unique',
     'CREATE UNIQUE INDEX cycle_entries_date_unique ON cycle_entries (date)',
@@ -2098,10 +2682,16 @@ abstract class _$CycleDatabase extends GeneratedDatabase {
     'measurement_methods_date_unique',
     'CREATE UNIQUE INDEX measurement_methods_date_unique ON measurement_methods (date)',
   );
+  late final Index infertileStartEntriesEffectiveFromUnique = Index(
+    'infertile_start_entries_effective_from_unique',
+    'CREATE UNIQUE INDEX infertile_start_entries_effective_from_unique ON infertile_start_entries (effective_from)',
+  );
   late final EntriesDao entriesDao = EntriesDao(this as CycleDatabase);
   late final MarksDao marksDao = MarksDao(this as CycleDatabase);
   late final MeasurementMethodsDao measurementMethodsDao =
       MeasurementMethodsDao(this as CycleDatabase);
+  late final InfertileStartEntriesDao infertileStartEntriesDao =
+      InfertileStartEntriesDao(this as CycleDatabase);
   late final SettingsDao settingsDao = SettingsDao(this as CycleDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -2112,9 +2702,11 @@ abstract class _$CycleDatabase extends GeneratedDatabase {
     userMarks,
     appSettings,
     measurementMethods,
+    infertileStartEntries,
     cycleEntriesDateUnique,
     userMarksDateTypeUnique,
     measurementMethodsDateUnique,
+    infertileStartEntriesEffectiveFromUnique,
   ];
 }
 
@@ -3160,6 +3752,313 @@ typedef $$MeasurementMethodsTableProcessedTableManager =
       MeasurementMethod,
       PrefetchHooks Function()
     >;
+typedef $$InfertileStartEntriesTableCreateCompanionBuilder =
+    InfertileStartEntriesCompanion Function({
+      Value<int> id,
+      required DateTime effectiveFrom,
+      required int days,
+      Value<String?> note,
+      Value<String?> ruleKind,
+      Value<int?> ruleBound,
+      Value<String?> ruleInputs,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+    });
+typedef $$InfertileStartEntriesTableUpdateCompanionBuilder =
+    InfertileStartEntriesCompanion Function({
+      Value<int> id,
+      Value<DateTime> effectiveFrom,
+      Value<int> days,
+      Value<String?> note,
+      Value<String?> ruleKind,
+      Value<int?> ruleBound,
+      Value<String?> ruleInputs,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+    });
+
+class $$InfertileStartEntriesTableFilterComposer
+    extends Composer<_$CycleDatabase, $InfertileStartEntriesTable> {
+  $$InfertileStartEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get effectiveFrom =>
+      $composableBuilder(
+        column: $table.effectiveFrom,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<int> get days => $composableBuilder(
+    column: $table.days,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ruleKind => $composableBuilder(
+    column: $table.ruleKind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get ruleBound => $composableBuilder(
+    column: $table.ruleBound,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ruleInputs => $composableBuilder(
+    column: $table.ruleInputs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$InfertileStartEntriesTableOrderingComposer
+    extends Composer<_$CycleDatabase, $InfertileStartEntriesTable> {
+  $$InfertileStartEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get effectiveFrom => $composableBuilder(
+    column: $table.effectiveFrom,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get days => $composableBuilder(
+    column: $table.days,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ruleKind => $composableBuilder(
+    column: $table.ruleKind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get ruleBound => $composableBuilder(
+    column: $table.ruleBound,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ruleInputs => $composableBuilder(
+    column: $table.ruleInputs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$InfertileStartEntriesTableAnnotationComposer
+    extends Composer<_$CycleDatabase, $InfertileStartEntriesTable> {
+  $$InfertileStartEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get effectiveFrom =>
+      $composableBuilder(
+        column: $table.effectiveFrom,
+        builder: (column) => column,
+      );
+
+  GeneratedColumn<int> get days =>
+      $composableBuilder(column: $table.days, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<String> get ruleKind =>
+      $composableBuilder(column: $table.ruleKind, builder: (column) => column);
+
+  GeneratedColumn<int> get ruleBound =>
+      $composableBuilder(column: $table.ruleBound, builder: (column) => column);
+
+  GeneratedColumn<String> get ruleInputs => $composableBuilder(
+    column: $table.ruleInputs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$InfertileStartEntriesTableTableManager
+    extends
+        RootTableManager<
+          _$CycleDatabase,
+          $InfertileStartEntriesTable,
+          InfertileStartEntryRow,
+          $$InfertileStartEntriesTableFilterComposer,
+          $$InfertileStartEntriesTableOrderingComposer,
+          $$InfertileStartEntriesTableAnnotationComposer,
+          $$InfertileStartEntriesTableCreateCompanionBuilder,
+          $$InfertileStartEntriesTableUpdateCompanionBuilder,
+          (
+            InfertileStartEntryRow,
+            BaseReferences<
+              _$CycleDatabase,
+              $InfertileStartEntriesTable,
+              InfertileStartEntryRow
+            >,
+          ),
+          InfertileStartEntryRow,
+          PrefetchHooks Function()
+        > {
+  $$InfertileStartEntriesTableTableManager(
+    _$CycleDatabase db,
+    $InfertileStartEntriesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$InfertileStartEntriesTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$InfertileStartEntriesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$InfertileStartEntriesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<DateTime> effectiveFrom = const Value.absent(),
+                Value<int> days = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<String?> ruleKind = const Value.absent(),
+                Value<int?> ruleBound = const Value.absent(),
+                Value<String?> ruleInputs = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => InfertileStartEntriesCompanion(
+                id: id,
+                effectiveFrom: effectiveFrom,
+                days: days,
+                note: note,
+                ruleKind: ruleKind,
+                ruleBound: ruleBound,
+                ruleInputs: ruleInputs,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required DateTime effectiveFrom,
+                required int days,
+                Value<String?> note = const Value.absent(),
+                Value<String?> ruleKind = const Value.absent(),
+                Value<int?> ruleBound = const Value.absent(),
+                Value<String?> ruleInputs = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => InfertileStartEntriesCompanion.insert(
+                id: id,
+                effectiveFrom: effectiveFrom,
+                days: days,
+                note: note,
+                ruleKind: ruleKind,
+                ruleBound: ruleBound,
+                ruleInputs: ruleInputs,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $InfertileStartEntriesTable,
+                    InfertileStartEntryRow
+                  >(table),
+                  BaseReferences<
+                    _$CycleDatabase,
+                    $InfertileStartEntriesTable,
+                    InfertileStartEntryRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$InfertileStartEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$CycleDatabase,
+      $InfertileStartEntriesTable,
+      InfertileStartEntryRow,
+      $$InfertileStartEntriesTableFilterComposer,
+      $$InfertileStartEntriesTableOrderingComposer,
+      $$InfertileStartEntriesTableAnnotationComposer,
+      $$InfertileStartEntriesTableCreateCompanionBuilder,
+      $$InfertileStartEntriesTableUpdateCompanionBuilder,
+      (
+        InfertileStartEntryRow,
+        BaseReferences<
+          _$CycleDatabase,
+          $InfertileStartEntriesTable,
+          InfertileStartEntryRow
+        >,
+      ),
+      InfertileStartEntryRow,
+      PrefetchHooks Function()
+    >;
 
 class $CycleDatabaseManager {
   final _$CycleDatabase _db;
@@ -3172,6 +4071,8 @@ class $CycleDatabaseManager {
       $$AppSettingsTableTableManager(_db, _db.appSettings);
   $$MeasurementMethodsTableTableManager get measurementMethods =>
       $$MeasurementMethodsTableTableManager(_db, _db.measurementMethods);
+  $$InfertileStartEntriesTableTableManager get infertileStartEntries =>
+      $$InfertileStartEntriesTableTableManager(_db, _db.infertileStartEntries);
 }
 
 mixin _$EntriesDaoMixin on DatabaseAccessor<CycleDatabase> {
@@ -3212,6 +4113,23 @@ class MeasurementMethodsDaoManager {
       $$MeasurementMethodsTableTableManager(
         _db.attachedDatabase,
         _db.measurementMethods,
+      );
+}
+
+mixin _$InfertileStartEntriesDaoMixin on DatabaseAccessor<CycleDatabase> {
+  $InfertileStartEntriesTable get infertileStartEntries =>
+      attachedDatabase.infertileStartEntries;
+  InfertileStartEntriesDaoManager get managers =>
+      InfertileStartEntriesDaoManager(this);
+}
+
+class InfertileStartEntriesDaoManager {
+  final _$InfertileStartEntriesDaoMixin _db;
+  InfertileStartEntriesDaoManager(this._db);
+  $$InfertileStartEntriesTableTableManager get infertileStartEntries =>
+      $$InfertileStartEntriesTableTableManager(
+        _db.attachedDatabase,
+        _db.infertileStartEntries,
       );
 }
 

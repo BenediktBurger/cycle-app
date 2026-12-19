@@ -6,6 +6,7 @@
 // The parameters below cover the shapes the tests grew into: ProviderScope
 // outside vs. inside the MaterialApp, an optional dark scheme, and
 // optionally no theme wiring at all.
+import 'package:cycle_app/domain/infertile_start.dart';
 import 'package:cycle_app/domain/marks.dart';
 import 'package:cycle_app/domain/measurement_method.dart';
 import 'package:cycle_app/domain/models.dart';
@@ -62,6 +63,11 @@ const baselineDashPattern = [6, 4];
 ///    measurement-method snapshot stream (the chart's thermometer glyphs;
 ///    a wholesale stream for re-emit tests) the same way [marks] and
 ///    [marksStreamFactory] do for the marks.
+///  - [infertileStartEntries] / [infertileStartEntriesStream] /
+///    [infertileStartEntriesStreamFactory] pin the infertile-start history
+///    stream (the chart's beginning-of-cycle glyphs);
+///    [shortestCycleLengthOutsideApp], [evaluatedCyclesOutsideApp] and
+///    [earliestFirstHigherCycleDayOutsideApp] pin live rule-check settings.
 ///  - [emptyHome] renders an EMPTY Scaffold body instead of the
 ///    ZyklusScreen. Routes pushed on the root navigator (the date picker
 ///    the AppBar's jump affordance opens) survive the body's unmount, which
@@ -72,6 +78,13 @@ Widget chartHarness({
   List<CycleMark> marks = const [],
   List<MeasurementMethodSnapshot> methodSnapshots = const [],
   Stream<List<MeasurementMethodSnapshot>>? methodSnapshotsStream,
+  List<InfertileStartEntry> infertileStartEntries = const [],
+  Stream<List<InfertileStartEntry>>? infertileStartEntriesStream,
+  Stream<List<InfertileStartEntry>> Function()?
+  infertileStartEntriesStreamFactory,
+  int? shortestCycleLengthOutsideApp,
+  int evaluatedCyclesOutsideApp = 0,
+  int? earliestFirstHigherCycleDayOutsideApp,
   Stream<List<DailyEntry>>? entriesStream,
   Stream<List<DailyEntry>> Function()? entriesStreamFactory,
   Stream<List<CycleMark>> Function()? marksStreamFactory,
@@ -109,6 +122,14 @@ Widget chartHarness({
     measurementMethodsProvider.overrideWith(
       (ref) => methodSnapshotsStream ?? Stream.value(methodSnapshots),
     ),
+    infertileStartEntriesProvider.overrideWith(
+      (ref) =>
+          infertileStartEntriesStreamFactory?.call() ??
+          infertileStartEntriesStream ??
+          Stream.value(infertileStartEntries),
+    ),
+    if (shortestCycleLengthOutsideApp != null)
+      paperShortestPin(shortestCycleLengthOutsideApp),
     selectedDatePin(selectedDate ?? entries.first.date),
     if (now != null)
       nowProvider.overrideWith((ref) => now)
@@ -120,6 +141,10 @@ Widget chartHarness({
     if (temperatureRange != null) temperatureRangePin(temperatureRange),
     if (observedCyclesOutsideApp != 0)
       observedCyclesPin(observedCyclesOutsideApp),
+    if (evaluatedCyclesOutsideApp != 0)
+      evaluatedCyclesPin(evaluatedCyclesOutsideApp),
+    if (earliestFirstHigherCycleDayOutsideApp != null)
+      paperEarliestPin(earliestFirstHigherCycleDayOutsideApp),
   ];
   final screen = withScaffold
       ? Scaffold(body: emptyHome ? null : const ZyklusScreen())

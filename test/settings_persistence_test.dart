@@ -303,6 +303,90 @@ void main() {
     );
   });
 
+  group('evaluated cycles outside the app', () {
+    testWidgets(
+      'a persisted evaluated-cycles count hydrates into the provider on start',
+      (WidgetTester tester) async {
+        Future<void> seed(CycleDatabase db) =>
+            SettingsStore(db.settingsDao).persistEvaluatedCyclesOutsideApp(4);
+
+        await tester.pumpWidget(
+          appScope(locale: const Locale('de'), seed: seed),
+        );
+        await tester.pumpAndSettle();
+
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(CycleApp)),
+        );
+        expect(
+          container.read(evaluatedCyclesOutsideAppProvider),
+          4,
+          reason: 'the stored evaluated-cycles count must fill the provider',
+        );
+      },
+    );
+
+    testWidgets('provider changes write through and an explicit 0 row is '
+        'kept', (WidgetTester tester) async {
+      CycleDatabase? db;
+      await tester.pumpWidget(
+        appScope(
+          locale: const Locale('de'),
+          onCreated: (created) => db = created,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(CycleApp)),
+      );
+      final store = SettingsStore(db!.settingsDao);
+
+      container.read(evaluatedCyclesOutsideAppProvider.notifier).set(3);
+      await tester.pumpAndSettle();
+      expect(
+        await store.readSetting(SettingKeys.evaluatedCyclesOutsideApp),
+        3,
+        reason: 'a provider change must write through as a JSON integer row',
+      );
+
+      container.read(evaluatedCyclesOutsideAppProvider.notifier).set(0);
+      await tester.pumpAndSettle();
+      expect(
+        await db!.settingsDao.readValue(SettingKeys.evaluatedCyclesOutsideApp),
+        '0',
+        reason: 'a deliberate zeroing keeps the explicit 0 row',
+      );
+    });
+
+    testWidgets('a live explicit count is not clobbered by hydration', (
+      WidgetTester tester,
+    ) async {
+      Future<void> seed(CycleDatabase db) =>
+          SettingsStore(db.settingsDao).persistEvaluatedCyclesOutsideApp(4);
+
+      await tester.pumpWidget(
+        appScope(
+          locale: const Locale('de'),
+          evaluatedCyclesOutsideApp: 2,
+          seed: seed,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(CycleApp)),
+      );
+      expect(
+        container.read(evaluatedCyclesOutsideAppProvider),
+        2,
+        reason:
+            'an already-set count must never be overwritten by the hydrated '
+            'snapshot',
+      );
+    });
+  });
+
   group('paper history outside the app (shortest cycle & earliest first '
       'higher)', () {
     testWidgets('persisted paper values hydrate into the settings fields '

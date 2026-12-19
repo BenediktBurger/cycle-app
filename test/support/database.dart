@@ -10,7 +10,10 @@
 import 'package:cycle_app/db/cycle_database.dart';
 import 'package:cycle_app/domain/backup_reminder.dart';
 import 'package:cycle_app/domain/custom_categories.dart';
+import 'package:cycle_app/domain/date_only.dart';
 import 'package:cycle_app/domain/diary_track.dart';
+import 'package:cycle_app/domain/infertile_start.dart';
+import 'package:cycle_app/domain/marks.dart';
 import 'package:cycle_app/domain/models.dart';
 import 'package:cycle_app/l10n/app_localizations.dart';
 import 'package:cycle_app/main.dart';
@@ -136,6 +139,7 @@ void _answerPackageInfo({required bool failure}) {
 ///  - [locale]: the system language (the settings' "System" option),
 ///  - [themeMode]: follow the device brightness ("System"),
 ///  - [diaryTrack]: the real What-to-track defaults (mucus/sex/pain on),
+///  - [evaluatedCyclesOutsideApp]: the real paper-history default (0),
 ///  - [now]: the real wall clock,
 ///  - [selectedDay]: today (the provider's real default),
 ///  - [entriesStream]: the provider's real database-backed stream (the
@@ -169,6 +173,7 @@ ProviderScope appScope({
   ThemeMode? themeMode,
   DiaryTrack? diaryTrack,
   List<CustomCategory>? customCategories,
+  int? evaluatedCyclesOutsideApp,
   bool? onboardingCompleted,
   bool packageInfoFailure = false,
   Future<void> Function(CycleDatabase db)? seed,
@@ -189,6 +194,8 @@ ProviderScope appScope({
       if (themeMode != null) themeModePin(themeMode),
       if (diaryTrack != null) diaryTrackPin(diaryTrack),
       if (customCategories != null) customDiaryCategoriesPin(customCategories),
+      if (evaluatedCyclesOutsideApp != null)
+        evaluatedCyclesPin(evaluatedCyclesOutsideApp),
       onboardingPin(onboardingCompleted ?? true),
       if (now != null) nowProvider.overrideWith((ref) => now),
       if (selectedDay != null) selectedDatePin(selectedDay),
@@ -204,6 +211,44 @@ ProviderScope appScope({
   );
 }
 
+/// Writes [entries] into the infertile-start history of [db], one DAO
+/// upsert per entry (the same write seam the UI's provider uses).
+Future<void> seedInfertileStartEntries(
+  CycleDatabase db,
+  Iterable<InfertileStartEntry> entries,
+) async {
+  for (final entry in entries) {
+    await db.infertileStartEntriesDao.upsertByDate(
+      effectiveFrom: entry.effectiveFrom,
+      days: entry.days,
+      note: entry.note,
+      ruleAtEntry: entry.ruleAtEntry,
+    );
+  }
+}
+
+/// Writes [count] mark-opened, evaluated cycles into [db], starting at
+/// [firstStart] and [length] days apart, each with a circled higher
+/// measurement on [circleDay].
+Future<void> seedEvaluatedCycles(
+  CycleDatabase db, {
+  required int count,
+  required DateTime firstStart,
+  int length = 28,
+  int circleDay = 20,
+}) async {
+  for (var i = 0; i < count; i++) {
+    final start = DateOnly.addDays(firstStart, i * length);
+    await db.marksDao.addMark(start, CycleMarkTypes.cycleStart);
+    final high = DateOnly.addDays(start, circleDay - 1);
+    final low = DateOnly.previousDay(high);
+    await db.entriesDao.upsertDaily(DailyEntry(date: low, bbtC: 36.4));
+    await db.entriesDao.upsertDaily(DailyEntry(date: high, bbtC: 36.7));
+    await db.marksDao.addMark(low, CycleMarkTypes.mucusPeakDay);
+    await db.marksDao.addMark(high, CycleMarkTypes.temperatureRise);
+  }
+}
+
 /// The settings screen over the in-memory database (sans the shell).
 /// [locale] pins the settings/about language; [packageInfoFailure] makes the
 /// about page's version lookup fail and hides its version line (see
@@ -211,7 +256,12 @@ ProviderScope appScope({
 /// device-side data the surface under test previews against; [builder] swaps
 /// in a fault-injectable database (support/faulty_db.dart);
 /// [lastExportAt] / [backupReminderInterval] pin the export card's reminder
-/// state (null leaves the provider default — never exported / quarterly).
+/// state (null leaves the provider default — never exported / quarterly);
+/// [now] pins the clock, [observedCyclesOutsideApp] /
+/// [evaluatedCyclesOutsideApp] / [shortestCycleLengthOutsideApp] /
+/// [earliestFirstHigherCycleDayOutsideApp] pin the live rule-check inputs;
+/// [overrides] adds test-specific provider overrides (stream seams,
+/// document-builder stubs) on top.
 Widget settingsHarness({
   Locale locale = const Locale('de'),
   bool packageInfoFailure = false,
@@ -219,6 +269,12 @@ Widget settingsHarness({
   CycleDatabase Function()? builder,
   DateTime? lastExportAt,
   BackupReminderInterval? backupReminderInterval,
+  DateTime Function()? now,
+  int? observedCyclesOutsideApp,
+  int? evaluatedCyclesOutsideApp,
+  int? shortestCycleLengthOutsideApp,
+  int? earliestFirstHigherCycleDayOutsideApp,
+  List<Override> overrides = const [],
 }) {
   _answerPackageInfo(failure: packageInfoFailure);
   return ProviderScope(
@@ -227,6 +283,16 @@ Widget settingsHarness({
       if (lastExportAt != null) lastExportAtPin(lastExportAt),
       if (backupReminderInterval != null)
         backupReminderIntervalPin(backupReminderInterval),
+      if (now != null) nowProvider.overrideWith((ref) => now),
+      if (observedCyclesOutsideApp != null)
+        observedCyclesPin(observedCyclesOutsideApp),
+      if (evaluatedCyclesOutsideApp != null)
+        evaluatedCyclesPin(evaluatedCyclesOutsideApp),
+      if (shortestCycleLengthOutsideApp != null)
+        paperShortestPin(shortestCycleLengthOutsideApp),
+      if (earliestFirstHigherCycleDayOutsideApp != null)
+        paperEarliestPin(earliestFirstHigherCycleDayOutsideApp),
+      ...overrides,
     ],
     child: _harnessApp(locale: locale, home: const EinstellungenScreen()),
   );

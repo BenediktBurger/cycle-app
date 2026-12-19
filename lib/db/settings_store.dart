@@ -1,7 +1,7 @@
 // The typed settings layer over the raw key-value DAO (settings_dao.dart):
 // named keys, generic JSON encode/decode and typed helpers for the
 // persisted general settings (language, theme mode, temperature range, the
-// outside-app cycle triple).
+// outside-app paper-history values).
 //
 // Adding a future setting (e.g. a PDF export option) is deliberately boring:
 // a new constant in [SettingKeys] plus one typed helper — no schema change,
@@ -49,10 +49,9 @@ abstract final class SettingKeys {
 
   /// The LENGTH IN DAYS of the shortest cycle the user observed OUTSIDE
   /// this app (the paper-history family next to
-  /// [observedCyclesOutsideApp] — the three outside-app facts live
-  /// together), as a plain JSON integer >= 1. Nothing stored (or a corrupt
-  /// row) means "not given" (null) — the value feeds statistics and the
-  /// PDF export as an optional constant.
+  /// [observedCyclesOutsideApp]), as a plain JSON integer >= 1. Nothing
+  /// stored (or a corrupt row) means "not given" (null) — the value feeds
+  /// statistics and the PDF export as an optional constant.
   static const shortestCycleLengthOutsideApp =
       'cyclesOutsideApp.shortestCycleLength';
 
@@ -63,6 +62,14 @@ abstract final class SettingKeys {
   /// [shortestCycleLengthOutsideApp].
   static const earliestFirstHigherCycleDayOutsideApp =
       'cyclesOutsideApp.earliestFirstHigherCycleDay';
+
+  /// The count of cycles the user EVALUATED outside this app (NER-evaluated
+  /// temperature curve and S outside the app), as a plain JSON integer >= 0.
+  /// Nothing stored (or a corrupt row) means 0. Unlike
+  /// [observedCyclesOutsideApp], these cycles count only as evaluated cycles
+  /// for the beginning-of-cycle rule check — not as completed cycles,
+  /// ordinals, statistics or PDF facts.
+  static const evaluatedCyclesOutsideApp = 'cyclesOutsideApp.evaluatedCycles';
 
   /// First-start gate of the welcome/about page: the flag is a plain JSON
   /// boolean. NOTHING stored (or a corrupt row) means "not completed", so
@@ -126,6 +133,7 @@ final class PersistedSettings {
     this.themeMode = ThemeMode.system,
     this.temperatureRange = TemperatureRange.defaults,
     this.observedCyclesOutsideApp = 0,
+    this.evaluatedCyclesOutsideApp = 0,
     this.shortestCycleLengthOutsideApp,
     this.earliestFirstHigherCycleDayOutsideApp,
     this.onboardingCompleted = false,
@@ -152,6 +160,10 @@ final class PersistedSettings {
 
   /// The stored count of cycles observed outside this app (>= 0).
   final int observedCyclesOutsideApp;
+
+  /// The stored count of cycles evaluated outside this app (>= 0); feeds
+  /// only the beginning-of-cycle rule check's evaluated-cycle count.
+  final int evaluatedCyclesOutsideApp;
 
   /// The shortest cycle length (>= 1, in days) observed outside this app,
   /// or null when not given. One recorded paper fact — statistics and the
@@ -208,6 +220,7 @@ final class PersistedSettings {
       other.themeMode == themeMode &&
       other.temperatureRange == temperatureRange &&
       other.observedCyclesOutsideApp == observedCyclesOutsideApp &&
+      other.evaluatedCyclesOutsideApp == evaluatedCyclesOutsideApp &&
       other.shortestCycleLengthOutsideApp == shortestCycleLengthOutsideApp &&
       other.earliestFirstHigherCycleDayOutsideApp ==
           earliestFirstHigherCycleDayOutsideApp &&
@@ -229,6 +242,7 @@ final class PersistedSettings {
     themeMode,
     temperatureRange,
     observedCyclesOutsideApp,
+    evaluatedCyclesOutsideApp,
     shortestCycleLengthOutsideApp,
     earliestFirstHigherCycleDayOutsideApp,
     onboardingCompleted,
@@ -262,6 +276,7 @@ final class SettingsStore {
     var themeMode = ThemeMode.system;
     var temperatureRange = TemperatureRange.defaults;
     var observedCyclesOutsideApp = 0;
+    var evaluatedCyclesOutsideApp = 0;
     int? shortestCycleLengthOutsideApp;
     int? earliestFirstHigherCycleDayOutsideApp;
     var onboardingCompleted = false;
@@ -289,7 +304,9 @@ final class SettingsStore {
               temperatureRange = TemperatureRange.fromJson(decoded);
             }
           case SettingKeys.observedCyclesOutsideApp:
-            observedCyclesOutsideApp = _observedCyclesFromStored(decoded);
+            observedCyclesOutsideApp = _nonNegativeCountFromStored(decoded);
+          case SettingKeys.evaluatedCyclesOutsideApp:
+            evaluatedCyclesOutsideApp = _nonNegativeCountFromStored(decoded);
           case SettingKeys.shortestCycleLengthOutsideApp:
             shortestCycleLengthOutsideApp = _paperHistoryIntFromStored(decoded);
           case SettingKeys.earliestFirstHigherCycleDayOutsideApp:
@@ -328,6 +345,7 @@ final class SettingsStore {
       themeMode: themeMode,
       temperatureRange: temperatureRange,
       observedCyclesOutsideApp: observedCyclesOutsideApp,
+      evaluatedCyclesOutsideApp: evaluatedCyclesOutsideApp,
       shortestCycleLengthOutsideApp: shortestCycleLengthOutsideApp,
       earliestFirstHigherCycleDayOutsideApp:
           earliestFirstHigherCycleDayOutsideApp,
@@ -395,6 +413,16 @@ final class SettingsStore {
       throw ArgumentError.value(cycles, 'cycles', 'must be >= 0');
     }
     return writeSetting(SettingKeys.observedCyclesOutsideApp, cycles);
+  }
+
+  /// Persists the count of cycles evaluated outside this app as a plain JSON
+  /// integer; an explicit 0 row is kept. Negative counts are rejected with
+  /// [ArgumentError].
+  Future<void> persistEvaluatedCyclesOutsideApp(int cycles) {
+    if (cycles < 0) {
+      throw ArgumentError.value(cycles, 'cycles', 'must be >= 0');
+    }
+    return writeSetting(SettingKeys.evaluatedCyclesOutsideApp, cycles);
   }
 
   /// Persists the paper shortest-cycle value (>= 1, in days):
@@ -494,10 +522,10 @@ ThemeMode _themeModeFromStored(Object? decoded) {
   return ThemeMode.system;
 }
 
-/// Observed-cycles decode: non-negative integers only. Non-integers
-/// (strings, doubles, bools, null) and negative values decode to 0 — a
-/// corrupt or hostile row keeps the default, never an error.
-int _observedCyclesFromStored(Object? decoded) =>
+/// Non-negative count decode (observed and evaluated cycles): integers >= 0
+/// only. Non-integers (strings, doubles, bools, null) and negative values
+/// decode to 0 — a corrupt or hostile row keeps the default, never an error.
+int _nonNegativeCountFromStored(Object? decoded) =>
     decoded is int && decoded >= 0 ? decoded : 0;
 
 /// Paper-history decode (shortest cycle length AND earliest first higher's

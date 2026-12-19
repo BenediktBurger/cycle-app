@@ -43,6 +43,8 @@ import '../domain/decimal_display.dart';
 import '../domain/disturbances.dart';
 import '../domain/evaluation.dart';
 import '../domain/evaluation_overlay.dart';
+import '../domain/infertile_start.dart';
+import '../domain/infertile_start_glyph.dart';
 import '../domain/marks.dart';
 import '../domain/models.dart';
 import '../domain/temperature_range.dart';
@@ -58,6 +60,8 @@ import 'stream_error.dart';
 part 'cycle_day_mapping.dart';
 part 'cycle_recording_rows.dart';
 part 'cycle_chart.dart';
+part 'cycle_chart_overlays.dart';
+part 'cycle_infertile_start_glyph.dart';
 
 /// Bottom inset between the docked day panel and the body's lower edge.
 const double cycleDayDockBottomInset = 12.0;
@@ -143,6 +147,7 @@ final class _ZyklusScreenState extends ConsumerState<ZyklusScreen> {
   ) {
     final l10n = AppLocalizations.of(context);
     final marks = marksAsync.value ?? const <CycleMark>[];
+    final infertileStartAsync = ref.watch(infertileStartEntriesProvider);
     // This is the screen's ONLY marks watch — the whole screen rebuilds on
     // a mark change, the overlay recomputes from the shared derived pass.
     // The settings values are watched here because the chart takes them as
@@ -184,6 +189,12 @@ final class _ZyklusScreenState extends ConsumerState<ZyklusScreen> {
           onRetry: () => ref.invalidate(marksProvider),
         );
       }
+      if (infertileStartAsync.hasError) {
+        return StreamLoadError(
+          scope: 'infertileStartEntries',
+          onRetry: () => ref.invalidate(infertileStartEntriesProvider),
+        );
+      }
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -193,6 +204,17 @@ final class _ZyklusScreenState extends ConsumerState<ZyklusScreen> {
     }
     final observedCyclesOutsideApp = ref.watch(
       observedCyclesOutsideAppProvider,
+    );
+    final infertileStart = (
+      entries: infertileStartAsync.value ?? const <InfertileStartEntry>[],
+      shortestCycleLengthOutsideApp: ref.watch(
+        shortestCycleLengthOutsideAppProvider,
+      ),
+      evaluatedCyclesOutsideApp: ref.watch(evaluatedCyclesOutsideAppProvider),
+      earliestFirstHigherCycleDayOutsideApp: ref.watch(
+        earliestFirstHigherCycleDayOutsideAppProvider,
+      ),
+      today: DateOnly.normalize(ref.watch(nowProvider)()),
     );
     final panelDay = ref.watch(cycleDayPanelProvider);
     if (panelDay != null) _scheduleDockMeasure();
@@ -223,6 +245,14 @@ final class _ZyklusScreenState extends ConsumerState<ZyklusScreen> {
                   panelDay == null ? 12 : (_dockHeight ?? 0) + 24,
                 ),
                 children: [
+                  if (infertileStartAsync.hasError) ...[
+                    StreamLoadError(
+                      scope: 'infertileStartEntries',
+                      onRetry: () =>
+                          ref.invalidate(infertileStartEntriesProvider),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   marksAsync.when(
                     loading: () => _CycleChart(
                       entries: chartEntries,
@@ -232,6 +262,7 @@ final class _ZyklusScreenState extends ConsumerState<ZyklusScreen> {
                       cycles: derived.cycles,
                       range: temperatureRange,
                       observedCyclesOutsideApp: observedCyclesOutsideApp,
+                      infertileStart: infertileStart,
                     ),
                     error: (e, s) => StreamLoadError(
                       scope: 'marks',
@@ -245,6 +276,7 @@ final class _ZyklusScreenState extends ConsumerState<ZyklusScreen> {
                       cycles: derived.cycles,
                       range: temperatureRange,
                       observedCyclesOutsideApp: observedCyclesOutsideApp,
+                      infertileStart: infertileStart,
                     ),
                   ),
                   const SizedBox(height: 12),

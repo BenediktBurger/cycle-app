@@ -274,6 +274,58 @@ class MeasurementMethods extends Table {
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 }
 
+/// "Unfruchtbare Zeit am Zyklusanfang" history: effective-dated entries whose
+/// latest date at or before a cycle start governs that cycle (see
+/// effectiveInfertileStartEntry in lib/domain/infertile_start.dart).
+/// Uniqueness is enforced by the unique index
+/// [infertileStartEntriesEffectiveFromUnique] (@TableIndex below), which the
+/// InfertileStartEntriesDao upsert relies on.
+///
+/// The row class is named separately because the domain model already owns
+/// the name InfertileStartEntry.
+@TableIndex(
+  name: 'infertile_start_entries_effective_from_unique',
+  columns: {#effectiveFrom},
+  unique: true,
+)
+@DataClassName('InfertileStartEntryRow')
+class InfertileStartEntries extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// Calendar day the entry starts applying (unix-epoch days).
+  IntColumn get effectiveFrom => integer().map(const EpochDayConverter())();
+
+  /// User's limit in cycle days; 0 means no limit day. customConstraint
+  /// replaces drift's own constraints, so NOT NULL is written out explicitly;
+  /// the engine CHECK mirrors the domain constructor assert.
+  IntColumn get days =>
+      integer().customConstraint('NOT NULL CHECK (days >= 0)')();
+
+  /// Optional reason note. Trimming and blank -> null is a writer rule via
+  /// normalizeInfertileStartNote (lib/domain/infertile_start.dart), not SQL.
+  TextColumn get note => text().nullable()();
+
+  /// Rule kind of the snapshot recorded when the entry was saved; NULL when
+  /// no snapshot was stored. The engine CHECK mirrors the
+  /// InfertileStartRuleKind tokens.
+  TextColumn get ruleKind => text().nullable().customConstraint(
+    "CHECK (rule_kind IS NULL OR rule_kind IN "
+    "('doring', 'minus20', 'sixDay', 'notEstablished'))",
+  )();
+
+  /// Suggestion bound of the stored snapshot; NULL for notEstablished or no
+  /// snapshot.
+  IntColumn get ruleBound => integer().nullable().customConstraint(
+    'CHECK (rule_bound IS NULL OR rule_bound >= 0)',
+  )();
+
+  /// JSON object of the stored snapshot inputs (see RuleSnapshot.toJson).
+  TextColumn get ruleInputs => text().nullable()();
+
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+}
+
 /// Generic key-value storage for general settings (language, theme mode,
 /// temperature range, and any future setting such as PDF export options).
 ///

@@ -161,6 +161,7 @@ final class PdfCurveDrawing {
     required this.arrows,
     required this.lowNumbers,
     required this.peakIndexes,
+    this.infertileLimitColumn,
   });
 
   /// The measured, in-window temperature dots (sorted by column index).
@@ -188,6 +189,11 @@ final class PdfCurveDrawing {
   /// dots in their own in-plot row above the mucus letters row — a
   /// data-less column draws the dot without a mucus glyph).
   final Set<int> peakIndexes;
+
+  /// The window-relative column of the last infertile day; the limit line
+  /// paints on its right border. Null when this page window carries none (no
+  /// entry, zero days, or the limit day belongs to another page).
+  final int? infertileLimitColumn;
 }
 
 /// Builds one page window's curve/overlay draw list.
@@ -202,6 +208,7 @@ PdfCurveDrawing pdfCurveDrawing({
   required TemperatureRange range,
   required int windowFirstIndex,
   required int windowDayCount,
+  DateTime? infertileLimitDay,
 }) {
   final days = cycleCalendarDays(cycle.cycle);
   final cycleStart = DateOnly.normalize(cycle.cycle.startDate);
@@ -360,6 +367,13 @@ PdfCurveDrawing pdfCurveDrawing({
     for (final index in overlay.peakIndexes) ?windowPositionOf(index),
   };
 
+  int? infertileLimitColumn;
+  if (infertileLimitDay != null) {
+    infertileLimitColumn = windowPositionOf(
+      DateOnly.daysBetween(infertileLimitDay, cycleStart),
+    );
+  }
+
   return PdfCurveDrawing(
     dots: dots,
     pieces: pieces,
@@ -369,5 +383,6 @@ PdfCurveDrawing pdfCurveDrawing({
     arrows: arrows,
     lowNumbers: lowNumbers,
     peakIndexes: peaks,
+    infertileLimitColumn: infertileLimitColumn,
   );
 }

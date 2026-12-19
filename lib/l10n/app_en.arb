@@ -530,15 +530,183 @@
   "@settingsObservedCyclesOutsideApp": {
     "description": "Settings card title for the count of cycles the user observed before using this app (e.g. on paper). It shifts the cycle ordinals on the cycle page."
   },
-  "settingsObservedCyclesOutsideAppHelper": "How many cycles you observed before using this app (e.g. on paper). The cycle numbers on the cycle page only start counting after this value.",
   "settingsObservedCyclesOutsideAppError": "Please enter a whole number ≥ 0",
   "settingsPaperHistory": "Paper history (cycles outside this app)",
   "@settingsPaperHistory": {
-    "description": "Settings card title grouping the three values the user observed outside this app: the count of cycles, the shortest cycle length and the earliest first higher measurement."
+    "description": "Settings card title grouping the values the user observed or evaluated outside this app: the count of observed cycles, evaluated cycles, the shortest cycle length and the earliest first higher measurement."
   },
-  "settingsPaperHistoryHelper": "Optional — values from your paper charts (or an earlier tracker). All three feed the statistics and the PDF export.",
+  "settingsPaperHistoryHelper": "Optional — values from your paper charts (or an earlier tracker).",
   "@settingsPaperHistoryHelper": {
-    "description": "Caption under the paper-history card title stating that the entries are optional, come from the paper charts and feed statistics and the PDF export."
+    "description": "Short optional caption under the paper-history card title; the full explanation lives in the info sheet."
+  },
+  "settingsPaperHistoryInfo": "Here you enter cycles you observed outside this app — for example on paper or in an earlier tracker.\n\nObserved cycles are all cycles you recorded outside the app. They shift the cycle numbers in the app, feed the statistics and the PDF export, and count as completed cycles for the suggestion for beginning-of-cycle infertile time. The shortest cycle is the shortest cycle length in days; the earliest first higher measurement is the cycle day (counting from 1) on which the first circled higher measurement after the mucus peak falls. Both also feed the statistics and the PDF export. The shortest cycle is also used for the Minus-20 rule: if it is missing while you have entered observed cycles outside, the app cannot know the shortest cycle.\n\nEvaluated means only cycles you evaluated yourself under the Natural Family Planning rules (NER) — with a temperature curve and an S on your paper chart. An observed cycle does not automatically count as evaluated; the app does not infer that from other details. Evaluated cycles outside the app feed the beginning-of-cycle infertility hints and count toward the condition that the Modified Döring rule (MDR) applies from twelve evaluated cycles. For the MDR rule, the earliest first higher measurement outside is used only when you enter evaluated cycles outside the app. If it is missing then, the app cannot calculate the MDR value.",
+  "@settingsPaperHistoryInfo": {
+    "description": "Complete paper-history explanation shown in the card info bottom sheet: plain-language definitions of observed vs evaluated cycles, shortest cycle and earliest first higher, statistics/PDF export vs beginning-of-cycle hints, the Modified Döring rule (MDR) from twelve evaluated cycles, and missing shortest/earliest values staying unknown."
+  },
+  "settingsEvaluatedCyclesOutsideApp": "Evaluated cycles outside this app",
+  "@settingsEvaluatedCyclesOutsideApp": {
+    "description": "Label of the paper-history card's evaluated-cycles-outside field (cycles the user evaluated themselves per NER)."
+  },
+  "settingsEvaluatedCyclesOutsideAppError": "Please enter a whole number ≥ 0",
+  "@settingsEvaluatedCyclesOutsideAppError": {
+    "description": "Validation error of the evaluated-cycles-outside field (0 or more cycles)."
+  },
+  "settingsInfertileStartTitle": "Beginning-of-cycle infertile time",
+  "@settingsInfertileStartTitle": {
+    "description": "Title of the dedicated settings card for the user-authored effective-dated history of \"Unfruchtbare Zeit am Zyklusanfang\"."
+  },
+  "settingsInfertileStartSafetyHint": "The app supports you with hints but does not decide. Beginning-of-cycle infertile time is not 100% safe under the NER rules.",
+  "@settingsInfertileStartSafetyHint": {
+    "description": "Short always-visible safety line on the settings card: the app supports with hints but does not decide, and beginning-of-cycle infertile time is not 100% safe under the NER rules."
+  },
+  "settingsInfertileStartInfo": "Here you set how many days at the beginning of a cycle you assume to be infertile. The app supports you with hints but does not decide: beginning-of-cycle infertile time is not 100% safe under the NER rules.\n\nThe hints are based on MDR · Minus-20 · 6-Tage.\n\nThe Modified Döring rule (MDR) applies from twelve evaluated cycles — that is, cycles you evaluated yourself under the Natural Family Planning rules (NER) with a temperature curve and an S. It uses the earliest first higher measurement — the earliest cycle day on which the first circled higher measurement after the mucus peak falls. Cycles outside the app count here only when you enter them in the paper history; observed cycles outside the app never count as evaluated automatically.\n\nThe Minus-20 rule applies from twelve completed cycles (earlier cycles) and uses the shortest cycle, meaning the shortest cycle length in days. Observed cycles outside the app count as completed cycles; the shortest cycle outside is included.\n\nThe 6-day rule caps the Minus-20 rule at six days; the Modified Döring rule (MDR) can yield more than six days.\n\nIf required details about cycles outside the app are missing, the app cannot apply the affected rule; it then uses another rule or shows no calculated suggestion.",
+  "@settingsInfertileStartInfo": {
+    "description": "Complete infertile-start rule explanation shown in the card info bottom sheet: plain-language rule families (MDR · Minus-20 · 6-Tage), full Modified Döring rule name, Minus-20 and 6-day rules, observed vs evaluated cycles, and the stance that the app supports with hints but does not decide, with the NER safety caveat."
+  },
+  "settingsInfertileStartRuleHelper": "How many days at the beginning of a cycle you assume to be infertile — based on MDR · Minus-20 · 6-Tage. The app supports you with hints but does not decide. Beginning-of-cycle infertile time is not 100% safe under the NER rules.",
+  "@settingsInfertileStartRuleHelper": {
+    "description": "Helper in the add/edit dialog naming the compact rule families (MDR · Minus-20 · 6-Tage), the stance that the app supports with hints but does not decide, and that beginning-of-cycle infertile time is not 100% safe under the NER rules."
+  },
+  "settingsInfertileStartCurrentValue": "Current value: {value}",
+  "@settingsInfertileStartCurrentValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    },
+    "description": "Current value showing only the localized day count; the calculated suggestion carries the rule."
+  },
+  "settingsInfertileStartNoteSuffix": "({note})",
+  "@settingsInfertileStartNoteSuffix": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    },
+    "description": "Parenthesised user-note suffix rendered inline as a secondary italic span after the current-value label."
+  },
+  "settingsInfertileStartCurrentNoEntry": "Current value: No entry",
+  "@settingsInfertileStartCurrentNoEntry": {
+    "description": "Current-value state when the current cycle has no governing entry."
+  },
+  "settingsInfertileStartCurrentNoCycle": "Current value: No cycle yet.",
+  "@settingsInfertileStartCurrentNoCycle": {
+    "description": "Current-value state when no cycle exists yet."
+  },
+  "settingsInfertileStartValidSince": "Valid since {date}",
+  "@settingsInfertileStartValidSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    },
+    "description": "Secondary line naming the effective date of the entry governing the current cycle."
+  },
+  "settingsInfertileStartDays": "{days, plural, =1{1 day} other{{days} days}}",
+  "@settingsInfertileStartDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    },
+    "description": "Localized day count for the infertile-start value and history rows (0 days, 1 day, N days)."
+  },
+  "settingsInfertileStartRuleDoring": "Modified Döring rule (MDR)",
+  "settingsInfertileStartRuleMinus20": "Minus-20 rule",
+  "settingsInfertileStartRuleSixDay": "6-day rule",
+  "settingsInfertileStartRuleNotEstablished": "not established",
+  "settingsInfertileStartRuleBound": "{bound, plural, =1{at most 1 day} other{at most {bound} days}}",
+  "@settingsInfertileStartRuleBound": {
+    "placeholders": {
+      "bound": {
+        "type": "int"
+      }
+    },
+    "description": "Maximum-days phrase appended to a rule label in the calculated suggestion, history snapshot and warning."
+  },
+  "settingsInfertileStartHistoryTitle": "History",
+  "settingsInfertileStartHistoryEmpty": "No entries yet.",
+  "settingsInfertileStartHistoryStoredRule": "At save: {rule}",
+  "@settingsInfertileStartHistoryStoredRule": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsInfertileStartLiveRuleCheck": "Calculated suggestion: {rule}",
+  "@settingsInfertileStartLiveRuleCheck": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsInfertileStartWarning": "Stored value: {days} — above the calculated suggestion ({rule}). The value is kept unchanged.",
+  "@settingsInfertileStartWarning": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsInfertileStartAdd": "Add entry",
+  "settingsInfertileStartAddNew": "Add new entry",
+  "@settingsInfertileStartAddNew": {
+    "description": "Primary filled add action label on the infertile-start settings card."
+  },
+  "settingsInfertileStartEdit": "Edit entry",
+  "settingsInfertileStartDelete": "Delete entry",
+  "settingsInfertileStartEffectiveFrom": "Effective from",
+  "settingsInfertileStartDaysLabel": "Days",
+  "settingsInfertileStartNoteLabel": "Note (reason)",
+  "settingsInfertileStartDaysError": "Please enter a whole number from 0 to {max}",
+  "@settingsInfertileStartDaysError": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    },
+    "description": "Validation error of the infertile-start days field: whole days between zero and the shared upper bound."
+  },
+  "settingsInfertileStartPreviewGoverned": "Applies from the cycle starting {date}",
+  "@settingsInfertileStartPreviewGoverned": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    },
+    "description": "Dialog preview naming the first existing cycle the candidate governs."
+  },
+  "settingsInfertileStartPreviewNoCycleYet": "No recorded cycle is eligible for this date yet — the entry applies only to cycles starting on or after its effective date unless a newer entry takes precedence.",
+  "@settingsInfertileStartPreviewNoCycleYet": {
+    "description": "Dialog preview when no existing recorded cycle is eligible for the chosen effective date yet."
+  },
+  "settingsInfertileStartPreviewCovered": "A newer entry governs the cycles from this date on.",
+  "@settingsInfertileStartPreviewCovered": {
+    "description": "Dialog preview when an existing newer entry shadows the candidate for all affected cycles."
+  },
+  "settingsInfertileStartPreviewPastWarning": "This change affects past cycles — past charts and PDFs may change.",
+  "@settingsInfertileStartPreviewPastWarning": {
+    "description": "Dialog warning when the candidate changes past-cycle coverage or values; saving remains allowed."
+  },
+  "settingsInfertileStartReplaceTitle": "Replace entry?",
+  "settingsInfertileStartReplaceBody": "An entry already exists for this date. Saving will replace it.",
+  "settingsInfertileStartReplaceConfirm": "Replace",
+  "settingsInfertileStartDialogWarning": "{days} — above the calculated suggestion ({rule}). You can still save the value unchanged.",
+  "@settingsInfertileStartDialogWarning": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "rule": {
+        "type": "String"
+      }
+    },
+    "description": "Add/edit dialog warning when typed days exceed the calculated-suggestion bound; save remains enabled and the entered value is stored."
   },
   "settingsPaperShortestCycleLength": "Shortest cycle",
   "@settingsPaperShortestCycleLength": {
@@ -548,9 +716,9 @@
   "@settingsPaperShortestCycleLengthError": {
     "description": "Validation error of the paper shortest-cycle field (a paper cycle has at least one day)."
   },
-  "settingsPaperShortestCycleLengthHelper": "The shortest cycle from your paper charts, as a length in days.",
+  "settingsPaperShortestCycleLengthHelper": "Length in days.",
   "@settingsPaperShortestCycleLengthHelper": {
-    "description": "Caption naming the unit of the paper shortest-cycle value (a length in days)."
+    "description": "Compact unit hint for the paper shortest-cycle value (a length in days)."
   },
   "settingsPaperEarliestFirstHigher": "Earliest first higher measurement",
   "@settingsPaperEarliestFirstHigher": {
@@ -560,9 +728,9 @@
   "@settingsPaperEarliestFirstHigherError": {
     "description": "Validation error of the paper earliest-first-higher field (a cycle-day number counts from 1)."
   },
-  "settingsPaperEarliestFirstHigherHelper": "The earliest first higher measurement from your paper charts, as a cycle-day number (counting from 1).",
+  "settingsPaperEarliestFirstHigherHelper": "Cycle-day number (counting from 1).",
   "@settingsPaperEarliestFirstHigherHelper": {
-    "description": "Caption naming the unit of the paper earliest-first-higher value (a 1-based cycle-day number)."
+    "description": "Compact unit hint for the paper earliest-first-higher value (a 1-based cycle-day number)."
   },
   "cycleOrdinal": "Cycle {n}",
   "@cycleOrdinal": {
@@ -684,12 +852,12 @@
   },
   "settingsDeleteData": "Delete data",
   "@settingsDeleteData": {
-    "description": "Title of the danger-tinted card that wipes ALL tracked data (entries + marks + method snapshots) after an explicit confirmation; settings and the onboarding flag survive by design."
+    "description": "Title of the danger-tinted card that wipes ALL tracked data (entries + marks + method snapshots + infertile-start entries) after an explicit confirmation; settings and the onboarding flag survive by design."
   },
-  "settingsDeleteDataNote": "Removes all diary entries, marks and measurement methods. Your settings are kept. If you want to keep the data: export first (see Export).",
+  "settingsDeleteDataNote": "Removes all diary entries, marks, measurement methods and infertile-start entries. Your settings are kept. If you want to keep the data: export first (see Export).",
   "settingsDeleteDataButton": "Delete all data …",
   "deleteDataDialogTitle": "Delete data?",
-  "deleteDataDialogBody": "{entries, plural, =1{1 diary entry} other{{entries} diary entries}}, {marks, plural, =1{1 mark} other{{marks} marks}} and {methods, plural, =1{1 measurement method} other{{methods} measurement methods}} will be deleted. Settings are kept. If you want to keep the data: export first (see Export).",
+  "deleteDataDialogBody": "{entries, plural, =1{1 diary entry} other{{entries} diary entries}}, {marks, plural, =1{1 mark} other{{marks} marks}}, {methods, plural, =1{1 measurement method} other{{methods} measurement methods}} and {infertileStarts, plural, =1{1 infertile-start entry} other{{infertileStarts} infertile-start entries}} will be deleted. Settings are kept. If you want to keep the data: export first (see Export).",
   "@deleteDataDialogBody": {
     "placeholders": {
       "entries": {
@@ -700,11 +868,14 @@
       },
       "methods": {
         "type": "int"
+      },
+      "infertileStarts": {
+        "type": "int"
       }
     }
   },
   "deleteDataConfirm": "Delete",
-  "deleteDataDone": "{entries, plural, =1{1 diary entry} other{{entries} diary entries}}, {marks, plural, =1{1 mark} other{{marks} marks}} and {methods, plural, =1{1 measurement method} other{{methods} measurement methods}} deleted.",
+  "deleteDataDone": "{entries, plural, =1{1 diary entry} other{{entries} diary entries}}, {marks, plural, =1{1 mark} other{{marks} marks}}, {methods, plural, =1{1 measurement method} other{{methods} measurement methods}} and {infertileStarts, plural, =1{1 infertile-start entry} other{{infertileStarts} infertile-start entries}} deleted.",
   "@deleteDataDone": {
     "placeholders": {
       "entries": {
@@ -714,6 +885,9 @@
         "type": "int"
       },
       "methods": {
+        "type": "int"
+      },
+      "infertileStarts": {
         "type": "int"
       }
     }
@@ -958,7 +1132,7 @@
   "importApply": "Apply import",
   "importInvalid": "Invalid document (not a valid cycle-app export).",
   "importFailed": "Import failed — the data was not changed.",
-  "importSummary": "{newDays, plural, =1{1 day} other{{newDays} days}} new, {overwritten, plural, =1{1 day} other{{overwritten} days}} overwritten, {duplicates, plural, =1{1 duplicate row} other{{duplicates} duplicate rows}} in document, {invalid, plural, =1{1 invalid row} other{{invalid} invalid rows}}, {newMarks, plural, =1{1 mark} other{{newMarks} marks}} new, {skipped, plural, =1{1 mark} other{{skipped} marks}} skipped, {newMethods, plural, =1{1 method} other{{newMethods} methods}} new, {methodsOverwritten, plural, =1{1 method} other{{methodsOverwritten} methods}} overwritten.",
+  "importSummary": "{newDays, plural, =1{1 day} other{{newDays} days}} new, {overwritten, plural, =1{1 day} other{{overwritten} days}} overwritten, {duplicates, plural, =1{1 duplicate row} other{{duplicates} duplicate rows}} in document, {invalid, plural, =1{1 invalid row} other{{invalid} invalid rows}}, {newMarks, plural, =1{1 mark} other{{newMarks} marks}} new, {skipped, plural, =1{1 mark} other{{skipped} marks}} skipped, {newMethods, plural, =1{1 method} other{{newMethods} methods}} new, {methodsOverwritten, plural, =1{1 method} other{{methodsOverwritten} methods}} overwritten, {newInfertileStarts, plural, =1{1 infertile-start entry} other{{newInfertileStarts} infertile-start entries}} new, {infertileStartsOverwritten, plural, =1{1 infertile-start entry} other{{infertileStartsOverwritten} infertile-start entries}} overwritten, {infertileStartsInvalid, plural, =1{1 invalid infertile-start entry} other{{infertileStartsInvalid} infertile-start entries invalid}}, {infertileStartsDuplicates, plural, =1{1 duplicate infertile-start entry} other{{infertileStartsDuplicates} duplicate infertile-start entries}} in document.",
   "importEmpty": "Import: nothing to change (document empty or already identical).",
   "importOverwriteWarning": "{days, plural, =1{1 day will be overwritten.} other{{days} days will be overwritten.}}",
   "@importOverwriteWarning": {
@@ -1075,6 +1249,18 @@
       },
       "methodsOverwritten": {
         "type": "int"
+      },
+      "newInfertileStarts": {
+        "type": "int"
+      },
+      "infertileStartsOverwritten": {
+        "type": "int"
+      },
+      "infertileStartsInvalid": {
+        "type": "int"
+      },
+      "infertileStartsDuplicates": {
+        "type": "int"
       }
     }
   },
@@ -1084,6 +1270,9 @@
     "description": "Tooltip/semantics label of the close button on the non-modal day options panel below the cycle chart."
   },
   "cycleLegendIgnoreTemperature": "Ignored temperature (lighter; set in the day sheet)",
+  "cycleInfertileStartWarningOverBound": "Warning: longer than the calculated suggestion",
+  "cycleInfertileStartWarningClamped": "Warning: extends past the cycle end",
+  "cycleInfertileStartWarningClampedAndOverBound": "Warning: extends past the cycle end and is longer than the calculated suggestion",
   "statisticsShortest": "Shortest",
   "methodDialogTitle": "Measurement method",
   "@methodDialogTitle": {
@@ -1118,7 +1307,7 @@
         "type": "String"
       }
     },
-    "description": "Tooltip- und Semantics-Label der Info-Schaltfläche an einer Abschnittsüberschrift des Tagebuch-Eingabeformulars; als {topic} wird der jeweilige Abschnittstitel eingesetzt."
+    "description": "Tooltip and semantics label of the info button on a section or card heading (diary entry form and settings); {topic} is the heading title."
   },
   "termCervix": "Cervix",
   "@termCervix": {

@@ -27,15 +27,14 @@ void main() {
     addTearDown(db.close);
   });
 
-  test('the schema version is 15 (the mark-token rewrite)', () async {
+  test('the schema version is 16 (the infertile-start table)', () async {
     final version = await db.customSelect('PRAGMA user_version').getSingle();
     expect(
       version.data['user_version'],
-      15,
+      16,
       reason:
-          'v15 rewrites the stored temperature-rise mark token with one '
-          'UPDATE; the mark column stays open TEXT, so no DDL changes '
-          'with it',
+          'v16 adds the infertile_start_entries table and its effective-day '
+          'unique index; existing tables are untouched',
     );
   });
   group('incremental upgrade from an older schemaVersion', () {
@@ -65,7 +64,7 @@ void main() {
                   "SELECT type, name, sql FROM sqlite_master WHERE sql IS NOT "
                   "NULL AND tbl_name IN "
                   "('cycle_entries', 'user_marks', 'app_settings', "
-                  "'measurement_methods')",
+                  "'measurement_methods', 'infertile_start_entries')",
                 )
                 .get())
           {
@@ -91,11 +90,13 @@ void main() {
     /// the `custom_marks` column at all, so it is stripped from the
     /// replayed `cycle_entries` statement the same way (the migration's
     /// addColumn is what must create it). Per the documented history, the
-    /// remaining DDL of a v9/v10/v11/v12/v13-shaped file is the current
-    /// DDL — v9→v10 adds only `app_settings`, v10→v11 changes no SQL,
-    /// v11→v12 touches only the bleeding column, the `measurement_methods`
-    /// snapshot table is NEW in v13 (so no pre-v13 file carries it; the
-    /// fixture never replays it), and v13→v14 adds only `custom_marks`.
+    /// remaining DDL of a v9/v10/v11/v12/v13/v14/v15-shaped file is the
+    /// current DDL — v9→v10 adds only `app_settings`, v10→v11 changes no
+    /// SQL, v11→v12 touches only the bleeding column, the
+    /// `measurement_methods` snapshot table is NEW in v13 (no pre-v13 file
+    /// carries it), v13→v14 adds only `custom_marks`, v14→v15 changes no
+    /// SQL, and `infertile_start_entries` is NEW in v16 (no pre-v16 file
+    /// carries it).
     /// These deltas are all the fixture controls. The seeded user data is
     /// written with raw SQL and explicit
     /// created_at/updated_at values so the rows are individually
@@ -107,6 +108,7 @@ void main() {
       required bool withAppSettings,
       int seedBleeding = 4,
       _MarkSeed seedMarks = _MarkSeed.none,
+      bool includeInfertileStartSchema = false,
     }) async {
       // Pre-v14 files carry no custom_marks column: it is stripped from
       // the replayed DDL so the migration's addColumn is the step that
@@ -129,8 +131,15 @@ void main() {
           if ((withAppSettings || r['name'] != 'app_settings') &&
               // All of the methods table's DDL (its index included) is the
               // v13 delta — no pre-v13 file carries any of it.
-              r['name'] != 'measurement_methods' &&
-              r['name'] != 'measurement_methods_date_unique')
+              (from >= 13 ||
+                  (r['name'] != 'measurement_methods' &&
+                      r['name'] != 'measurement_methods_date_unique')) &&
+              // Likewise the infertile-start table is the v16 delta.
+              (from >= 16 ||
+                  includeInfertileStartSchema ||
+                  (r['name'] != 'infertile_start_entries' &&
+                      r['name'] !=
+                          'infertile_start_entries_effective_from_unique')))
             (
               tableFirst: r['type'] == 'table' ? 0 : 1,
               sql: r['type'] == 'table' && r['name'] == 'cycle_entries'
@@ -432,6 +441,75 @@ void main() {
             'three seeded mark rows minus exactly one dropped legacy '
             'duplicate',
       );
+    });
+
+    test('a v15 file migrates incrementally: the infertile-start table '
+        'appears with its day key and existing data preserved', () async {
+      final db = await openMigrationFixture(15, withAppSettings: true);
+      await expectPreserved(db);
+
+      final indexNames = [
+        for (final r
+            in await db
+                .customSelect(
+                  "SELECT name FROM sqlite_master WHERE type = 'index' AND "
+                  "name = 'infertile_start_entries_effective_from_unique'",
+                )
+                .get())
+          r.data['name']! as String,
+      ];
+      expect(
+        indexNames,
+        hasLength(1),
+        reason: 'one entry per effective calendar day',
+      );
+
+      await db.infertileStartEntriesDao.upsertByDate(
+        effectiveFrom: DateTime(2024, 10, 4),
+        days: 6,
+        note: 'seeded after upgrade',
+      );
+      final stored = await db.infertileStartEntriesDao.entryFor(
+        DateTime(2024, 10, 4),
+      );
+      expect(stored, isNotNull);
+      expect(stored!.days, 6);
+      expect(stored.note, 'seeded after upgrade');
+    });
+
+    test('a v15 file whose infertile-start table and index already exist '
+        'migrates without failing on the existing index', () async {
+      final db = await openMigrationFixture(
+        15,
+        withAppSettings: true,
+        includeInfertileStartSchema: true,
+      );
+      await expectPreserved(db);
+
+      final indexNames = [
+        for (final r
+            in await db
+                .customSelect(
+                  "SELECT name FROM sqlite_master WHERE type = 'index' AND "
+                  "name = 'infertile_start_entries_effective_from_unique'",
+                )
+                .get())
+          r.data['name']! as String,
+      ];
+      expect(
+        indexNames,
+        hasLength(1),
+        reason: 'the existing unique index is preserved, not duplicated',
+      );
+      await db.infertileStartEntriesDao.upsertByDate(
+        effectiveFrom: DateTime(2024, 10, 4),
+        days: 5,
+      );
+      final stored = await db.infertileStartEntriesDao.entryFor(
+        DateTime(2024, 10, 4),
+      );
+      expect(stored, isNotNull);
+      expect(stored!.days, 5);
     });
 
     test('a pre-existing out-of-range bleeding row fails the migration '

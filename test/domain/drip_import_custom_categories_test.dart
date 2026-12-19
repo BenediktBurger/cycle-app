@@ -556,6 +556,7 @@ void main() {
         existingEntryKeys: const {},
         existingMarkKeys: const {},
         existingMethodKeys: const {},
+        existingInfertileStartKeys: const {},
         existingCustomCategories: stored,
       );
 
@@ -592,6 +593,7 @@ void main() {
         existingEntryKeys: const {},
         existingMarkKeys: const {},
         existingMethodKeys: const {},
+        existingInfertileStartKeys: const {},
         existingCustomCategories: summary.customCategories,
       );
       expect(repeat.customCategories, summary.customCategories);

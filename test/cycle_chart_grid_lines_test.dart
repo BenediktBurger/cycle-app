@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cycle_app/domain/marks.dart';
 import 'package:cycle_app/domain/models.dart';
+import 'package:cycle_app/domain/mucus.dart';
 import 'package:cycle_app/domain/temperature_range.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
@@ -641,15 +642,20 @@ void main() {
       );
     });
 
-    testWidgets('the in-plot ordinal badge rides the mucus-peak row: it clears '
-        'the sex X row and centers on the peak dot', (tester) async {
+    testWidgets('the in-plot ordinal badge rides the mucus-sign row: it sits '
+        'below the peak dot, clears the sex X row and stays above the M', (
+      tester,
+    ) async {
       // The boundary day 5 carries a morning sex X in the chip's own column
-      // — the row directly above the peak. Day 2 carries the mucus-peak
-      // mark, whose dot renders from the mark alone.
+      // — the topmost glyph row. Day 2 carries the mucus letter, the
+      // mucus-peak mark and the Mittelschmerz M, anchoring the rows around
+      // the chip's mucus-sign row.
       final entries = [
         for (final entry in _twoCycleEntries)
           entry.date == septSevenDay(5)
               ? entry.copyWith(sexTimings: SexTiming.morning.bit)
+              : entry.date == septSevenDay(2)
+              ? entry.copyWith(mucusSign: MucusSign.s, painMittelschmerz: true)
               : entry,
       ];
       await pumpChart(
@@ -668,14 +674,21 @@ void main() {
         find.byKey(const ValueKey('cycleOrdinalChip-5')),
       );
       final peakDot = tester.getRect(inPlotPeakDot(2));
+      final mucus = tester.getRect(find.byKey(const ValueKey('inPlotMucus-2')));
+      final m = tester.getRect(find.byKey(const ValueKey('inPlotM-2')));
       final sexX = tester.getRect(
         find.byKey(const ValueKey('inPlotSex-5-morning')),
       );
 
       expect(
         chip.center.dy,
-        closeTo(peakDot.center.dy, 0.5),
-        reason: 'the chip centers on the mucus-peak dot\'s row',
+        closeTo(mucus.center.dy, 0.5),
+        reason: 'the chip centers on the mucus-sign letter row',
+      );
+      expect(
+        chip.center.dy,
+        greaterThan(peakDot.center.dy),
+        reason: 'the chip sits on the row below the peak dot',
       );
       expect(
         chip.center.dy,
@@ -683,6 +696,16 @@ void main() {
         reason:
             'the chip\'s center sits on the row below the sex X glyph, '
             'clear of the X box',
+      );
+      expect(
+        chip.center.dy,
+        lessThan(m.center.dy),
+        reason: 'the chip sits above the M row',
+      );
+      expect(
+        chip.bottom,
+        lessThanOrEqualTo(m.top + 0.5),
+        reason: 'the chip\'s box stays clear of the M glyph below it',
       );
       expect(
         chip.top,
