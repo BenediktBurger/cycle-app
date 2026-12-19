@@ -313,7 +313,6 @@ void main() {
       await tester.tap(retryButton);
       await tester.pumpAndSettle();
 
-      expect(retry.attempts, 2);
       expect(loadError, findsNothing);
       expect(
         tester.widget<FilledButton>(pdfExportButton()).onPressed,

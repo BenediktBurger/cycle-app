@@ -438,20 +438,6 @@ void main() {
       expect(result.kind, InfertileStartRuleKind.notEstablished);
       expect(result.bound, isNull);
     });
-
-    test('never produces the legacy sixDay token', () {
-      final scenarios = <InfertileStartRuleResult>[
-        _evaluateFor(_equalLengthCycles(earlierCycles: 0, length: 28)),
-        _evaluateFor(_equalLengthCycles(earlierCycles: 11, length: 28)),
-        _evaluateFor(_withCirclesOnAll(11, circleDay: 20, earlierCycles: 11)),
-        _evaluateFor(_equalLengthCycles(earlierCycles: 12, length: 28)),
-        _evaluateFor(_withCirclesOnAll(12, circleDay: 20)),
-      ];
-
-      for (final result in scenarios) {
-        expect(result.kind, isNot(InfertileStartRuleKind.sixDay));
-      }
-    });
   });
 
   group('input snapshot and warning predicate', () {

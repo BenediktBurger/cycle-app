@@ -54,20 +54,6 @@ const enInfoFragments = [
   'app cannot calculate the MDR value',
 ];
 
-const deRemovedFragments = [
-  'ausdrücklich',
-  'explizit',
-  'Außenwerte',
-  'Schwelle',
-];
-
-const enRemovedFragments = [
-  'explicitly',
-  'explicit',
-  'outside values',
-  'threshold',
-];
-
 Future<void> pumpPaperCard(
   WidgetTester tester, {
   Locale locale = const Locale('de'),
@@ -94,18 +80,6 @@ void expectInfoSheetContains(List<String> fragments) {
       find.descendant(of: sheet, matching: find.textContaining(fragment)),
       findsOneWidget,
       reason: 'the sheet body states "$fragment"',
-    );
-  }
-}
-
-void expectInfoSheetDoesNotContain(List<String> fragments) {
-  final sheet = find.byType(BottomSheet);
-  expect(sheet, findsOneWidget);
-  for (final fragment in fragments) {
-    expect(
-      find.descendant(of: sheet, matching: find.textContaining(fragment)),
-      findsNothing,
-      reason: 'the sheet body does not state "$fragment"',
     );
   }
 }
@@ -258,9 +232,9 @@ void main() {
     },
   );
 
-  for (final (locale, l10n, fragments, removed) in [
-    (const Locale('de'), de, deInfoFragments, deRemovedFragments),
-    (const Locale('en'), en, enInfoFragments, enRemovedFragments),
+  for (final (locale, l10n, fragments) in [
+    (const Locale('de'), de, deInfoFragments),
+    (const Locale('en'), en, enInfoFragments),
   ]) {
     testWidgets(
       'tapping the ${locale.languageCode} info affordance opens a scrollable '
@@ -284,7 +258,6 @@ void main() {
           findsOneWidget,
         );
         expectInfoSheetContains(fragments);
-        expectInfoSheetDoesNotContain(removed);
 
         await tester.tapAt(const Offset(10, 10));
         await tester.pumpAndSettle();

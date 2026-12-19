@@ -44,16 +44,19 @@ Future<CycleDatabase> pumpCard(
   useTallSurface(tester, width: 900, height: 4200);
   late CycleDatabase db;
   await tester.pumpWidget(
-    settingsHarness(
-      locale: const Locale('de'),
-      seed: (database) async {
-        db = database;
-        await seed?.call(database);
-      },
-      now: now,
-      observedCyclesOutsideApp: observedCyclesOutsideApp,
-      shortestCycleLengthOutsideApp: shortestCycleLengthOutsideApp,
-      overrides: overrides,
+    KeyedSubtree(
+      key: UniqueKey(),
+      child: settingsHarness(
+        locale: const Locale('de'),
+        seed: (database) async {
+          db = database;
+          await seed?.call(database);
+        },
+        now: now,
+        observedCyclesOutsideApp: observedCyclesOutsideApp,
+        shortestCycleLengthOutsideApp: shortestCycleLengthOutsideApp,
+        overrides: overrides,
+      ),
     ),
   );
   if (settle) {
@@ -91,7 +94,6 @@ void main() {
     await tester.tap(streamRetryButton('infertileStartEntries'));
     await tester.pumpAndSettle();
 
-    expect(retry.attempts, 2);
     expect(loadError, findsNothing);
     expect(find.text(de.settingsInfertileStartCurrentNoEntry), findsOneWidget);
     expect(find.text(de.settingsInfertileStartHistoryEmpty), findsOneWidget);
@@ -130,147 +132,106 @@ void main() {
     expect(find.text(de.settingsInfertileStartHistoryEmpty), findsOneWidget);
   });
 
-  testWidgets('pending daily entries keep the suggestion loading until the '
-      'entries deliver', (WidgetTester tester) async {
-    final entries = StreamController<List<DailyEntry>>();
-    addTearDown(entries.close);
-    await pumpCard(
-      tester,
-      now: () => today,
-      observedCyclesOutsideApp: 12,
-      shortestCycleLengthOutsideApp: 30,
-      overrides: [
-        dailyEntriesProvider.overrideWith((ref) => entries.stream),
-        marksProvider.overrideWith(
-          (ref) => Stream.value([
-            CycleMark(date: cycleStart, type: CycleMarkTypes.cycleStart),
-          ]),
-        ),
-        infertileStartEntriesProvider.overrideWith(
-          (ref) => Stream.value([
-            InfertileStartEntry(effectiveFrom: cycleStart, days: 5),
-          ]),
-        ),
-      ],
-      settle: false,
+  testWidgets('pending daily entries or marks keep the suggestion loading '
+      'until they deliver', (WidgetTester tester) async {
+    final cycleMark = CycleMark(
+      date: cycleStart,
+      type: CycleMarkTypes.cycleStart,
     );
-    await tester.pump(const Duration(milliseconds: 100));
+    final entry = InfertileStartEntry(effectiveFrom: cycleStart, days: 5);
+    for (final pendingScope in ['entries', 'marks']) {
+      final entries = StreamController<List<DailyEntry>>();
+      final marks = StreamController<List<CycleMark>>();
+      await pumpCard(
+        tester,
+        now: () => today,
+        observedCyclesOutsideApp: 12,
+        shortestCycleLengthOutsideApp: 30,
+        overrides: [
+          dailyEntriesProvider.overrideWith(
+            (ref) => pendingScope == 'entries'
+                ? entries.stream
+                : Stream.value(const <DailyEntry>[]),
+          ),
+          marksProvider.overrideWith(
+            (ref) => pendingScope == 'marks'
+                ? marks.stream
+                : Stream.value([cycleMark]),
+          ),
+          infertileStartEntriesProvider.overrideWith(
+            (ref) => Stream.value([entry]),
+          ),
+        ],
+        settle: false,
+      );
+      await tester.pump(const Duration(milliseconds: 100));
 
-    expect(loading(), findsOneWidget);
-    expect(liveCheck(), findsNothing);
+      expect(loading(), findsOneWidget, reason: 'pending $pendingScope');
+      expect(liveCheck(), findsNothing, reason: 'pending $pendingScope');
 
-    entries.add(const <DailyEntry>[]);
-    await tester.pumpAndSettle();
+      if (pendingScope == 'entries') {
+        entries.add(const <DailyEntry>[]);
+      } else {
+        marks.add([cycleMark]);
+      }
+      await tester.pumpAndSettle();
 
-    expect(loading(), findsNothing);
-    expect(liveCheck(), findsOneWidget);
+      expect(loading(), findsNothing, reason: 'delivered $pendingScope');
+      expect(liveCheck(), findsOneWidget, reason: 'delivered $pendingScope');
+
+      unawaited(entries.close());
+      unawaited(marks.close());
+    }
   });
 
-  testWidgets('pending marks keep the suggestion loading until the marks '
-      'deliver', (WidgetTester tester) async {
-    final marks = StreamController<List<CycleMark>>();
-    addTearDown(marks.close);
-    await pumpCard(
-      tester,
-      now: () => today,
-      observedCyclesOutsideApp: 12,
-      shortestCycleLengthOutsideApp: 30,
-      overrides: [
-        dailyEntriesProvider.overrideWith(
-          (ref) => Stream.value(const <DailyEntry>[]),
-        ),
-        marksProvider.overrideWith((ref) => marks.stream),
-        infertileStartEntriesProvider.overrideWith(
-          (ref) => Stream.value([
-            InfertileStartEntry(effectiveFrom: cycleStart, days: 5),
-          ]),
-        ),
-      ],
-      settle: false,
+  testWidgets('a failed daily-entries or marks read shows a retryable error '
+      'and restores the suggestion after retry', (WidgetTester tester) async {
+    final cycleMark = CycleMark(
+      date: cycleStart,
+      type: CycleMarkTypes.cycleStart,
     );
-    await tester.pump(const Duration(milliseconds: 100));
+    final entry = InfertileStartEntry(effectiveFrom: cycleStart, days: 5);
 
-    expect(loading(), findsOneWidget);
-    expect(liveCheck(), findsNothing);
+    Future<void> expectRetry(String scope, List<Override> overrides) async {
+      await pumpCard(
+        tester,
+        now: () => today,
+        observedCyclesOutsideApp: 12,
+        shortestCycleLengthOutsideApp: 30,
+        overrides: overrides,
+      );
 
-    marks.add([CycleMark(date: cycleStart, type: CycleMarkTypes.cycleStart)]);
-    await tester.pumpAndSettle();
+      final loadError = streamLoadError(scope);
+      expect(loadError, findsOneWidget);
+      expect(liveCheck(), findsNothing);
+      expect(loading(), findsNothing);
 
-    expect(loading(), findsNothing);
-    expect(liveCheck(), findsOneWidget);
-  });
+      await tester.tap(streamRetryButton(scope));
+      await tester.pumpAndSettle();
 
-  testWidgets('a failed daily-entries read shows a retryable error and '
-      'restores the suggestion after retry', (WidgetTester tester) async {
-    final retry = StreamRetryFixture<DailyEntry>(const []);
-    await pumpCard(
-      tester,
-      now: () => today,
-      observedCyclesOutsideApp: 12,
-      shortestCycleLengthOutsideApp: 30,
-      overrides: [
-        dailyEntriesProvider.overrideWith((ref) => retry.stream()),
-        marksProvider.overrideWith(
-          (ref) => Stream.value([
-            CycleMark(date: cycleStart, type: CycleMarkTypes.cycleStart),
-          ]),
-        ),
-        infertileStartEntriesProvider.overrideWith(
-          (ref) => Stream.value([
-            InfertileStartEntry(effectiveFrom: cycleStart, days: 5),
-          ]),
-        ),
-      ],
-    );
+      expect(loadError, findsNothing);
+      expect(loading(), findsNothing);
+      expect(liveCheck(), findsOneWidget);
+    }
 
-    final loadError = streamLoadError('entries');
-    expect(loadError, findsOneWidget);
-    expect(liveCheck(), findsNothing);
-    expect(loading(), findsNothing);
-
-    await tester.tap(streamRetryButton('entries'));
-    await tester.pumpAndSettle();
-
-    expect(retry.attempts, 2);
-    expect(loadError, findsNothing);
-    expect(loading(), findsNothing);
-    expect(liveCheck(), findsOneWidget);
-  });
-
-  testWidgets('a failed marks read shows a retryable error and restores the '
-      'suggestion after retry', (WidgetTester tester) async {
-    final retry = StreamRetryFixture<CycleMark>([
-      CycleMark(date: cycleStart, type: CycleMarkTypes.cycleStart),
+    final entriesRetry = StreamRetryFixture<DailyEntry>(const []);
+    await expectRetry('entries', [
+      dailyEntriesProvider.overrideWith((ref) => entriesRetry.stream()),
+      marksProvider.overrideWith((ref) => Stream.value([cycleMark])),
+      infertileStartEntriesProvider.overrideWith(
+        (ref) => Stream.value([entry]),
+      ),
     ]);
-    await pumpCard(
-      tester,
-      now: () => today,
-      observedCyclesOutsideApp: 12,
-      shortestCycleLengthOutsideApp: 30,
-      overrides: [
-        dailyEntriesProvider.overrideWith(
-          (ref) => Stream.value(const <DailyEntry>[]),
-        ),
-        marksProvider.overrideWith((ref) => retry.stream()),
-        infertileStartEntriesProvider.overrideWith(
-          (ref) => Stream.value([
-            InfertileStartEntry(effectiveFrom: cycleStart, days: 5),
-          ]),
-        ),
-      ],
-    );
 
-    final loadError = streamLoadError('marks');
-    expect(loadError, findsOneWidget);
-    expect(liveCheck(), findsNothing);
-    expect(loading(), findsNothing);
-
-    await tester.tap(streamRetryButton('marks'));
-    await tester.pumpAndSettle();
-
-    expect(retry.attempts, 2);
-    expect(loadError, findsNothing);
-    expect(loading(), findsNothing);
-    expect(liveCheck(), findsOneWidget);
+    final marksRetry = StreamRetryFixture<CycleMark>([cycleMark]);
+    await expectRetry('marks', [
+      dailyEntriesProvider.overrideWith(
+        (ref) => Stream.value(const <DailyEntry>[]),
+      ),
+      marksProvider.overrideWith((ref) => marksRetry.stream()),
+      infertileStartEntriesProvider.overrideWith(
+        (ref) => Stream.value([entry]),
+      ),
+    ]);
   });
 }

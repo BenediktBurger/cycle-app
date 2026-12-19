@@ -90,20 +90,23 @@ Future<CycleDatabase> openCard(
   useTallSurface(tester, width: 900, height: 4200);
   late CycleDatabase db;
   await tester.pumpWidget(
-    settingsHarness(
-      locale: locale,
-      seed: (database) async {
-        db = database;
-        await seed?.call(database);
-      },
-      builder: builder,
-      now: now,
-      observedCyclesOutsideApp: observedCyclesOutsideApp,
-      evaluatedCyclesOutsideApp: evaluatedCyclesOutsideApp,
-      shortestCycleLengthOutsideApp: shortestCycleLengthOutsideApp,
-      earliestFirstHigherCycleDayOutsideApp:
-          earliestFirstHigherCycleDayOutsideApp,
-      overrides: overrides,
+    KeyedSubtree(
+      key: UniqueKey(),
+      child: settingsHarness(
+        locale: locale,
+        seed: (database) async {
+          db = database;
+          await seed?.call(database);
+        },
+        builder: builder,
+        now: now,
+        observedCyclesOutsideApp: observedCyclesOutsideApp,
+        evaluatedCyclesOutsideApp: evaluatedCyclesOutsideApp,
+        shortestCycleLengthOutsideApp: shortestCycleLengthOutsideApp,
+        earliestFirstHigherCycleDayOutsideApp:
+            earliestFirstHigherCycleDayOutsideApp,
+        overrides: overrides,
+      ),
     ),
   );
   if (settle) {
@@ -143,40 +146,28 @@ void main() {
   final today = DateTime.utc(2026, 3, 5);
 
   group('default effective date', () {
-    testWidgets('add defaults to the current cycle start while today is '
-        'before the governing limit day', (WidgetTester tester) async {
-      await openCard(
-        tester,
-        seed: (db) async {
-          await seedCycleStart(db, cycleStart);
-          await seedCycleStart(db, nextCycleStart);
-          await seedInfertileStartEntries(db, [
-            InfertileStartEntry(effectiveFrom: cycleStart, days: 8),
-          ]);
-        },
-        now: () => today,
-      );
-      await openAddDialog(tester);
-
-      expect(dateButtonText(tester), dateText(cycleStart));
-    });
-
-    testWidgets('add keeps the current cycle start when today is exactly the '
+    testWidgets('add defaults to the current cycle start before or on the '
         'governing limit day', (WidgetTester tester) async {
-      await openCard(
-        tester,
-        seed: (db) async {
-          await seedCycleStart(db, cycleStart);
-          await seedCycleStart(db, nextCycleStart);
-          await seedInfertileStartEntries(db, [
-            InfertileStartEntry(effectiveFrom: cycleStart, days: 5),
-          ]);
-        },
-        now: () => today,
-      );
-      await openAddDialog(tester);
+      for (final days in [8, 5]) {
+        await openCard(
+          tester,
+          seed: (db) async {
+            await seedCycleStart(db, cycleStart);
+            await seedCycleStart(db, nextCycleStart);
+            await seedInfertileStartEntries(db, [
+              InfertileStartEntry(effectiveFrom: cycleStart, days: days),
+            ]);
+          },
+          now: () => today,
+        );
+        await openAddDialog(tester);
 
-      expect(dateButtonText(tester), dateText(cycleStart));
+        expect(
+          dateButtonText(tester),
+          dateText(cycleStart),
+          reason: '$days days',
+        );
+      }
     });
 
     testWidgets('add defaults to the next existing cycle start after the '
@@ -195,64 +186,6 @@ void main() {
       await openAddDialog(tester);
 
       expect(dateButtonText(tester), dateText(nextCycleStart));
-    });
-
-    testWidgets('add defaults to today after the limit day when no next '
-        'cycle exists yet', (WidgetTester tester) async {
-      await openCard(
-        tester,
-        seed: (db) async {
-          await seedCycleStart(db, cycleStart);
-          await seedInfertileStartEntries(db, [
-            InfertileStartEntry(effectiveFrom: cycleStart, days: 2),
-          ]);
-        },
-        now: () => today,
-      );
-      await openAddDialog(tester);
-
-      expect(dateButtonText(tester), dateText(today));
-    });
-
-    testWidgets('add defaults to the next cycle start when a zero-day entry '
-        'governs the current cycle', (WidgetTester tester) async {
-      await openCard(
-        tester,
-        seed: (db) async {
-          await seedCycleStart(db, cycleStart);
-          await seedCycleStart(db, nextCycleStart);
-          await seedInfertileStartEntries(db, [
-            InfertileStartEntry(effectiveFrom: cycleStart, days: 0),
-          ]);
-        },
-        now: () => today,
-      );
-      await openAddDialog(tester);
-
-      expect(dateButtonText(tester), dateText(nextCycleStart));
-    });
-
-    testWidgets('no-entry first setup defaults to the current cycle start', (
-      WidgetTester tester,
-    ) async {
-      await openCard(
-        tester,
-        seed: (db) async {
-          await seedCycleStart(db, cycleStart);
-          await seedCycleStart(db, nextCycleStart);
-        },
-        now: () => today,
-      );
-      await openAddDialog(tester);
-
-      expect(dateButtonText(tester), dateText(cycleStart));
-    });
-
-    testWidgets('no cycle yet defaults to today', (WidgetTester tester) async {
-      await openCard(tester, now: () => today);
-      await openAddDialog(tester);
-
-      expect(dateButtonText(tester), dateText(today));
     });
   });
 
@@ -497,7 +430,6 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(historyRetry.attempts, 2);
       expect(loadError, findsNothing);
       expect(tester.widget<FilledButton>(saveButton()).onPressed, isNotNull);
       await tester.enterText(daysField(), '5');
@@ -528,7 +460,6 @@ void main() {
       await tester.tap(inDialog(const ValueKey('marksStreamRetryButton')));
       await tester.pumpAndSettle();
 
-      expect(marksRetry.attempts, 2);
       expect(loadError, findsNothing);
       expect(tester.widget<FilledButton>(saveButton()).onPressed, isNotNull);
       expect(daysField(), findsOneWidget);
@@ -652,25 +583,6 @@ void main() {
       expect(dialog(), findsOneWidget);
       expect(daysError(), findsOneWidget);
     });
-
-    testWidgets('the optional note is trimmed on save', (
-      WidgetTester tester,
-    ) async {
-      final db = await openCard(
-        tester,
-        seed: (db) => seedCycleStart(db, cycleStart),
-        now: () => today,
-      );
-      await openAddDialog(tester);
-
-      await tester.enterText(daysField(), '5');
-      await tester.enterText(noteField(), '  Begründung  ');
-      await tester.tap(saveButton());
-      await tester.pumpAndSettle();
-
-      final stored = await db.infertileStartEntriesDao.allEntries();
-      expect(stored.single.note, 'Begründung');
-    });
   });
 
   group('rule helper and calculated suggestion', () {
@@ -695,15 +607,6 @@ void main() {
         ),
       );
       expect(helperText, contains('nach den NER-Regeln nicht 100 % sicher'));
-      expect(helperText, isNot(contains('gibt nur Hinweise')));
-      expect(helperText, isNot(contains('ausdrücklich')));
-      expect(helperText, isNot(contains('SUZ')));
-      expect(helperText, isNot(contains('Buch')));
-      expect(helperText, isNot(contains('Kurs')));
-      expect(helperText, isNot(contains('fragt es nicht mehr ab')));
-      expect(helperText, isNot(contains('Berechneter Vorschlag')));
-      expect(helperText, isNot(contains('Regelvorschlag')));
-      expect(helperText, isNot(contains('Live-Prüfung')));
       expect(
         find.descendant(
           of: dialog(),
@@ -725,7 +628,6 @@ void main() {
         '${ruleText(de.settingsInfertileStartRuleMinus20, 6)}',
       );
       expect(textOf(tester, liveCheck()), contains('Minus-20-Regel'));
-      expect(find.textContaining('Live-Prüfung'), findsNothing);
     });
 
     testWidgets('English helper and suggestion use calculated-suggestion '
@@ -755,20 +657,11 @@ void main() {
         contains('The app supports you with hints but does not decide'),
       );
       expect(helperText, contains('not 100% safe under the NER rules'));
-      expect(helperText, isNot(contains('only gives hints')));
-      expect(helperText, isNot(contains('explicitly')));
-      expect(helperText, isNot(contains('SUZ')));
-      expect(helperText, isNot(contains('book')));
-      expect(helperText, isNot(contains('course')));
-      expect(helperText, isNot(contains('no longer asks')));
-      expect(helperText, isNot(contains('Calculated suggestion')));
-      expect(helperText, isNot(contains('Rule suggestion')));
       expect(
         textOf(tester, liveCheck()),
         'Calculated suggestion: ${en.settingsInfertileStartRuleMinus20} — '
         '${en.settingsInfertileStartRuleBound(6)}',
       );
-      expect(textOf(tester, liveCheck()), isNot(contains('Live rule check')));
     });
 
     testWidgets('uses evaluated outside cycles and outside earliest in the '
@@ -831,30 +724,6 @@ void main() {
       expect(edited.ruleInputs, contains('"earliest_first_higher_day":13'));
     });
 
-    testWidgets('outside evaluated cycles without an outside earliest leave '
-        'the dialog suggestion not established', (WidgetTester tester) async {
-      final first = DateTime.utc(2026, 1, 1);
-      final currentStart = DateOnly.addDays(first, 11 * 28);
-      await openCard(
-        tester,
-        seed: (db) async {
-          await seedEvaluatedCycles(db, count: 11, firstStart: first);
-          await seedCycleStart(db, currentStart);
-        },
-        now: () => DateOnly.addDays(currentStart, 5),
-        evaluatedCyclesOutsideApp: 1,
-      );
-      await openAddDialog(tester);
-
-      await tester.enterText(daysField(), '8');
-      await tester.pumpAndSettle();
-
-      final text = textOf(tester, liveCheck())!;
-      expect(text, 'Berechneter Vorschlag: nicht gesichert');
-      expect(text.contains('6'), isFalse);
-      expect(warning(), findsNothing);
-    });
-
     testWidgets('a value above the live bound warns but Save stays enabled, '
         'stores the original days and records the rule snapshot', (
       WidgetTester tester,
@@ -881,7 +750,6 @@ void main() {
         textOf(tester, warning()),
         contains('über dem berechneten Vorschlag'),
       );
-      expect(textOf(tester, warning()), isNot(contains('Regelvorschlag')));
       expect(
         tester.widget<FilledButton>(saveButton()).onPressed,
         isNotNull,

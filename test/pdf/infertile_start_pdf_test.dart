@@ -156,44 +156,44 @@ void main() {
   });
 
   group('vertical limit line (rendered PDF content)', () {
-    test('draws only a full-height vertical line on the right border of the '
-        'limit day column', () async {
-      final paths = await _plotPathsFor([_entry(_march(1), 8)]);
-      final strokes = _accentStrokesInPlot(paths);
-      expect(
-        strokes,
-        hasLength(1),
-        reason: 'no horizontal span joins the limit line',
-      );
-      final line = strokes.single;
-      final borderX = _x0 + 8.0 * pdfColumnWidth;
-      expect(line.minX, closeTo(borderX, 0.5));
-      expect(line.maxX, closeTo(borderX, 0.5));
-      expect(line.maxX - line.minX, lessThan(0.5));
-      expect(line.minY, closeTo(_plotBottom, 0.5));
-      expect(line.maxY, closeTo(pdfPlotTop, 0.5));
-    });
-
     test(
-      'a limit on the last tracked day sits on that day\'s right column border',
+      'draws only a full-height vertical line on the right border of the '
+      'limit day column, including when it is the last tracked day',
       () async {
-        final paths = await _plotPathsFor([_entry(_march(1), 8)], dayCount: 8);
-        final line = _accentStrokesInPlot(paths).single;
-        final borderX = _x0 + 8.0 * pdfColumnWidth;
-        expect(line.minX, closeTo(borderX, 0.5));
-        expect(line.maxX, closeTo(borderX, 0.5));
+        for (final dayCount in [14, 8]) {
+          final paths = await _plotPathsFor([
+            _entry(_march(1), 8),
+          ], dayCount: dayCount);
+          final strokes = _accentStrokesInPlot(paths);
+          expect(
+            strokes,
+            hasLength(1),
+            reason:
+                'no horizontal span joins the limit line (dayCount $dayCount)',
+          );
+          final line = strokes.single;
+          final borderX = _x0 + 8.0 * pdfColumnWidth;
+          expect(line.minX, closeTo(borderX, 0.5));
+          expect(line.maxX, closeTo(borderX, 0.5));
+          expect(line.maxX - line.minX, lessThan(0.5));
+          expect(line.minY, closeTo(_plotBottom, 0.5));
+          expect(line.maxY, closeTo(pdfPlotTop, 0.5));
+        }
       },
     );
 
-    test('is omitted when no entry governs the cycle', () async {
-      final paths = await _plotPathsFor(const []);
-      expect(_accentStrokesInPlot(paths), isEmpty);
-    });
-
-    test('is omitted for zero days', () async {
-      final paths = await _plotPathsFor([_entry(_march(1), 0)]);
-      expect(_accentStrokesInPlot(paths), isEmpty);
-    });
+    test(
+      'is omitted when no entry governs the cycle or days is zero',
+      () async {
+        for (final (label, entries) in [
+          ('no entry', const <InfertileStartEntry>[]),
+          ('zero days', [_entry(_march(1), 0)]),
+        ]) {
+          final paths = await _plotPathsFor(entries);
+          expect(_accentStrokesInPlot(paths), isEmpty, reason: label);
+        }
+      },
+    );
 
     test(
       'is omitted on a running cycle whose limit day is still ahead',

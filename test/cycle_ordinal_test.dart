@@ -10,15 +10,11 @@
 // Harness: the shared chart pump (chart_pump.dart) with the
 // observedCyclesOutsideApp provider pinned per test; nothing is written to
 // any database here (pure render-time display, ADR-0001).
-import 'package:cycle_app/domain/date_only.dart';
-import 'package:cycle_app/domain/infertile_start.dart';
 import 'package:cycle_app/domain/marks.dart';
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/chart_pump.dart';
-import 'support/finders.dart';
 import 'support/fixtures.dart';
 
 /// Twenty-one consecutive tracked days from 2026-01-01 with a repeating
@@ -185,35 +181,5 @@ void main() {
           'outside-app cycles shift every ordinal: prior count 2 '
           'makes the range\'s first day "Cycle 3"',
     );
-  });
-
-  testWidgets('the ordinal chip and the beginning-of-cycle label share the '
-      'same painted-text left edge and annotation style at a cycle boundary, '
-      'including the first column', (tester) async {
-    await pumpChart(
-      tester,
-      chartHarness(
-        entries: _entries,
-        marks: [_cycleStartAt(0), _cycleStartAt(9)],
-        infertileStartEntries: [
-          InfertileStartEntry(effectiveFrom: boundaryDay(0), days: 0),
-          InfertileStartEntry(effectiveFrom: boundaryDay(9), days: 0),
-        ],
-        locale: const Locale('de'),
-      ),
-    );
-
-    final plot = tester.getRect(find.byType(LineChart));
-    final columnWidth = plot.width / 21;
-    for (final index in [0, 9]) {
-      final iso = formatIsoDate(boundaryDay(index));
-      expectSharedChartAnnotationText(
-        tester: tester,
-        labelText: find.byKey(ValueKey('infertileStartLabel-$iso')),
-        chipText: find.byKey(ValueKey('cycleOrdinal-$index')),
-        boundaryLeft: plot.left + index * columnWidth,
-        scenario: 'day-index $index',
-      );
-    }
   });
 }

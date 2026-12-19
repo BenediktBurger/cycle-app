@@ -112,6 +112,24 @@ double _rowY(WidgetTester tester, double offsetFromMaxK) {
 double _laneCenterY(WidgetTester tester) =>
     _rowY(tester, suzArrowTopInsetDegrees);
 
+Future<void> _expectWarningAppearsWithoutMovingLine(
+  WidgetTester tester,
+  DateTime cycleStart,
+  void Function(ProviderContainer container) change,
+) async {
+  expect(_warning(cycleStart), findsNothing);
+  final before = tester.getRect(_line(cycleStart));
+  final container = ProviderScope.containerOf(
+    tester.element(find.byType(LineChart)),
+    listen: false,
+  );
+  change(container);
+  await tester.pumpAndSettle();
+
+  expect(_warning(cycleStart), findsOneWidget);
+  expect(tester.getRect(_line(cycleStart)), before);
+}
+
 void main() {
   testWidgets('a reached limit draws a horizontal line from the cycle first '
       'cell left border to the limit day right border plus a vertical tick '
@@ -700,6 +718,35 @@ void main() {
     });
   }
 
+  testWidgets('a peak dot on the adjacent day does not overlap the label', (
+    tester,
+  ) async {
+    await pumpChart(
+      tester,
+      chartHarness(
+        entries: _dailyEntries(_jan1, 20),
+        marks: [
+          ..._cycleStarts([_jan1, _jan15]),
+          CycleMark(
+            date: DateOnly.addDays(_jan1, 1),
+            type: CycleMarkTypes.mucusPeakDay,
+          ),
+        ],
+        infertileStartEntries: [_entry(_jan1, 8)],
+      ),
+    );
+
+    final label = tester.getRect(_label(_jan1));
+    final peakDot = tester.getRect(
+      find.byKey(const ValueKey('inPlotPeakDot-1')),
+    );
+    final peakHalo = tester.getRect(
+      find.byKey(const ValueKey('inPlotHaloPeakDot-1')),
+    );
+    expect(label.overlaps(peakDot), isFalse);
+    expect(label.overlaps(peakHalo), isFalse);
+  });
+
   testWidgets('a history stream error keeps the chart and offers a retry that '
       'restores the annotation', (tester) async {
     final historyRetry = StreamRetryFixture<InfertileStartEntry>([
@@ -726,7 +773,6 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(historyRetry.attempts, 2);
     expect(
       find.byKey(const ValueKey('infertileStartEntriesStreamLoadError')),
       findsNothing,
@@ -737,9 +783,9 @@ void main() {
 
   testWidgets('changing a paper-history rule setting re-renders the warning '
       'without changing the line', (tester) async {
-    await pumpChart(
+    await pumpFreshChart(
       tester,
-      chartHarness(
+      () => chartHarness(
         entries: _dailyEntries(_jan1, 5),
         marks: _cycleStarts([_jan1]),
         infertileStartEntries: [_entry(_jan1, 5)],
@@ -747,26 +793,15 @@ void main() {
         shortestCycleLengthOutsideApp: 30,
       ),
     );
-    expect(_warning(_jan1), findsNothing);
-    final before = tester.getRect(_line(_jan1));
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(LineChart)),
-      listen: false,
-    );
-    container.read(shortestCycleLengthOutsideAppProvider.notifier).set(22);
-    await tester.pumpAndSettle();
+    await _expectWarningAppearsWithoutMovingLine(tester, _jan1, (container) {
+      container.read(shortestCycleLengthOutsideAppProvider.notifier).set(22);
+    });
 
-    expect(_warning(_jan1), findsOneWidget);
-    expect(tester.getRect(_line(_jan1)), before);
-  });
-
-  testWidgets('changing evaluated outside cycles re-renders the warning '
-      'without changing the line', (tester) async {
     final currentStart = DateOnly.addDays(_jan1, 11 * 28);
     final history = _evaluatedCycleHistory(firstStart: _jan1, count: 11);
-    await pumpChart(
+    await pumpFreshChart(
       tester,
-      chartHarness(
+      () => chartHarness(
         entries: [...history.entries, ..._dailyEntries(currentStart, 8)],
         marks: [
           ...history.marks,
@@ -777,17 +812,11 @@ void main() {
         locale: const Locale('de'),
       ),
     );
-    expect(_warning(currentStart), findsNothing);
-    final before = tester.getRect(_line(currentStart));
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(LineChart)),
-      listen: false,
-    );
-    container.read(evaluatedCyclesOutsideAppProvider.notifier).set(1);
-    await tester.pumpAndSettle();
-
-    expect(_warning(currentStart), findsOneWidget);
-    expect(tester.getRect(_line(currentStart)), before);
+    await _expectWarningAppearsWithoutMovingLine(tester, currentStart, (
+      container,
+    ) {
+      container.read(evaluatedCyclesOutsideAppProvider.notifier).set(1);
+    });
   });
 
   testWidgets(

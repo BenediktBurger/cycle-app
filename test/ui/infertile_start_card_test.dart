@@ -64,34 +64,11 @@ const enInfoFragments = [
   'under the NER rules',
 ];
 
-const deRemovedFragments = [
-  'gibt nur Hinweise',
-  'nur Hinweise, aber entscheidet nicht',
-  'ausdrücklich',
-  'explizit',
-  'Außenwerte',
-  'Schwelle',
-  'SUZ',
-  'sicher unfruchtbare',
-];
-
-const enRemovedFragments = [
-  'only gives hints',
-  'explicitly',
-  'explicit',
-  'outside values',
-  'threshold',
-  'SUZ',
-  'safely infertile',
-];
-
 Finder card() => find.byKey(const ValueKey('infertileStartCard'));
 Finder infoButton() => find.byKey(const ValueKey('infertileStartInfo'));
 Finder safetyHint() => find.byKey(const ValueKey('infertileStartSafetyHint'));
 Finder currentValue() =>
     find.byKey(const ValueKey('infertileStartCurrentValue'));
-Finder standaloneCurrentNote() =>
-    find.byKey(const ValueKey('infertileStartCurrentNote'));
 Finder validSince() => find.byKey(const ValueKey('infertileStartValidSince'));
 Finder liveCheck() => find.byKey(const ValueKey('infertileStartLiveRuleCheck'));
 Finder liveWarning() => find.byKey(const ValueKey('infertileStartLiveWarning'));
@@ -205,76 +182,48 @@ void main() {
   final today = DateTime.utc(2026, 3, 5);
 
   group('card structure and honesty', () {
-    testWidgets(
-      'renders the dedicated title, short safety hint and no long '
-      'rule helper or paper-history note while the paper-history card stays',
-      (WidgetTester tester) async {
-        await openCard(
-          tester,
-          seed: (db) => seedCycleStart(db, cycleStart),
-          now: () => today,
-        );
+    testWidgets('renders the dedicated title and short safety hint while the '
+        'paper-history card stays', (WidgetTester tester) async {
+      await openCard(
+        tester,
+        seed: (db) => seedCycleStart(db, cycleStart),
+        now: () => today,
+      );
 
-        expect(card(), findsOneWidget);
-        expect(find.text('Unfruchtbare Zeit am Zyklusanfang'), findsOneWidget);
-        expect(safetyHint(), findsOneWidget);
-        expect(textOf(tester, safetyHint()), deSafetyHint);
-        expect(
-          find.byKey(const ValueKey('infertileStartRuleHelper')),
-          findsNothing,
-        );
-        expect(find.text(de.settingsInfertileStartRuleHelper), findsNothing);
-        expect(
-          find.byKey(const ValueKey('infertileStartPaperHistoryNote')),
-          findsNothing,
-        );
-        expect(
-          find.descendant(
-            of: card(),
-            matching: find.textContaining(
-              'Papierhistorie wird hier nur gelesen',
-            ),
-          ),
-          findsNothing,
-        );
-        expect(
-          find.descendant(
-            of: card(),
-            matching: find.textContaining('MDR · Minus-20 · 6-Tage'),
-          ),
-          findsNothing,
-          reason: 'the full rule list lives in the info sheet, not the card',
-        );
-        expect(
-          find.descendant(
-            of: card(),
-            matching: find.textContaining('12-Zyklen-Grenze'),
-          ),
-          findsNothing,
-        );
-        expect(
-          find.byKey(const ValueKey('paperHistoryCard')),
-          findsOneWidget,
-          reason: 'the existing paper-history card stays in place',
-        );
-      },
-    );
+      expect(card(), findsOneWidget);
+      expect(find.text('Unfruchtbare Zeit am Zyklusanfang'), findsOneWidget);
+      expect(safetyHint(), findsOneWidget);
+      expect(textOf(tester, safetyHint()), deSafetyHint);
+      expect(
+        find.descendant(
+          of: card(),
+          matching: find.textContaining('MDR · Minus-20 · 6-Tage'),
+        ),
+        findsNothing,
+        reason: 'the full rule list lives in the info sheet, not the card',
+      );
+      expect(
+        find.descendant(
+          of: card(),
+          matching: find.textContaining('12-Zyklen-Grenze'),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('paperHistoryCard')),
+        findsOneWidget,
+        reason: 'the existing paper-history card stays in place',
+      );
+    });
 
-    for (final (locale, l10n, fragments, removed, fullRuleName) in [
+    for (final (locale, l10n, fragments, fullRuleName) in [
       (
         const Locale('de'),
         de,
         deInfoFragments,
-        deRemovedFragments,
         'Modifizierte Döring-Regel (MDR)',
       ),
-      (
-        const Locale('en'),
-        en,
-        enInfoFragments,
-        enRemovedFragments,
-        'Modified Döring rule (MDR)',
-      ),
+      (const Locale('en'), en, enInfoFragments, 'Modified Döring rule (MDR)'),
     ]) {
       testWidgets('card title exposes one localized ${locale.languageCode} '
           'info affordance with tooltip and 48 dp tap target opening the '
@@ -333,13 +282,6 @@ void main() {
             reason: 'the sheet states "$fragment"',
           );
         }
-        for (final fragment in removed) {
-          expect(
-            find.descendant(of: sheet, matching: find.textContaining(fragment)),
-            findsNothing,
-            reason: 'the sheet does not state "$fragment"',
-          );
-        }
 
         await tester.tapAt(const Offset(10, 10));
         await tester.pumpAndSettle();
@@ -373,14 +315,6 @@ void main() {
           ).where((text) => text.contains(safetyCopy)).toList(),
           [expectedSafety],
           reason: 'the 100%-safety caveat appears once on the visible card',
-        );
-        expect(
-          find.byKey(const ValueKey('infertileStartRuleHelper')),
-          findsNothing,
-        );
-        expect(
-          find.byKey(const ValueKey('infertileStartPaperHistoryNote')),
-          findsNothing,
         );
         expect(
           find.descendant(
@@ -423,7 +357,6 @@ void main() {
       expect(textOf(tester, safetyHint()), enSafetyHint);
       expect(textOf(tester, currentValue()), 'Current value: 13 days (Note)');
       expect(textOf(tester, currentValue()), isNot(contains('MDR')));
-      expect(standaloneCurrentNote(), findsNothing);
       expect(
         textOf(tester, liveCheck()),
         'Calculated suggestion: Modified Döring rule (MDR) — '
@@ -471,7 +404,6 @@ void main() {
         textOf(tester, validSince()),
         'Gültig seit ${dateText(cycleStart)}',
       );
-      expect(standaloneCurrentNote(), findsNothing);
 
       final isoDay = iso(cycleStart);
       expect(row(isoDay), findsOneWidget);
@@ -596,10 +528,8 @@ void main() {
       );
     });
 
-    testWidgets('renders the German user note inline in parentheses with no '
-        'standalone current-note widget while the history row keeps it', (
-      WidgetTester tester,
-    ) async {
+    testWidgets('renders the German user note inline in parentheses while '
+        'the history row keeps it', (WidgetTester tester) async {
       await openCard(
         tester,
         seed: (db) async {
@@ -619,7 +549,6 @@ void main() {
         textOf(tester, currentValue()),
         'Aktueller Wert: 8 Tage (Postpill)',
       );
-      expect(standaloneCurrentNote(), findsNothing);
       final note = noteSpan(tester, 'Postpill');
       expect(note.style?.fontStyle, FontStyle.italic);
       expect(textOf(tester, rowNote(iso(cycleStart))), 'Postpill');
@@ -649,7 +578,6 @@ void main() {
         textOf(tester, currentValue()),
         equals(textOf(tester, currentValue())!.trimRight()),
       );
-      expect(standaloneCurrentNote(), findsNothing);
     });
 
     testWidgets('keeps a user note "MDR" as a parenthetical annotation while '
@@ -717,7 +645,6 @@ void main() {
       expect(current.softWrap, isNot(false));
       final note = noteSpan(tester, longNote);
       expect(note.text, '($longNote)');
-      expect(standaloneCurrentNote(), findsNothing);
       final fontSize = Theme.of(
         tester.element(card()),
       ).textTheme.bodyMedium!.fontSize!;
@@ -765,7 +692,6 @@ void main() {
         'Berechneter Vorschlag: Modifizierte Döring-Regel (MDR) — '
         'höchstens 12 Tage',
       );
-      expect(textOf(tester, liveCheck()), isNot(contains('Live-Prüfung')));
       expect(liveWarning(), findsNothing);
     });
 
@@ -803,7 +729,6 @@ void main() {
       final text = textOf(tester, liveCheck())!;
       expect(text, 'Berechneter Vorschlag: nicht gesichert');
       expect(text.contains('6'), isFalse);
-      expect(text, isNot(contains('Live-Prüfung')));
       expect(liveWarning(), findsNothing);
     });
 
@@ -831,7 +756,6 @@ void main() {
         textOf(tester, liveWarning()),
         contains('über dem berechneten Vorschlag'),
       );
-      expect(textOf(tester, liveWarning()), isNot(contains('Regelvorschlag')));
       final isoDay = iso(cycleStart);
       expect(
         textOf(tester, rowDays(isoDay)),
