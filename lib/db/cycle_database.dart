@@ -82,6 +82,14 @@ class CycleDatabase extends _$CycleDatabase {
   @override
   int get schemaVersion => 17;
 
+  /// Whether `cycle_entries` already carries [column]. A resumed upgrade can
+  /// rerun an ADD COLUMN after it committed but before user_version advanced;
+  /// ADD COLUMN is not idempotent.
+  Future<bool> _cycleEntryColumnExists(String column) async {
+    final rows = await customSelect('PRAGMA table_info(cycle_entries)').get();
+    return rows.any((row) => row.data['name'] == column);
+  }
+
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
@@ -150,8 +158,12 @@ class CycleDatabase extends _$CycleDatabase {
       // The custom_marks column is NEW in v14 (see lib/db/tables.dart for
       // the stored shape): a nullable ADD COLUMN needs no data copy, and
       // a pre-v12 file already gains it with the table recreation above.
+      // A resumed upgrade can rerun this step after the column committed,
+      // so check for it first.
       if (from >= 12 && from < 14) {
-        await m.addColumn(cycleEntries, cycleEntries.customMarks);
+        if (!await _cycleEntryColumnExists('custom_marks')) {
+          await m.addColumn(cycleEntries, cycleEntries.customMarks);
+        }
       }
 
       // v15 rewrites the temperature-rise mark token. The literals are
@@ -190,9 +202,12 @@ class CycleDatabase extends _$CycleDatabase {
 
       // Schema versions 12–16 gain the column here; a pre-v12 file receives
       // it during the table recreation above. The column is NOT NULL with its
-      // own default, so the ADD COLUMN needs no data copy.
+      // own default, so the ADD COLUMN needs no data copy. The same
+      // resumability guard as the v14 step applies.
       if (from >= 12 && from < 17) {
-        await m.addColumn(cycleEntries, cycleEntries.sexContraceptionTimings);
+        if (!await _cycleEntryColumnExists('sex_contraception_timings')) {
+          await m.addColumn(cycleEntries, cycleEntries.sexContraceptionTimings);
+        }
       }
     },
     // SQLite only enforces FOREIGN KEY constraints when the pragma is

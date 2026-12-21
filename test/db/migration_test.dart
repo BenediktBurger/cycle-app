@@ -111,24 +111,29 @@ void main() {
       int seedBleeding = 4,
       _MarkSeed seedMarks = _MarkSeed.none,
       bool includeInfertileStartSchema = false,
+      bool includeCustomMarksColumn = false,
+      bool includeSexContraceptionColumn = false,
     }) async {
       // Pre-v14 files carry no custom_marks column: it is stripped from
       // the replayed DDL so the migration's addColumn is the step that
       // creates it (same trick as the bleeding CHECK strip). Pre-v17 files
       // likewise carry no sex_contraception_timings column: it is stripped
       // so the v17 addColumn (or the pre-v12 table recreation) creates it.
+      // The include* flags keep a column that a resumed upgrade already
+      // added, for the interrupted-upgrade fixtures.
       String cycleEntriesSql(String sql) {
         final bleedingStripped = sql.replaceAllMapped(
           RegExp(r'"bleeding" INTEGER[^,]*'),
           (_) => '"bleeding" INTEGER NOT NULL DEFAULT 0',
         );
-        final contraceptionStripped = from < 17
+        final contraceptionStripped =
+            from < 17 && !includeSexContraceptionColumn
             ? bleedingStripped.replaceAll(
                 RegExp(r',\s*"sex_contraception_timings" INTEGER[^,]*'),
                 '',
               )
             : bleedingStripped;
-        return from < 14
+        return from < 14 && !includeCustomMarksColumn
             ? contraceptionStripped.replaceAll(
                 RegExp(r',\s*"custom_marks" TEXT[^,]*'),
                 '',
@@ -404,6 +409,34 @@ void main() {
       expect(dailyEntryFromDrift(row).customMarks, marks);
     });
 
+    test('a v13 file whose custom_marks column already exists migrates '
+        'without a duplicate-column failure', () async {
+      // A resumed upgrade: the v13→v14 ADD COLUMN committed, but
+      // user_version still names v13, so the same step runs again.
+      final db = await openMigrationFixture(
+        13,
+        withAppSettings: true,
+        includeCustomMarksColumn: true,
+      );
+      await expectPreserved(db);
+
+      final version = await db.customSelect('PRAGMA user_version').getSingle();
+      expect(version.data['user_version'], 17);
+
+      const marks = {
+        'Sport': ['Joggen'],
+      };
+      await db.entriesDao.upsertDaily(
+        DailyEntry(
+          date: DateTime(2024, 10, 4),
+          bleeding: Bleeding.heavy,
+          customMarks: marks,
+        ),
+      );
+      final row = (await db.entriesDao.entryFor(DateTime(2024, 10, 4)))!;
+      expect(dailyEntryFromDrift(row).customMarks, marks);
+    });
+
     test('a v14 file migrates the legacy mark token in place', () async {
       final db = await openMigrationFixture(
         14,
@@ -574,6 +607,36 @@ void main() {
         row.sexContraceptionTimings,
         7,
         reason: 'the migrated file stores the whole sibling mask',
+      );
+    });
+
+    test('a v16 file whose sex_contraception_timings column already exists '
+        'migrates without a duplicate-column failure', () async {
+      // A resumed upgrade: the v16→v17 ADD COLUMN committed, but
+      // user_version still names v16, so the same step runs again.
+      final db = await openMigrationFixture(
+        16,
+        withAppSettings: true,
+        includeSexContraceptionColumn: true,
+      );
+      await expectPreserved(db);
+
+      final version = await db.customSelect('PRAGMA user_version').getSingle();
+      expect(version.data['user_version'], 17);
+
+      await db.entriesDao.upsertDaily(
+        DailyEntry(
+          date: DateTime(2024, 10, 4),
+          bleeding: Bleeding.heavy,
+          sexContraceptionTimings: 3,
+        ),
+      );
+      expect(
+        (await db.entriesDao.entryFor(
+          DateTime(2024, 10, 4),
+        ))!.sexContraceptionTimings,
+        3,
+        reason: 'the pre-existing column keeps working after the upgrade',
       );
     });
 
