@@ -68,6 +68,37 @@ void main() {
       );
     });
 
+    test('cycle_entries DDL pins the four NOT NULL DEFAULT 0 CHECK definitions '
+        'and companion inserts default them to 0', () async {
+      final row = await db
+          .customSelect(
+            "SELECT sql FROM sqlite_master WHERE type = 'table' "
+            "AND name = 'cycle_entries'",
+          )
+          .getSingle();
+      final ddl = row.data['sql'] as String;
+      for (final clause in const [
+        '"temp_disturbances" INTEGER NOT NULL DEFAULT 0 '
+            'CHECK (temp_disturbances BETWEEN 0 AND 15)',
+        '"bleeding" INTEGER NOT NULL DEFAULT 0 '
+            'CHECK (bleeding BETWEEN 0 AND 5)',
+        '"sex_timings" INTEGER NOT NULL DEFAULT 0 '
+            'CHECK (sex_timings BETWEEN 0 AND 7)',
+        '"sex_contraception_timings" INTEGER NOT NULL DEFAULT 0 '
+            'CHECK (sex_contraception_timings BETWEEN 0 AND 7)',
+      ]) {
+        expect(ddl, contains(clause));
+      }
+
+      await db
+          .into(db.cycleEntries)
+          .insert(CycleEntriesCompanion.insert(date: DateTime(2026, 6, 21)));
+      final entry = (await db.entriesDao.entryFor(DateTime(2026, 6, 21)))!;
+      expect(entry.bleeding, Bleeding.none);
+      expect(entry.sexTimings, 0);
+      expect(entry.sexContraceptionTimings, 0);
+    });
+
     test("mucus_sign CHECK accepts the 'fs' token and rejects display "
         "glyphs", () async {
       // The new sign f/S ("f vor S an einem Tag") joins the vocabulary as
