@@ -13,7 +13,7 @@ import 'package:cycle_app/domain/custom_categories.dart';
 import 'package:cycle_app/domain/diary_track.dart';
 import 'package:cycle_app/domain/temperature_range.dart';
 import 'package:cycle_app/providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/misc.dart';
 
 /// The attempt-counter stream factory behind the retry-surface tests: the

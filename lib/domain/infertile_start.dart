@@ -320,9 +320,8 @@ InfertileStartPreview previewInfertileStartCandidate({
     if (!start.isBefore(candidate.effectiveFrom)) {
       hasCycleAtOrAfterEffectiveDate = true;
     }
-    final endedBeforeToday = DateOnly.normalize(
-      cycle.endDate,
-    ).isBefore(todayDay);
+    final endedBeforeToday = DateOnly.normalize(cycle.endDate)
+        .isBefore(todayDay);
     final beforeCurrent = currentStart != null && start.isBefore(currentStart);
     final effective = effectiveInfertileStartEntry(candidateSet, start);
     final before = effectiveInfertileStartEntry(existingEntries, start);

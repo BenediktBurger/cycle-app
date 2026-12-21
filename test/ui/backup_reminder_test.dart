@@ -8,7 +8,7 @@ import 'package:cycle_app/main.dart' show CycleApp;
 import 'package:cycle_app/platform/web_storage_status.dart';
 import 'package:cycle_app/providers.dart';
 import 'package:drift/drift.dart' show Value;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -130,9 +130,8 @@ void main() {
       reason: 'the snooze is seven days from the pinned now',
     );
     expect(
-      await SettingsStore(
-        db.settingsDao,
-      ).readSetting(SettingKeys.backupReminderSnoozedUntil),
+      await SettingsStore(db.settingsDao)
+          .readSetting(SettingKeys.backupReminderSnoozedUntil),
       snoozedUntil.toIso8601String(),
       reason: 'the write-through stores the snooze row',
     );

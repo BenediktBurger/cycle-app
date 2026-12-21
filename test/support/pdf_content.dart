@@ -138,9 +138,10 @@ PdfInkPath _pathOf(
 }) {
   final document = latin1.decode(bytes);
   final runes = _codeToRuneMap(document);
-  final tokens = RegExp(
-    '[^ ]+',
-  ).allMatches(pageContentStream(bytes, page)).map((m) => m.group(0)!).toList();
+  final tokens = RegExp('[^ ]+')
+      .allMatches(pageContentStream(bytes, page))
+      .map((m) => m.group(0)!)
+      .toList();
 
   final runs = <PdfTextRun>[];
   final paths = <PdfInkPath>[];

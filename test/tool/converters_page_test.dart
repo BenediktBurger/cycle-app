@@ -140,9 +140,9 @@ void main() {
     });
 
     test('download text meets WCAG AA contrast in light and dark modes', () {
-      final downloadRule = RegExp(
-        r'\.download\s*\{([^}]*)\}',
-      ).firstMatch(css)?.group(1);
+      final downloadRule = RegExp(r'\.download\s*\{([^}]*)\}')
+          .firstMatch(css)
+          ?.group(1);
       expect(downloadRule, isNotNull, reason: 'no .download rule');
       expect(
         downloadRule,
@@ -184,9 +184,10 @@ void main() {
 
     test('the page offers both directions, their regions and downloads', () {
       final entrypoint = File('tool/converters/main.dart').readAsStringSync();
-      final prefixes = RegExp(
-        r"_Panel\('([^']+)'\)",
-      ).allMatches(entrypoint).map((match) => match.group(1)!).toSet();
+      final prefixes = RegExp(r"_Panel\('([^']+)'\)")
+          .allMatches(entrypoint)
+          .map((match) => match.group(1)!)
+          .toSet();
       expect(prefixes, isNotEmpty, reason: 'no panel prefixes found');
 
       final ids = <String>{

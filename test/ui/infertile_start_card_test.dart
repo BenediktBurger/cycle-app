@@ -7,7 +7,7 @@ import 'package:cycle_app/db/cycle_database.dart';
 import 'package:cycle_app/domain/date_only.dart';
 import 'package:cycle_app/domain/infertile_start.dart';
 import 'package:cycle_app/providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -218,9 +218,9 @@ void main() {
         expect(safetyHint(), findsOneWidget);
         expect(textOf(tester, safetyHint()), expectedSafety);
         expect(
-          cardTextContents(
-            tester,
-          ).where((text) => text.contains(safetyCopy)).toList(),
+          cardTextContents(tester)
+              .where((text) => text.contains(safetyCopy))
+              .toList(),
           [expectedSafety],
           reason: 'the 100%-safety caveat appears once on the visible card',
         );
@@ -503,9 +503,10 @@ void main() {
       expect(current.softWrap, isNot(false));
       final note = noteSpan(tester, longNote);
       expect(note.text, '($longNote)');
-      final fontSize = Theme.of(
-        tester.element(card()),
-      ).textTheme.bodyMedium!.fontSize!;
+      final fontSize = Theme.of(tester.element(card()))
+          .textTheme
+          .bodyMedium!
+          .fontSize!;
       expect(
         tester.getSize(currentValue()).height,
         greaterThan(fontSize * 2),

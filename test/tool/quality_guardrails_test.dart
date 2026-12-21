@@ -109,6 +109,8 @@ void main() {
         'package:flutter_localizations/flutter_localizations.dart',
         'package:flutter_web_plugins/flutter_web_plugins.dart',
         'package:flutter_test/flutter_test.dart',
+        'package:material_ui/material_ui.dart',
+        'package:cupertino_ui/cupertino_ui.dart',
       ]) {
         expect(
           layers.resolveTarget('lib/ui/x.dart', uri),
@@ -141,11 +143,19 @@ void main() {
     });
 
     test('Flutter SDK imports are upward from the pure domain layer', () {
-      final edges = layers.edgesIn('lib/domain/x.dart', [
-        "import 'package:flutter_localizations/flutter_localizations.dart';",
-      ]);
+      for (final uri in [
+        'package:flutter_localizations/flutter_localizations.dart',
+        'package:material_ui/material_ui.dart',
+        'package:cupertino_ui/cupertino_ui.dart',
+      ]) {
+        final edges = layers.edgesIn('lib/domain/x.dart', ["import '$uri';"]);
 
-      expect(layers.violationsIn(edges, allowed: {}), hasLength(1));
+        expect(
+          layers.violationsIn(edges, allowed: {}),
+          hasLength(1),
+          reason: uri,
+        );
+      }
     });
 
     test('conditional import and export URIs are read too', () {
@@ -478,6 +488,8 @@ void main() {
       for (final uri in [
         'package:flutter/widgets.dart',
         'package:flutter_localizations/flutter_localizations.dart',
+        'package:material_ui/material_ui.dart',
+        'package:cupertino_ui/cupertino_ui.dart',
       ]) {
         final edges = layers.edgesIn('lib/domain/x.dart', ["import '$uri';"]);
 

@@ -1337,8 +1337,7 @@ void main() {
           expect(
             xRuns,
             hasLength(4),
-            reason:
-                'the paper-form sex strip row is gone — only the in-plot Xs remain',
+            reason: 'the paper-form sex strip row is gone — only the in-plot Xs remain',
           );
         },
       );

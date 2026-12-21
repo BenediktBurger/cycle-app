@@ -327,9 +327,9 @@ void main() {
           // document must not carry the stray time — what it carries is what
           // a re-import would store.
           final legacyDay = DateTime(2026, 6, 20);
-          final legacyEpochDay = DateOnly.normalize(
-            legacyDay,
-          ).difference(DateTime.utc(1970)).inDays;
+          final legacyEpochDay = DateOnly.normalize(legacyDay)
+              .difference(DateTime.utc(1970))
+              .inDays;
           await db.customStatement(
             'INSERT INTO cycle_entries (date, measured_at_minutes) '
             'VALUES ($legacyEpochDay, 405)',
@@ -420,36 +420,33 @@ void main() {
         expect(json, isNot(contains('profiles')));
       });
 
-      test(
-        'legacy v1 token documents import and read back as mapped levels',
-        () async {
-          // A v1 document (published before heaviness existed) with the legacy
-          // token vocabulary; the profile keys are tolerated and ignored.
-          // Raw JSON on purpose: pins the actual file content of old exports,
-          // not a hand-built blob.
-          const oldJson =
-              '{"schema_version": 1, '
-              '"exported_at": "2026-04-01T00:00:00Z", '
-              '"profiles": [{"id": 1, "name": "main", "ordinal": 0}], '
-              '"entries": ['
-              '{"profile_id": 1, "date": "2026-05-01", "bleeding": "period"}, '
-              '{"profile_id": 1, "date": "2026-05-02", "bleeding": "spotting"}], '
-              '"marks": []}';
-          final summary = await importJsonToDatabase(db, oldJson);
-          expect(summary.entriesInvalid, 0);
-          expect(summary.entriesWritten, 2);
+      test('legacy v1 token documents import and read back as mapped levels', () async {
+        // A v1 document (published before heaviness existed) with the legacy
+        // token vocabulary; the profile keys are tolerated and ignored.
+        // Raw JSON on purpose: pins the actual file content of old exports,
+        // not a hand-built blob.
+        const oldJson =
+            '{"schema_version": 1, '
+            '"exported_at": "2026-04-01T00:00:00Z", '
+            '"profiles": [{"id": 1, "name": "main", "ordinal": 0}], '
+            '"entries": ['
+            '{"profile_id": 1, "date": "2026-05-01", "bleeding": "period"}, '
+            '{"profile_id": 1, "date": "2026-05-02", "bleeding": "spotting"}], '
+            '"marks": []}';
+        final summary = await importJsonToDatabase(db, oldJson);
+        expect(summary.entriesInvalid, 0);
+        expect(summary.entriesWritten, 2);
 
-          expect(
-            (await db.entriesDao.entryFor(DateTime(2026, 5, 1)))!.bleeding,
-            Bleeding.medium,
-            reason: 'period (generic menstruation) degrades to medium',
-          );
-          expect(
-            (await db.entriesDao.entryFor(DateTime(2026, 5, 2)))!.bleeding,
-            Bleeding.spotting,
-          );
-        },
-      );
+        expect(
+          (await db.entriesDao.entryFor(DateTime(2026, 5, 1)))!.bleeding,
+          Bleeding.medium,
+          reason: 'period (generic menstruation) degrades to medium',
+        );
+        expect(
+          (await db.entriesDao.entryFor(DateTime(2026, 5, 2)))!.bleeding,
+          Bleeding.spotting,
+        );
+      });
     });
 
     group('sparse entry rows at the export document boundary', () {
@@ -793,9 +790,9 @@ void main() {
       test(
         'a definitions-free database exports NO customCategories key',
         () async {
-          final decoded =
-              jsonDecode(await exportDatabaseToJson(db))
-                  as Map<String, Object?>;
+          final decoded = jsonDecode(
+            await exportDatabaseToJson(db),
+          ) as Map<String, Object?>;
           expect(
             decoded.containsKey('customCategories'),
             isFalse,

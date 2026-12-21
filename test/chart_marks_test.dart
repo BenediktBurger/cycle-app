@@ -9,7 +9,7 @@ import 'package:cycle_app/domain/temperature_range.dart';
 import 'package:cycle_app/domain/chart_marks.dart';
 import 'package:cycle_app/ui/cycle_marks.dart';
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 DailyEntry _entry(
@@ -383,9 +383,8 @@ void main() {
       // so the box is at least bar + inset + glyph wide, and at least the
       // glyph tall. Stated as proportions of the chart glyph's size, not
       // as bare absolutes.
-      final glyphSize = SuzArrowDotPainter(
-        color: const Color(0xFF000000),
-      ).getSize(const FlSpot(0, 0));
+      final glyphSize = SuzArrowDotPainter(color: const Color(0xFF000000))
+          .getSize(const FlSpot(0, 0));
       expect(
         sample.size.width,
         greaterThanOrEqualTo(glyphSize.width + 2.5),

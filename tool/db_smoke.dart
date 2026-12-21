@@ -256,9 +256,9 @@ Future<void> main() async {
         'sex_timings, temp_disturbances FROM cycle_entries WHERE date = ?',
         variables: [
           Variable.withInt(
-            DateOnly.normalize(
-              DateTime(2026, 6, 15),
-            ).difference(DateTime.utc(1970)).inDays,
+            DateOnly.normalize(DateTime(2026, 6, 15))
+                .difference(DateTime.utc(1970))
+                .inDays,
           ),
         ],
       )
@@ -302,9 +302,9 @@ Future<void> main() async {
   }
   // Raw SQL writes the int directly; the converter must surface exactly the
   // level it names.
-  final heavyDay = DateOnly.normalize(
-    DateTime(2026, 7, 5),
-  ).difference(DateTime.utc(1970)).inDays;
+  final heavyDay = DateOnly.normalize(DateTime(2026, 7, 5))
+      .difference(DateTime.utc(1970))
+      .inDays;
   final rawHeavy = await db
       .customSelect(
         'SELECT bleeding FROM cycle_entries WHERE date = ?',

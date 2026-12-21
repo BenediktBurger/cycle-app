@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/custom_categories.dart';
@@ -281,9 +281,8 @@ final class _CategoryRowState extends State<_CategoryRow> {
               Text(
                 _nameError!,
                 key: ValueKey('customCategoryNameError-$prefix'),
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.error,
-                ),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: Theme.of(context).colorScheme.error),
               ),
             SwitchListTile(
               key: ValueKey('customCategoryVisibleSwitch-$prefix'),
@@ -342,9 +341,8 @@ final class _CategoryRowState extends State<_CategoryRow> {
               Text(
                 _entryError!,
                 key: ValueKey('customCategoryEntryError-$prefix'),
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.error,
-                ),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: Theme.of(context).colorScheme.error),
               ),
           ],
         ),
@@ -431,9 +429,8 @@ final class _AddCategoryFieldState extends State<_AddCategoryField> {
               Text(
                 _error!,
                 key: const ValueKey('customCategoryAddError'),
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.error,
-                ),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: Theme.of(context).colorScheme.error),
               ),
           ],
         ),

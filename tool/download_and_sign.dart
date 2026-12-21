@@ -492,12 +492,12 @@ class ApkVersionInfo {
 /// (first `package:` line). Lenient about attribute order; null when either
 /// value is missing.
 ApkVersionInfo? parseAaptBadging(String badgingOutput) {
-  final versionCode = RegExp(
-    r"versionCode='(\d+)'",
-  ).firstMatch(badgingOutput)?.group(1);
-  final versionName = RegExp(
-    r"versionName='([^']*)'",
-  ).firstMatch(badgingOutput)?.group(1);
+  final versionCode = RegExp(r"versionCode='(\d+)'")
+      .firstMatch(badgingOutput)
+      ?.group(1);
+  final versionName = RegExp(r"versionName='([^']*)'")
+      .firstMatch(badgingOutput)
+      ?.group(1);
   if (versionCode == null || versionName == null) return null;
   return ApkVersionInfo(
     versionName: versionName,

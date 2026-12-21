@@ -11,7 +11,7 @@ import 'package:cycle_app/domain/cycle_grouping.dart';
 import 'package:cycle_app/domain/date_only.dart';
 import 'package:cycle_app/domain/marks.dart';
 import 'package:cycle_app/domain/models.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 
@@ -113,9 +113,8 @@ void main() {
     await tester.pumpAndSettle();
 
     // The header title anchors on the far-past opening mark's own date.
-    final startLabel = DateFormat.yMd(
-      'de',
-    ).format(DateOnly.normalize(_farMark));
+    final startLabel = DateFormat.yMd('de')
+        .format(DateOnly.normalize(_farMark));
     expect(find.text('Zyklus ab $startLabel'), findsOneWidget);
 
     // The subtitle keeps the TRUE span day count (mark → today), not the

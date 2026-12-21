@@ -17,7 +17,7 @@
 // side is also pinned by test/diary_time_and_navigation_test.dart.
 import 'package:cycle_app/domain/marks.dart';
 import 'package:cycle_app/domain/models.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/diary_harness.dart';

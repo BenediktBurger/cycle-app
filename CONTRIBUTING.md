@@ -90,11 +90,11 @@ the repo so the build never depends on a CDN):
 - `web/sqlite3.wasm`
 - `web/drift_worker.js`
 
-Both are taken from the tag-matching [drift release]
-(https://github.com/simolus3/drift/releases) — currently the `drift-2.35.0`
-release, matching the `drift: ^2.35.0` pin in `pubspec.yaml`. **When bumping
-drift, re-download both files from the new release tag** into `web/`
-(names unchanged). They are referenced from
+Both come from the [drift release]
+(https://github.com/simolus3/drift/releases) tag matching the resolved drift
+version (the constraint in `pubspec.yaml`, the exact version in
+`pubspec.lock`). **When bumping drift, re-download both files from the new
+release tag** into `web/` (names unchanged). They are referenced from
 `lib/db/database_opener.dart` (`DriftWebOptions`); if they are missing from
 a served build, the app shows the database error screen instead of silently
 losing persistence. The persistence medium is picked per browser (OPFS when
@@ -374,6 +374,74 @@ Any branch can be published as a web preview next to the released demo:
   manually, run the workflow with `mode: cleanup`.
 - Design and ownership model (why two branches can't clobber each other's
   deploy): [ADR-0012](docs/adr/0012-public-web-demo-github-pages.md).
+
+## 8. Dependency maintenance
+
+Versions live in the `pubspec.yaml` constraints, `pubspec.lock`, and
+[`tool/flutter-version`](tool/flutter-version); the procedures below describe
+how to change them.
+
+### Renovate vs local resolution
+
+- Renovate updates direct pub dependencies and GitHub Actions.
+- Renovate's pub lock-file maintenance is deliberately disabled
+  ([`renovate.json`](renovate.json)): Renovate resolves with its own
+  toolchain rather than the Flutter SDK pinned in `tool/flutter-version` —
+  see [ADR-0006](docs/adr/0006-ci.md), "lockfile reproducibility under the
+  pinned SDK".
+- Direct-dependency Renovate PRs still re-resolve transitives with Renovate's
+  toolchain, so re-resolve their lockfile locally under the pinned SDK before
+  merge. CI's `flutter pub get --enforce-lockfile` is the backstop.
+
+### Flutter SDK bump
+
+1. Verify/switch to the `stable` channel, then `flutter upgrade` locally to
+   the latest stable.
+2. Put the bare `X.Y.Z` from `flutter --version` into
+   `tool/flutter-version`. The parser accepts comment lines, but the last
+   non-comment line must be bare `X.Y.Z`.
+3. Update the pin before resolving, then run dependency resolution
+   ("Lock-file maintenance" below) so the committed `pubspec.lock` is
+   produced by the pinned SDK.
+
+### Lock-file maintenance
+
+1. Start from a clean branch.
+2. `flutter pub outdated`
+3. `flutter pub upgrade` (within the `pubspec.yaml` constraints).
+   `--major-versions` covers direct dependency majors only and must not be
+   expected to move transitive-only updates.
+4. Review the `pubspec.lock` diff.
+5. Run `dart run build_runner build` and commit any changed committed
+   `.g.dart` outputs.
+6. If the resolved drift version changes, re-download the drift web assets
+   (`web/sqlite3.wasm`, `web/drift_worker.js`) from the matching drift
+   release tag (§3, "Web assets").
+7. Run the full local gate from §4 plus `flutter pub get --enforce-lockfile`
+   (proves the lock installs under the pin).
+8. When plugins or Flutter change, check the Android toolchain/build (§3).
+
+### Environment SDK floor sync
+
+Whenever the lockfile changes, mirror the lower bounds of the `sdks:` block
+from `pubspec.lock` into the `environment:` lower bounds (`sdk:` and
+`flutter:`) in `pubspec.yaml`, or set them deliberately higher for a
+stricter support policy — never lower. `flutter pub upgrade --tighten` is a
+different thing: it tightens direct package constraint lower bounds, not the
+SDK floor.
+
+### Transitive-only upgrades
+
+In `flutter pub outdated`, an entry whose `Latest` is newer than its
+`Resolvable` is constrained by a consumer package or the Flutter SDK; wait
+for upstream or the Flutter upgrade. Avoid `dependency_overrides`
+casually.
+
+### When lock-file maintenance is required
+
+Recently — merged through the normal branch/CI path — before a release,
+after a Flutter pin bump, and when reconciling Renovate pub PRs. Do not do
+lock-file maintenance immediately before a release.
 
 ## Conventions
 

@@ -7,7 +7,7 @@
 // marks streams (ADR-0001: nothing derived is persisted); missing values
 // render as the "—" dash. Paper-history figures surface as the summary
 // row's "outside" lines only — see the build method's paper comment.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 

@@ -7,7 +7,7 @@
 import 'package:cycle_app/db/cycle_database.dart';
 import 'package:cycle_app/db/settings_store.dart';
 import 'package:cycle_app/domain/custom_categories.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/database.dart';
@@ -91,9 +91,9 @@ Future<void> submitText(WidgetTester tester, Finder field, String text) async {
 
 /// The raw JSON list stored under the customDiaryCategories key (null when
 /// the row is absent, i.e. no categories ever stored).
-Future<Object?> storedRaw(CycleDatabase db) => SettingsStore(
-  db.settingsDao,
-).readSetting(SettingKeys.customDiaryCategories);
+Future<Object?> storedRaw(CycleDatabase db) =>
+    SettingsStore(db.settingsDao)
+        .readSetting(SettingKeys.customDiaryCategories);
 
 void main() {
   group('Custom categories card (add)', () {
@@ -195,9 +195,9 @@ void main() {
     ) async {
       final db = await openCard(
         tester,
-        seed: (db) => SettingsStore(
-          db.settingsDao,
-        ).persistCustomCategories(const [CustomCategory(name: 'Sport')]),
+        seed: (db) =>
+            SettingsStore(db.settingsDao)
+                .persistCustomCategories(const [CustomCategory(name: 'Sport')]),
       );
 
       await tester.tap(visibleSwitch(0, 'Sport'));
@@ -220,9 +220,9 @@ void main() {
     ) async {
       final db = await openCard(
         tester,
-        seed: (db) => SettingsStore(
-          db.settingsDao,
-        ).persistCustomCategories(const [CustomCategory(name: 'Sport')]),
+        seed: (db) =>
+            SettingsStore(db.settingsDao)
+                .persistCustomCategories(const [CustomCategory(name: 'Sport')]),
       );
 
       await tester.enterText(entryField(0, 'Sport'), 'Joggen');
@@ -303,8 +303,8 @@ void main() {
     ) async {
       final db = await openCard(
         tester,
-        seed: (db) =>
-            SettingsStore(db.settingsDao).persistCustomCategories(const [
+        seed: (db) => SettingsStore(db.settingsDao)
+            .persistCustomCategories(const [
               CustomCategory(name: 'A'),
               CustomCategory(name: 'B'),
               CustomCategory(name: 'C'),
@@ -361,9 +361,9 @@ void main() {
     ) async {
       final db = await openCard(
         tester,
-        seed: (db) => SettingsStore(
-          db.settingsDao,
-        ).persistCustomCategories(const [CustomCategory(name: 'Sport')]),
+        seed: (db) =>
+            SettingsStore(db.settingsDao)
+                .persistCustomCategories(const [CustomCategory(name: 'Sport')]),
       );
 
       await tester.enterText(addCategoryField(), ' Sport ');

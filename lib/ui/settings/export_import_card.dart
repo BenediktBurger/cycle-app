@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../db/export_adapter.dart';
@@ -135,15 +135,13 @@ final class ExportImportCard extends ConsumerWidget {
       // The DOCUMENT is invalid — nothing was written; the dialog stays
       // open for correcting the text.
       if (!dialogContext.mounted) return;
-      ScaffoldMessenger.of(
-        dialogContext,
-      ).showSnackBar(SnackBar(content: Text(l10n.importInvalid)));
+      ScaffoldMessenger.of(dialogContext)
+          .showSnackBar(SnackBar(content: Text(l10n.importInvalid)));
     } catch (_) {
       // The transaction rolled back — the stored data is unchanged.
       if (!dialogContext.mounted) return;
-      ScaffoldMessenger.of(
-        dialogContext,
-      ).showSnackBar(SnackBar(content: Text(l10n.importFailed)));
+      ScaffoldMessenger.of(dialogContext)
+          .showSnackBar(SnackBar(content: Text(l10n.importFailed)));
     }
   }
 }

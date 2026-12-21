@@ -13,9 +13,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// The committed drip export specimen, read straight from disk (working dir
 /// is the repo root when the host test runner starts).
-final String dripExportSampleCsv = File(
-  'examples/drip-export-sample.csv',
-).readAsStringSync();
+final String dripExportSampleCsv = File('examples/drip-export-sample.csv')
+    .readAsStringSync();
 
 Map<String, Object?> decodeDocument(String raw) =>
     jsonDecode(raw) as Map<String, Object?>;

@@ -1,5 +1,5 @@
 // The one JSON export flow shared by Settings and the backup banner.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../db/export_adapter.dart';
@@ -23,9 +23,8 @@ Future<void> openJsonExport(BuildContext context, WidgetRef ref) async {
     final doc = parseExportJson(json);
     if (doc.entries.isEmpty && doc.marks.isEmpty && doc.methods.isEmpty) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.exportNothing)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.exportNothing)));
       return;
     }
     if (!context.mounted) return;
@@ -36,9 +35,8 @@ Future<void> openJsonExport(BuildContext context, WidgetRef ref) async {
     );
   } catch (_) {
     if (!context.mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(l10n.exportFailed)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l10n.exportFailed)));
   }
 }
 

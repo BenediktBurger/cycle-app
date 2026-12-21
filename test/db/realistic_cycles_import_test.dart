@@ -69,9 +69,8 @@ void main() {
         expect(mucusPeaks, hasLength(1));
         expect(mucusPeaks.single.author, 'user');
 
-        final rises = (await db.marksDao.marksForDay(
-          DateTime(2026, 1, 18),
-        )).where((m) => m.markType == 'temperatureRise');
+        final rises = (await db.marksDao.marksForDay(DateTime(2026, 1, 18)))
+            .where((m) => m.markType == 'temperatureRise');
         expect(rises, hasLength(1));
         expect(rises.single.author, 'user');
       },

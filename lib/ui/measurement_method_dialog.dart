@@ -9,7 +9,7 @@
 // Writes go straight through the MeasurementMethodsDao upsert — no provider
 // invalidation, the drift watch stream re-emits on its own.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -156,9 +156,8 @@ class _MeasurementMethodDialogState
         !_dayHasSnapshot &&
         !DateOnly.sameDay(_governing!.date, selected);
     final dateLine = Text(
-      DateFormat.yMd(
-        locale,
-      ).format(DateOnly.normalize(_governing?.date ?? selected)),
+      DateFormat.yMd(locale)
+          .format(DateOnly.normalize(_governing?.date ?? selected)),
       style: Theme.of(context).textTheme.bodySmall?.copyWith(
         color: navigable ? Theme.of(context).colorScheme.primary : null,
       ),

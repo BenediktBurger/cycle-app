@@ -9,7 +9,7 @@
 // override, no platform channels (same pattern as app_shell_test.dart),
 // covering both the language-default and the fallback concerns in one
 // file with a group per concern.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

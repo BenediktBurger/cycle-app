@@ -15,10 +15,11 @@ import 'package:cycle_app/domain/models.dart';
 import 'package:cycle_app/providers.dart';
 import 'package:cycle_app/ui/cycle_marks.dart';
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
+
 import 'dart:ui' show Tristate;
 
 import 'support/cycle_list_harness.dart';
@@ -973,8 +974,7 @@ void main() {
               '„Sicher unfruchtbare Zeit“ variants',
         );
         expect((suzEvening.top - suzMorn.top).abs(), lessThan(4));
-        // The distribution stays even on wide surfaces (3+3, no lone
-        // chip).
+        // The distribution stays even on wide surfaces (3+3, no lone chip).
         expect(
           suzEvening.left,
           closeTo(peak.left, 4),

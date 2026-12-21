@@ -5,7 +5,7 @@
 // The list groups the live entry stream by the mark-driven boundary rule
 // from lib/domain/cycle_grouping.dart (a cycle starts at a user-placed
 // cycleStart mark) and pre-loads the tapped day back into the form.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -199,17 +199,15 @@ final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
       // The transaction rolled back — nothing changed; report the failure
       // instead of leaking an unhandled async error.
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.saveFailed)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.saveFailed)));
       return;
     }
     // No provider invalidation: dailyEntriesProvider's drift watch stream
     // re-emits after this write.
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(l10n.saved)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l10n.saved)));
   }
 
   String _formatDay(DateTime d, String locale) =>

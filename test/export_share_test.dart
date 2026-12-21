@@ -40,7 +40,7 @@ import 'package:cycle_app/ui/file_transfer_io.dart'
         shareFileBytes,
         shareFileOverride;
 import 'package:cycle_app/ui/settings.dart' show exportFileName;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

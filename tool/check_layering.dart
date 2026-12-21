@@ -45,10 +45,12 @@ final _identifierPart = RegExp(r'[A-Za-z0-9_$]');
 final _scheme = RegExp(r'^[A-Za-z][A-Za-z0-9+.-]*$');
 
 const _flutterPackages = {
+  'cupertino_ui',
   'flutter',
   'flutter_localizations',
   'flutter_web_plugins',
   'flutter_test',
+  'material_ui',
 };
 
 class Edge {

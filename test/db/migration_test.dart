@@ -658,9 +658,8 @@ void main() {
         ),
       );
       expect(
-        (await db.entriesDao.entryFor(
-          DateTime(2024, 10, 4),
-        ))!.sexContraceptionTimings,
+        (await db.entriesDao.entryFor(DateTime(2024, 10, 4)))!
+            .sexContraceptionTimings,
         3,
         reason: 'the pre-existing column keeps working after the upgrade',
       );

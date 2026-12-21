@@ -1018,9 +1018,8 @@ launchable-activity: name='io.github.benediktburger.cycleapp.MainActivity'  labe
         'v0.2.1',
       );
       expect(
-        decodeHandoffManifest(
-          encodeHandoffManifest(manifest),
-        ).defaultChangelogOnly,
+        decodeHandoffManifest(encodeHandoffManifest(manifest))
+            .defaultChangelogOnly,
         isTrue,
         reason: 'the minor-release decision round-trips through the codec',
       );
@@ -3328,9 +3327,8 @@ launchable-activity: name='io.github.benediktburger.cycleapp.MainActivity'  labe
       expect(edit, contains('--notes-file'));
       // The updated notes were staged: fresh checksums, and the stale
       // summary block replaced (never duplicated).
-      final notesBody = File(
-        '${root.path}/${publish.notesFilePath(tag)}',
-      ).readAsStringSync();
+      final notesBody = File('${root.path}/${publish.notesFilePath(tag)}')
+          .readAsStringSync();
       // fetchReleaseBody trims the fetched body, so the staged file ends
       // without a trailing newline.
       expect(

@@ -2,7 +2,7 @@
 // recreate the label to key their finders on exactly what the UI shows.
 import 'package:cycle_app/domain/date_only.dart';
 import 'package:cycle_app/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 /// The German header day label exactly as the diary renders it.

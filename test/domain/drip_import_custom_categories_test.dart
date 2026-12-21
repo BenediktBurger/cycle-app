@@ -11,9 +11,8 @@ import 'package:cycle_app/domain/export_import.dart';
 import 'package:cycle_app/domain/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-final String _dripExportSampleCsv = File(
-  'examples/drip-export-sample.csv',
-).readAsStringSync();
+final String _dripExportSampleCsv = File('examples/drip-export-sample.csv')
+    .readAsStringSync();
 
 const List<String> _moodItems = [
   'happy',
@@ -604,9 +603,9 @@ void main() {
 
   group('specimen fixture', () {
     test('emits all three definitions and the rescued specimen marks', () {
-      final doc =
-          jsonDecode(dripCsvToExportJson(_dripExportSampleCsv).json)
-              as Map<String, Object?>;
+      final doc = jsonDecode(
+        dripCsvToExportJson(_dripExportSampleCsv).json,
+      ) as Map<String, Object?>;
 
       expect(_definitionsOf(doc), [
         _definition('Mood', _moodItems),

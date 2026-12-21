@@ -5,7 +5,7 @@
 // everything shown as evaluation data is recomputed from the entries +
 // marks streams at render time. Layout, suggestion and exclusion-posture
 // details live in docs/dev-notes.md ("Cycle day mark sheet").
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -79,9 +79,8 @@ final class CycleDayPanel extends ConsumerWidget {
       }
     } catch (_) {
       if (!context.mounted) return false;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.saveFailed)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.saveFailed)));
       return false;
     }
     return true;
@@ -113,9 +112,8 @@ final class CycleDayPanel extends ConsumerWidget {
       }
     } catch (_) {
       if (!context.mounted) return false;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.saveFailed)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.saveFailed)));
       return false;
     }
     return true;

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../db/export_adapter.dart';
@@ -109,15 +109,13 @@ final class DripImportCard extends ConsumerWidget {
       // The text is not a drip CSV export (no "date" header column);
       // nothing was written, the dialog stays open.
       if (!dialogContext.mounted) return;
-      ScaffoldMessenger.of(
-        dialogContext,
-      ).showSnackBar(SnackBar(content: Text(l10n.dripImportInvalid)));
+      ScaffoldMessenger.of(dialogContext)
+          .showSnackBar(SnackBar(content: Text(l10n.dripImportInvalid)));
     } catch (_) {
       // The transaction rolled back — the stored data is unchanged.
       if (!dialogContext.mounted) return;
-      ScaffoldMessenger.of(
-        dialogContext,
-      ).showSnackBar(SnackBar(content: Text(l10n.importFailed)));
+      ScaffoldMessenger.of(dialogContext)
+          .showSnackBar(SnackBar(content: Text(l10n.importFailed)));
     }
   }
 }

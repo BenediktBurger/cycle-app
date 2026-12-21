@@ -1,7 +1,7 @@
 // The JSON import summary reports the additive infertile-start slice
 // instead of treating an infertile-starts-only document as empty.
 import 'package:cycle_app/domain/export_import.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/database.dart';

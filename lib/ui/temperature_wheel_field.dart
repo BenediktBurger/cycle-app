@@ -4,7 +4,7 @@ import 'package:cycle_app/domain/decimal_display.dart';
 import 'package:cycle_app/domain/temperature_steps.dart';
 import 'package:cycle_app/l10n/app_localizations.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const double _itemExtent = 36;
 const double _wheelHeight = 3 * _itemExtent;

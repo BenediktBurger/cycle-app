@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -208,9 +208,8 @@ final class InfertileStartCard extends ConsumerWidget {
             describeInfertileStartRule(l10n, liveRule.kind, liveRule.bound),
           ),
           key: const ValueKey('infertileStartLiveWarning'),
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Theme.of(context).colorScheme.error,
-          ),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: Theme.of(context).colorScheme.error),
         ),
       const SizedBox(height: 8),
       addButton,
@@ -247,9 +246,8 @@ final class InfertileStartCard extends ConsumerWidget {
       await ref.read(infertileStartWriterProvider).delete(entry.effectiveFrom);
     } catch (_) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.deleteDataFailed)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.deleteDataFailed)));
     }
   }
 }

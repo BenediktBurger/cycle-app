@@ -35,6 +35,7 @@ import 'package:cycle_app/domain/evaluation.dart';
 import 'package:cycle_app/domain/marks.dart';
 
 import 'mark_fixtures.dart';
+
 import 'package:cycle_app/domain/models.dart';
 
 /// A tracked day; [t] is the measured BBT (null = day without measurement).
@@ -1162,54 +1163,49 @@ void main() {
       );
     });
 
-    test(
-      '„Sicher unfruchtbare Zeit am Abend“ / „Erster Sonderfall“ count circles '
-      'only: arrows before the peak do not advance the '
-      'trigger — the „Sicher unfruchtbare Zeit“ fires on the 3rd CIRCLE, '
-      'not the 3rd candidate',
-      () {
-        final entries = [
-          ..._baseLowRun,
-          d(2026, 3, 10, t: 36.5), // marked rise → arrow 1 (+0.1)
-          d(2026, 3, 11, t: 36.5), // peak day → arrow 2 (+0.1)
-          d(2026, 3, 12, t: 36.6), // circle 1 (+0.2 — 3rd CANDIDATE, but only
-          // the 1st circle: NO trigger here)
-          d(2026, 3, 13, t: 36.6), // circle 2 (+0.2)
-          d(
-            2026,
-            3,
-            14,
-            t: 36.7,
-          ), // circle 3 (+0.3 ≥ +0.2) → „Sicher unfruchtbare Zeit am Abend“ HERE
-        ];
-        final marks = [peak(2026, 3, 11), rise(2026, 3, 10)];
+    test('„Sicher unfruchtbare Zeit am Abend“ / „Erster Sonderfall“ count circles '
+        'only: arrows before the peak do not advance the '
+        'trigger — the „Sicher unfruchtbare Zeit“ fires on the 3rd CIRCLE, '
+        'not the 3rd candidate', () {
+      final entries = [
+        ..._baseLowRun,
+        d(2026, 3, 10, t: 36.5), // marked rise → arrow 1 (+0.1)
+        d(2026, 3, 11, t: 36.5), // peak day → arrow 2 (+0.1)
+        d(2026, 3, 12, t: 36.6), // circle 1 (+0.2 — 3rd CANDIDATE, but only
+        // the 1st circle: NO trigger here)
+        d(2026, 3, 13, t: 36.6), // circle 2 (+0.2)
+        d(
+          2026,
+          3,
+          14,
+          t: 36.7,
+        ), // circle 3 (+0.3 ≥ +0.2) → „Sicher unfruchtbare Zeit am Abend“ HERE
+      ];
+      final marks = [peak(2026, 3, 11), rise(2026, 3, 10)];
 
-        final e = evalFor(entries, marks, DateTime(2026, 3, 2));
+      final e = evalFor(entries, marks, DateTime(2026, 3, 2));
 
-        expect(
-          e.candidateMeasurements.map(
-            (h) => (h.date.day, h.markKind, h.ordinal),
-          ),
-          [
-            (10, MarkKind.arrow, 1),
-            (11, MarkKind.arrow, 2),
-            (12, MarkKind.circle, 1),
-            (13, MarkKind.circle, 2),
-            (14, MarkKind.circle, 3),
-          ],
-        );
-        expect(
-          e.suzBegins,
-          DateOnly.normalize(DateTime(2026, 3, 14)),
-          reason:
-              'the 3rd circle (Mar 14) triggers „Sicher unfruchtbare Zeit am '
-              'Abend“ — not the 3rd '
-              'candidate (Mar 12), which was only the 1st circle',
-        );
-        expect(e.suzRule, SuzRule.evening);
-        expect(e.evaluationStopped, isFalse);
-      },
-    );
+      expect(
+        e.candidateMeasurements.map((h) => (h.date.day, h.markKind, h.ordinal)),
+        [
+          (10, MarkKind.arrow, 1),
+          (11, MarkKind.arrow, 2),
+          (12, MarkKind.circle, 1),
+          (13, MarkKind.circle, 2),
+          (14, MarkKind.circle, 3),
+        ],
+      );
+      expect(
+        e.suzBegins,
+        DateOnly.normalize(DateTime(2026, 3, 14)),
+        reason:
+            'the 3rd circle (Mar 14) triggers „Sicher unfruchtbare Zeit am '
+            'Abend“ — not the 3rd '
+            'candidate (Mar 12), which was only the 1st circle',
+      );
+      expect(e.suzRule, SuzRule.evening);
+      expect(e.evaluationStopped, isFalse);
+    });
 
     test('a break between the 3rd (below the margin) and the 4th circle '
         'prevents „Erster Sonderfall“ (vierte höhere Messung): no „Sicher '

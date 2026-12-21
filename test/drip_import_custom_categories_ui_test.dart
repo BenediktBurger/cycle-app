@@ -9,15 +9,14 @@ import 'package:cycle_app/domain/custom_categories.dart';
 import 'package:cycle_app/domain/drip_import.dart';
 import 'package:cycle_app/domain/export_import.dart';
 import 'package:cycle_app/ui/section_header.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/diary_harness.dart';
 import 'support/finders.dart';
 
-final String _dripExportSampleCsv = File(
-  'examples/drip-export-sample.csv',
-).readAsStringSync();
+final String _dripExportSampleCsv = File('examples/drip-export-sample.csv')
+    .readAsStringSync();
 
 Finder customMarkChip(String category, String entry) =>
     find.byKey(ValueKey('customMarkChip-$category-$entry'));
@@ -27,9 +26,9 @@ void main() {
     'imported generated definitions render full vocabulary and edit ticks',
     (tester) async {
       final mapping = dripCsvToExportJson(_dripExportSampleCsv);
-      final definitions = parseExportJson(
-        mapping.json,
-      ).customCategories.map(CustomCategory.fromJson).toList();
+      final definitions = parseExportJson(mapping.json).customCategories
+          .map(CustomCategory.fromJson)
+          .toList();
       expect(definitions.map((c) => c.name).toList(), [
         'Mood',
         'Pain kinds',

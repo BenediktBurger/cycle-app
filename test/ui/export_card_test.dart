@@ -6,7 +6,7 @@ import 'package:cycle_app/db/cycle_database.dart';
 import 'package:cycle_app/domain/backup_reminder.dart';
 import 'package:cycle_app/providers.dart';
 import 'package:cycle_app/ui/settings.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -64,9 +64,9 @@ void main() {
             'a free-form step has no representation',
       );
       expect(
-        dropdown(
-          tester,
-        ).items!.map((item) => (item.child as Text).data).toList(),
+        dropdown(tester).items!
+            .map((item) => (item.child as Text).data)
+            .toList(),
         const ['Aus', 'Monatlich', 'Vierteljährlich', 'Halbjährlich'],
       );
     });

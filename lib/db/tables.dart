@@ -45,11 +45,9 @@ class CycleEntries extends Table {
   /// the constraint string (a bare CHECK would silently drop both). The
   /// engine-level CHECK mirrors the domain constructor assert so foreign
   /// data cannot write an impossible mask.
-  IntColumn get tempDisturbances => integer()
-      .withDefault(const Constant(0))
-      .customConstraint(
-        'NOT NULL DEFAULT 0 CHECK (temp_disturbances BETWEEN 0 AND 15)',
-      )();
+  IntColumn get tempDisturbances => integer().customConstraint(
+    'NOT NULL DEFAULT 0 CHECK (temp_disturbances BETWEEN 0 AND 15)',
+  )();
 
   /// Basal body temperature in degrees Celsius, when measured.
   RealColumn get bbtC => real().nullable()();
@@ -78,7 +76,6 @@ class CycleEntries extends Table {
   /// guard on top.
   IntColumn get bleeding => integer()
       .map(const BleedingLevelConverter())
-      .withDefault(const Constant(0))
       .customConstraint(
         'NOT NULL DEFAULT 0 CHECK (bleeding BETWEEN 0 AND 5)',
       )();
@@ -153,21 +150,17 @@ class CycleEntries extends Table {
   /// drift's own constraints, so NOT NULL and the column default 0 are
   /// written out explicitly inside the constraint string (a bare CHECK
   /// would silently drop both, leaving the column nullable).
-  IntColumn get sexTimings => integer()
-      .withDefault(const Constant(0))
-      .customConstraint(
-        'NOT NULL DEFAULT 0 CHECK (sex_timings BETWEEN 0 AND 7)',
-      )();
+  IntColumn get sexTimings => integer().customConstraint(
+    'NOT NULL DEFAULT 0 CHECK (sex_timings BETWEEN 0 AND 7)',
+  )();
 
   /// Times of day intercourse WITH contraception happened, as an independent
   /// sibling mask of the same [SexTiming.bit] values: 0 = no contraception
   /// recorded. Overlap with [sexTimings] is legal — both masks keep their
   /// bits; no cross-column constraint binds the two.
-  IntColumn get sexContraceptionTimings => integer()
-      .withDefault(const Constant(0))
-      .customConstraint(
-        'NOT NULL DEFAULT 0 CHECK (sex_contraception_timings BETWEEN 0 AND 7)',
-      )();
+  IntColumn get sexContraceptionTimings => integer().customConstraint(
+    'NOT NULL DEFAULT 0 CHECK (sex_contraception_timings BETWEEN 0 AND 7)',
+  )();
 
   TextColumn get notes => text().nullable()();
 

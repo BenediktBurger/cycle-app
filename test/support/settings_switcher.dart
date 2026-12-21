@@ -3,7 +3,7 @@
 // scaffold (tall surface for the lazy card list, navigation tap, selection
 // state) is the same for every card — what a card DOES with a choice stays
 // in the caller's step outcomes.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'database.dart';

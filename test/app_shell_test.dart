@@ -9,7 +9,7 @@ import 'package:cycle_app/ui/diary.dart';
 import 'package:cycle_app/ui/settings.dart';
 import 'package:cycle_app/ui/statistics.dart';
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/database.dart';
