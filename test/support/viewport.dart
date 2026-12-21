@@ -1,6 +1,6 @@
 // Shared test-view helpers for the widget tests — the viewport and
 // platform-dispatcher state the scenarios kept copy-pasting between files.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Shrinks the test view to a 360x640 dp Android-class device and restores

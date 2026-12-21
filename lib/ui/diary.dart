@@ -5,7 +5,7 @@
 // The list groups the live entry stream by the mark-driven boundary rule
 // from lib/domain/cycle_grouping.dart (a cycle starts at a user-placed
 // cycleStart mark) and pre-loads the tapped day back into the form.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 

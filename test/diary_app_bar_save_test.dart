@@ -7,7 +7,7 @@
 // Provider-override harness from support/diary_harness.dart; German labels
 // are pinned (locale de), the clock is pinned through nowProvider so the
 // tested day is deterministic.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/diary_harness.dart';

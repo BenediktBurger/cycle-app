@@ -8,7 +8,7 @@
 // the pane is a lazy ListView, so the tests enlarge the surface
 // (useTallSurface, like settings_persistence_test.dart) and assert
 // the built children directly — never on compact-view assumptions.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/database.dart';

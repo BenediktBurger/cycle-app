@@ -5,9 +5,8 @@ import 'package:cycle_app/domain/mucus.dart' show MucusQuality, MucusSign;
 import 'package:cycle_app/l10n/app_localizations.dart';
 import 'package:cycle_app/ui/bleeding_symbol.dart';
 import 'package:cycle_app/ui/mucus_symbol.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   const boxSide = 20.0;
@@ -133,9 +132,7 @@ void main() {
     locale: const Locale('de'),
     localizationsDelegates: const [
       AppLocalizations.delegate,
-      GlobalMaterialLocalizations.delegate,
-      GlobalWidgetsLocalizations.delegate,
-      GlobalCupertinoLocalizations.delegate,
+      ...GlobalMaterialLocalizations.delegates,
     ],
     supportedLocales: const [Locale('en'), Locale('de')],
     home: Scaffold(body: Center(child: child)),

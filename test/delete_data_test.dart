@@ -8,7 +8,7 @@ import 'package:cycle_app/db/settings_store.dart';
 import 'package:cycle_app/domain/marks.dart';
 import 'package:cycle_app/domain/measurement_method.dart';
 import 'package:cycle_app/domain/models.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/database.dart';

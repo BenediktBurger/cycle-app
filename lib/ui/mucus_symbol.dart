@@ -1,7 +1,7 @@
 // Rendering of a recorded mucus observation, shared by the Tagebuch day
 // chip, the Zyklus symbol row and its legend (`Sᴱᵂ`-style), plus the
 // tooltip texts of the mucus surfaces.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../domain/chart_marks.dart';
 import '../domain/mucus.dart';

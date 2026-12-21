@@ -2,7 +2,7 @@
 /// app_settings table.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 // ProviderBase/Refreshable (the registrar bind's parameter types) ship from
 // the misc entry — the main import doesn't export them.

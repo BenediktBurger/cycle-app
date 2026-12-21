@@ -1,7 +1,7 @@
 // The privacy (DSGVO) notice, the backup wording, and the feedback notices
 // as the settings pane and the about/onboarding page render them. German
 // device locale mirrors the app's German-first posture.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/database.dart';

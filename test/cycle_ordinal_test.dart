@@ -11,7 +11,7 @@
 // observedCyclesOutsideApp provider pinned per test; nothing is written to
 // any database here (pure render-time display, ADR-0001).
 import 'package:cycle_app/domain/marks.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/chart_pump.dart';

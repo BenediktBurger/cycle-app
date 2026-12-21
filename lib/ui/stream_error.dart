@@ -6,7 +6,7 @@
 // The keys stay stream-scoped: a screen can show both streams' surfaces in
 // different slots (the diary), and the tests address each surface per
 // stream, never per screen.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 

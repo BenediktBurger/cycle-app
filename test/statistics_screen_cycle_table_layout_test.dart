@@ -1,6 +1,6 @@
 // The cycle table's layout contract on a 360 dp phone: five columns fit,
 // only the header row wraps, every data row stays on one line.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 

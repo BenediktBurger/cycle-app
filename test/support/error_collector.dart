@@ -2,7 +2,7 @@
 // scenarios install it around the interactions that belong to the tested
 // surface; the shell pump's overflow-free state is asserted separately,
 // and any error recorded inside the collector still fails the test.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Runs [body] with `FlutterError.onError` rerouted into a list, returned

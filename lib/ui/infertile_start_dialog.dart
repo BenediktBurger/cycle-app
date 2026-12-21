@@ -1,7 +1,7 @@
 // Add/edit dialog for "Unfruchtbare Zeit am Zyklusanfang". Warnings never
 // rewrite or clip a value.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 

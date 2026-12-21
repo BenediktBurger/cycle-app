@@ -11,7 +11,7 @@
 // constants and the day taps).
 import 'package:cycle_app/ui/cycle.dart';
 import 'package:cycle_app/ui/cycle_marks.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/cycle_list_harness.dart';

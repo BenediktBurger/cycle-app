@@ -8,7 +8,7 @@ import 'package:cycle_app/domain/chart_marks.dart';
 import 'package:cycle_app/ui/cycle_mark_sheet.dart';
 import 'package:cycle_app/ui/mucus_symbol.dart';
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'support/chart_pump.dart';
 import 'support/finders.dart';

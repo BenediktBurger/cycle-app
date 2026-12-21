@@ -5,7 +5,7 @@
 // The locale is pinned explicitly so the German-string assertions hold no
 // matter what locale the test runner's system reports (the system-follow
 // default itself is covered by the locale tests, test/locale_test.dart).
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/database.dart';

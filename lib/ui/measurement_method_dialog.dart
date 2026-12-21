@@ -9,7 +9,7 @@
 // Writes go straight through the MeasurementMethodsDao upsert — no provider
 // invalidation, the drift watch stream re-emits on its own.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 

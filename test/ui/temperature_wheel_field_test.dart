@@ -3,7 +3,7 @@ import 'package:cycle_app/domain/temperature_steps.dart';
 import 'package:cycle_app/l10n/app_localizations.dart';
 import 'package:cycle_app/ui/temperature_wheel_field.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -99,6 +99,8 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  # Flutter 3.47 decoupled Material from the SDK; replaces package:flutter/material.dart.
+  material_ui: ^1.14.0
   intl: any
   flutter_riverpod: ^3.4.3
   # Codegen annotations for the @riverpod providers: see the comment on

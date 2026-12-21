@@ -14,7 +14,7 @@
 import 'dart:convert';
 import 'dart:ui' show Locale;
 
-import 'package:flutter/material.dart' show ThemeMode;
+import 'package:material_ui/material_ui.dart' show ThemeMode;
 
 import '../domain/backup_reminder.dart';
 import '../domain/custom_categories.dart';

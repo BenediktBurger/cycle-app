@@ -11,7 +11,7 @@
 import 'dart:ui' show Locale;
 
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart' show ThemeMode;
+import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:cycle_app/db/cycle_database.dart';
