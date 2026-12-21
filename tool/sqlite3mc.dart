@@ -263,14 +263,20 @@ const List<String> downloadScriptPaths = [
   'tool/download_sqlite.dart',
 ];
 
-String _downloadScriptUrlFor(String pubVersion, String scriptPath) =>
-    'https://raw.githubusercontent.com/simolus3/sqlite3.dart/'
-    'sqlite3-$pubVersion/$scriptPath';
+/// A candidate upstream download script: repo-relative [scriptPath] and the
+/// raw GitHub [url] it is fetched from.
+typedef DownloadScriptCandidate = ({String scriptPath, String url});
 
-/// Ordered candidate URLs of the download script for [pubVersion].
-List<String> downloadScriptUrlsFor(String pubVersion) => [
+/// Ordered candidate download scripts for [pubVersion]: the current
+/// `tool/compile/` location, then the legacy `tool/` location.
+List<DownloadScriptCandidate> downloadScriptCandidates(String pubVersion) => [
   for (final scriptPath in downloadScriptPaths)
-    _downloadScriptUrlFor(pubVersion, scriptPath),
+    (
+      scriptPath: scriptPath,
+      url:
+          'https://raw.githubusercontent.com/simolus3/sqlite3.dart/'
+          'sqlite3-$pubVersion/$scriptPath',
+    ),
 ];
 
 /// Fetches a URL's bytes; injectable so discovery can be tested offline.
@@ -395,13 +401,7 @@ Future<AmalgamationPin> discoverAmalgamationPin({
   required String vendoredDir,
   FetchBytes fetch = fetchWithCache,
 }) async {
-  final candidates = [
-    for (final scriptPath in downloadScriptPaths)
-      (
-        scriptPath: scriptPath,
-        url: _downloadScriptUrlFor(pubVersion, scriptPath),
-      ),
-  ];
+  final candidates = downloadScriptCandidates(pubVersion);
   for (final candidate in candidates) {
     try {
       return parseAmalgamationPin(
@@ -461,6 +461,34 @@ Uri? recordedSourceUrl(String readmeText) {
     }
   }
   return null;
+}
+
+/// Repo-relative path of the upstream download script recorded in the
+/// README provenance block (null when none is recorded).
+String? recordedScriptPath(String readmeText) {
+  final match = RegExp(r'pins in\s+`([^`]+)`\s+at tag').firstMatch(readmeText);
+  return match?.group(1);
+}
+
+/// Descriptions of README provenance fields that disagree with [pin] apart
+/// from the vendored file hashes: the recorded source archive URL and the
+/// upstream download-script path. Pure.
+List<String> provenanceMismatches(
+  String readmeText, {
+  required AmalgamationPin pin,
+}) {
+  final recordedUrl = recordedSourceUrl(readmeText);
+  final recordedPath = recordedScriptPath(readmeText);
+  return [
+    if (recordedUrl != pin.url)
+      'README.md records $recordedUrl while upstream pins ${pin.url}',
+    if (recordedPath == null)
+      'README.md records no upstream script path while upstream pins '
+          '`${pin.scriptPath}`'
+    else if (recordedPath != pin.scriptPath)
+      'README.md records script `$recordedPath` while upstream pins '
+          '`${pin.scriptPath}`',
+  ];
 }
 
 /// The provenance block as it must read after a refresh — the verbatim
@@ -730,11 +758,11 @@ Future<int> runCheck(Options options) async {
       '${logPrefix}up to date with sqlite3 ${pinned.pubVersion} — '
       'the vendored sources are identical to the upstream pin',
     );
-    final recordedUrl = recordedSourceUrl(readmeText);
-    if (recordedUrl != pin.url) {
+    final staleProvenance = provenanceMismatches(readmeText, pin: pin);
+    if (staleProvenance.isNotEmpty) {
       print(
-        '${logPrefix}provenance URL is stale though — README.md '
-        'records $recordedUrl while upstream pins ${pin.url}; '
+        '${logPrefix}provenance is stale though — '
+        '${staleProvenance.join('; ')}; '
         'README-side refresh: dart run tool/sqlite3mc.dart update',
       );
     }
@@ -781,7 +809,7 @@ Future<int> runUpdate(Options options) async {
   final readmeStale =
       records[amalgamationCName] != finalHashes[amalgamationCName] ||
       records[amalgamationHName] != finalHashes[amalgamationHName] ||
-      recordedSourceUrl(readmeText) != pin.url;
+      provenanceMismatches(readmeText, pin: pin).isNotEmpty;
 
   if (contentDrift.isEmpty && !readmeStale) {
     print(

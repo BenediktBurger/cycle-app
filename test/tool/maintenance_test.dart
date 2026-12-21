@@ -679,13 +679,21 @@ const b =
   });
 
   group('upstream script discovery', () {
-    test('candidate URLs for 3.9.3 try the compile/ path first and keep the '
-        'legacy path as fallback', () {
-      expect(downloadScriptUrlsFor('3.9.3'), [
-        'https://raw.githubusercontent.com/simolus3/sqlite3.dart/'
-            'sqlite3-3.9.3/tool/compile/download_sqlite.dart',
-        'https://raw.githubusercontent.com/simolus3/sqlite3.dart/'
-            'sqlite3-3.9.3/tool/download_sqlite.dart',
+    test('candidate scripts for 3.9.3 try the compile/ path first and keep '
+        'the legacy path as fallback', () {
+      expect(downloadScriptCandidates('3.9.3'), [
+        (
+          scriptPath: 'tool/compile/download_sqlite.dart',
+          url:
+              'https://raw.githubusercontent.com/simolus3/sqlite3.dart/'
+              'sqlite3-3.9.3/tool/compile/download_sqlite.dart',
+        ),
+        (
+          scriptPath: 'tool/download_sqlite.dart',
+          url:
+              'https://raw.githubusercontent.com/simolus3/sqlite3.dart/'
+              'sqlite3-3.9.3/tool/download_sqlite.dart',
+        ),
       ]);
     });
 
@@ -705,7 +713,10 @@ const b =
           },
         );
 
-        expect(requested, downloadScriptUrlsFor('3.9.3'));
+        expect(requested, [
+          for (final candidate in downloadScriptCandidates('3.9.3'))
+            candidate.url,
+        ]);
         expect(pin.smmcVersion, '2.5.0');
         expect(pin.engineSqliteVersion, '3.53.4');
         expect(pin.scriptPath, 'tool/download_sqlite.dart');
@@ -752,7 +763,10 @@ const b =
           ),
         ),
       );
-      expect(requested, downloadScriptUrlsFor('3.9.3'));
+      expect(requested, [
+        for (final candidate in downloadScriptCandidates('3.9.3'))
+          candidate.url,
+      ]);
     });
 
     test('propagates a non-404 failure without trying the fallback', () async {
@@ -805,6 +819,56 @@ const b =
 
     test('a README without a URL record is not an error', () {
       expect(recordedSourceUrl('# hashes only\n'), isNull);
+    });
+
+    test('records the upstream script path', () {
+      expect(recordedScriptPath(readmeFixture), 'tool/download_sqlite.dart');
+    });
+
+    test('a README without a script path record is not an error', () {
+      expect(recordedScriptPath('# hashes only\n'), isNull);
+    });
+  });
+
+  group('provenance drift detection', () {
+    AmalgamationPin pinFrom(String fixture, String scriptPath) =>
+        parseAmalgamationPin(
+          fixture,
+          vendoredDir: defaultVendoredDir,
+          scriptPath: scriptPath,
+        );
+
+    test('reports no mismatch when URL and script path match', () {
+      final pin = pinFrom(downloadScriptFixture, 'tool/download_sqlite.dart');
+      expect(provenanceMismatches(readmeFixture, pin: pin), isEmpty);
+    });
+
+    test(
+      'reports script-path-only drift when the archive URL is unchanged',
+      () {
+        final pin = pinFrom(
+          downloadScriptFixture,
+          'tool/compile/download_sqlite.dart',
+        );
+        final mismatches = provenanceMismatches(readmeFixture, pin: pin);
+        expect(mismatches, hasLength(1));
+        expect(mismatches.single, contains('tool/download_sqlite.dart'));
+        expect(
+          mismatches.single,
+          contains('tool/compile/download_sqlite.dart'),
+        );
+      },
+    );
+
+    test('reports URL drift separately from a matching script path', () {
+      final pin = pinFrom(
+        downloadScriptFixture393,
+        'tool/download_sqlite.dart',
+      );
+      final mismatches = provenanceMismatches(readmeFixture, pin: pin);
+      expect(mismatches, hasLength(1));
+      expect(mismatches.single, contains('sqlite3mc-2.7.1'));
+      expect(mismatches.single, contains('sqlite3mc-2.5.0'));
     });
   });
 
