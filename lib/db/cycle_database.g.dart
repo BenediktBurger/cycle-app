@@ -64,8 +64,7 @@ class $CycleEntriesTable extends CycleEntries
     true,
     type: DriftSqlType.int,
     requiredDuringInsert: false,
-    $customConstraints:
-        'CHECK (measured_at_minutes IS NULL OR (measured_at_minutes BETWEEN 0 AND 1439))',
+    $customConstraints: 'CHECK (measured_at_minutes IS NULL OR (measured_at_minutes BETWEEN 0 AND 1439))',
   );
   @override
   late final GeneratedColumnWithTypeConverter<Bleeding, int> bleeding =
@@ -89,8 +88,7 @@ class $CycleEntriesTable extends CycleEntries
     true,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
-    $customConstraints:
-        'CHECK (mucus_sign IS NULL OR mucus_sign IN (\'t\', \'nothing\', \'f\', \'s\', \'fs\', \'a\'))',
+    $customConstraints: 'CHECK (mucus_sign IS NULL OR mucus_sign IN (\'t\', \'nothing\', \'f\', \'s\', \'fs\', \'a\'))',
   );
   static const VerificationMeta _mucusQualityMeta = const VerificationMeta(
     'mucusQuality',
@@ -102,8 +100,7 @@ class $CycleEntriesTable extends CycleEntries
     true,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
-    $customConstraints:
-        'CHECK (mucus_quality IS NULL OR (mucus_sign = \'s\' AND mucus_quality IN (\'w\', \'mi\', \'cr\', \'kl\', \'glb\', \'g\', \'ew\', \'gl\', \'fl\', \'ns\')))',
+    $customConstraints: 'CHECK (mucus_quality IS NULL OR (mucus_sign = \'s\' AND mucus_quality IN (\'w\', \'mi\', \'cr\', \'kl\', \'glb\', \'g\', \'ew\', \'gl\', \'fl\', \'ns\')))',
   );
   static const VerificationMeta _cervixPositionMeta = const VerificationMeta(
     'cervixPosition',
@@ -115,8 +112,7 @@ class $CycleEntriesTable extends CycleEntries
     true,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
-    $customConstraints:
-        'CHECK (cervix_position IS NULL OR cervix_position IN (\'low\', \'medium\', \'high\', \'veryHigh\', \'unreachable\'))',
+    $customConstraints: 'CHECK (cervix_position IS NULL OR cervix_position IN (\'low\', \'medium\', \'high\', \'veryHigh\', \'unreachable\'))',
   );
   static const VerificationMeta _cervixOpeningMeta = const VerificationMeta(
     'cervixOpening',
@@ -128,8 +124,7 @@ class $CycleEntriesTable extends CycleEntries
     true,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
-    $customConstraints:
-        'CHECK (cervix_opening IS NULL OR cervix_opening IN (\'closed\', \'middle\', \'open\'))',
+    $customConstraints: 'CHECK (cervix_opening IS NULL OR cervix_opening IN (\'closed\', \'middle\', \'open\'))',
   );
   static const VerificationMeta _cervixFirmnessMeta = const VerificationMeta(
     'cervixFirmness',
@@ -141,8 +136,7 @@ class $CycleEntriesTable extends CycleEntries
     true,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
-    $customConstraints:
-        'CHECK (cervix_firmness IS NULL OR cervix_firmness IN (\'hard\', \'halfSoft\', \'soft\'))',
+    $customConstraints: 'CHECK (cervix_firmness IS NULL OR cervix_firmness IN (\'hard\', \'halfSoft\', \'soft\'))',
   );
   static const VerificationMeta _painBreastMeta = const VerificationMeta(
     'painBreast',
@@ -1762,8 +1756,7 @@ class $MeasurementMethodsTable extends MeasurementMethods
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
-    $customConstraints:
-        'NOT NULL CHECK (method IN (\'vaginal\', \'rectal\', \'oral\', \'other\'))',
+    $customConstraints: 'NOT NULL CHECK (method IN (\'vaginal\', \'rectal\', \'oral\', \'other\'))',
   );
   static const VerificationMeta _thermometerMeta = const VerificationMeta(
     'thermometer',
@@ -2204,8 +2197,7 @@ class $InfertileStartEntriesTable extends InfertileStartEntries
     true,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
-    $customConstraints:
-        'CHECK (rule_kind IS NULL OR rule_kind IN (\'doring\', \'minus20\', \'sixDay\', \'notEstablished\'))',
+    $customConstraints: 'CHECK (rule_kind IS NULL OR rule_kind IN (\'doring\', \'minus20\', \'sixDay\', \'notEstablished\'))',
   );
   static const VerificationMeta _ruleBoundMeta = const VerificationMeta(
     'ruleBound',
@@ -3270,20 +3262,18 @@ typedef $$CycleEntriesTableProcessedTableManager =
       CycleEntry,
       PrefetchHooks Function()
     >;
-typedef $$UserMarksTableCreateCompanionBuilder =
-    UserMarksCompanion Function({
-      Value<int> id,
-      required DateTime entryDate,
-      required String markType,
-      Value<String> author,
-    });
-typedef $$UserMarksTableUpdateCompanionBuilder =
-    UserMarksCompanion Function({
-      Value<int> id,
-      Value<DateTime> entryDate,
-      Value<String> markType,
-      Value<String> author,
-    });
+typedef $$UserMarksTableCreateCompanionBuilder = UserMarksCompanion Function({
+  Value<int> id,
+  required DateTime entryDate,
+  required String markType,
+  Value<String> author,
+});
+typedef $$UserMarksTableUpdateCompanionBuilder = UserMarksCompanion Function({
+  Value<int> id,
+  Value<DateTime> entryDate,
+  Value<String> markType,
+  Value<String> author,
+});
 
 class $$UserMarksTableFilterComposer
     extends Composer<_$CycleDatabase, $UserMarksTable> {
@@ -3550,12 +3540,11 @@ class $$AppSettingsTableTableManager
               $$AppSettingsTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$AppSettingsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> key = const Value.absent(),
-                Value<String> value = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => AppSettingsCompanion(key: key, value: value, rowid: rowid),
+          updateCompanionCallback: ({
+            Value<String> key = const Value.absent(),
+            Value<String> value = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => AppSettingsCompanion(key: key, value: value, rowid: rowid),
           createCompanionCallback:
               ({
                 required String key,

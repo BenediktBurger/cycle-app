@@ -14,7 +14,14 @@ below; one-time setup, decision gates, and deferred workstreams follow.
 
 ## Per-release checklist (every distribution update)
 
-1. **Release branch + version bump (manual)** — cut the dedicated release
+1. **Dependency-maintenance gate — lock-file maintenance is recent
+   (manual)** — confirm the last lock-file maintenance was done some time
+   before this release and merged through the normal branch/CI path, **not**
+   immediately before the release. If it was not, stop: land it through the
+   normal branch/CI path first rather than doing it on the release branch.
+   Procedure and rationale:
+   [CONTRIBUTING.md §8 "Dependency maintenance"](../CONTRIBUTING.md#8-dependency-maintenance).
+2. **Release branch + version bump (manual)** — cut the dedicated release
    branch off an up-to-date `main` and commit the version bump on
    it:
 
@@ -29,7 +36,7 @@ below; one-time setup, decision gates, and deferred workstreams follow.
    change — and commit it on the branch. The branch name `release/vX.Y.Z`
    triggers the Release workflow, and the download-and-sign script selects
    the run by exactly this branch.
-2. **Changelog files (release notes, manual)** — for a **full (feature)
+3. **Changelog files (release notes, manual)** — for a **full (feature)
    release**, write the authoring changelog file
    `fastlane/metadata/android/<locale>/changelogs/<versionName>.txt`
    (versionName from pubspec, e.g. `0.2.5.txt`) for all locales present
@@ -63,7 +70,7 @@ below; one-time setup, decision gates, and deferred workstreams follow.
    `tool/fdroid_changelog_links.dart` in this mode: it requires the
    authoring file, which is exactly the loud failure that catches an
    accidental full-release run.
-3. **Push the branch → CI builds unsigned (NO tag exists yet)** —
+4. **Push the branch → CI builds unsigned (NO tag exists yet)** —
 
    ```sh
    git push -u origin release/vX.Y.Z
@@ -82,8 +89,8 @@ below; one-time setup, decision gates, and deferred workstreams follow.
    Reruns and rehearsals need no tag either: `workflow_dispatch` on the
    release branch is an ordinary full run, and when several runs exist
    for the branch the download-and-sign script picks newest-first — or
-   explicitly via `--run-id <id>` (the re-attach path, step 6).
-4. **Sign — download, validate, sign (`tool/download_and_sign.dart`)**;
+   explicitly via `--run-id <id>` (the re-attach path, step 7).
+5. **Sign — download, validate, sign (`tool/download_and_sign.dart`)**;
    runs NO builds and NO tests —
 
    ```sh
@@ -128,7 +135,7 @@ below; one-time setup, decision gates, and deferred workstreams follow.
    the handoff manifest `build/gh-release/source.json` (the run id and
    head SHA the publish step will use) and printing the adb install
    lines below — it publishes nothing and opens no PR.
-5. **Device install + DB-migration test** — the download-and-sign script
+6. **Device install + DB-migration test** — the download-and-sign script
    printed the exact install commands, device-default ABIs first:
 
    ```sh
@@ -144,7 +151,7 @@ below; one-time setup, decision gates, and deferred workstreams follow.
    only once this test passed — the break is a real script boundary, the
    checklist order is the run order (attach is reversible; a data-loss
    incident is not).
-6. **Publish — tag + release + assets, atomically at the built commit
+7. **Publish — tag + release + assets, atomically at the built commit
    (`tool/publish_release.dart`)** —
 
    ```sh
@@ -197,8 +204,8 @@ below; one-time setup, decision gates, and deferred workstreams follow.
    artifacts still exist) or re-dispatch a Release run on a release
    branch whose head is reset to the original commit, then run the
    publish script as usual.
-7. **Web deploy to GitHub Pages (automatic)** — publishing the release in
-   step 6 triggers the **Pages** workflow: it checks out the published
+8. **Web deploy to GitHub Pages (automatic)** — publishing the release in
+   step 7 triggers the **Pages** workflow: it checks out the published
    tag, rebuilds the web app (same `tool/flutter-version` pin as the APK
    build), and publishes it under
    `https://BenediktBurger.github.io/cycle-app/app/`, so the released
@@ -208,7 +215,7 @@ below; one-time setup, decision gates, and deferred workstreams follow.
    Fallback for a failed run or a re-deploy: Actions → **Pages** → Run
    workflow, branch `main`, `ref` input = the published tag (or any
    tag, branch name, or commit SHA to publish that ref's build).
-8. **Post-release PR into `development` (automated; verify it)** — after
+9. **Post-release PR into `development` (automated; verify it)** — after
    publishing (create or re-attach), the publish script opens the PR
    `release/vX.Y.Z` → `development` (title "Release vX.Y.Z") and queues
    its auto-merge. What the operator verifies:
@@ -228,7 +235,7 @@ below; one-time setup, decision gates, and deferred workstreams follow.
      (`gh pr create …` / `gh pr merge --merge --auto release/vX.Y.Z`)
      instead of aborting, and an "already exists" answer is handled
      leniently (it just ensures auto-merge).
-9. **F-Droid tasks (operator)** — the fdroiddata MR (Phase E) with the
+10. **F-Droid tasks (operator)** — the fdroiddata MR (Phase E) with the
    new `Builds:` entry: its `commit:` is the **same commit SHA the
    release tag points at** — that equality is what makes the signature
    comparison meaningful — and its `binary:` URLs name the just-published
@@ -240,7 +247,7 @@ below; one-time setup, decision gates, and deferred workstreams follow.
    `-Wl,--build-id=none` to the jni plugin's CMake shared-linker flags, so
    only the remaining knobs above are open) and
    rerun the loop: re-dispatch → re-sign → re-attach → re-verify.
-10. **Distribute & observe** — sideload to testers first; Play internal
+11. **Distribute & observe** — sideload to testers first; Play internal
    track when involved (its AAB is built locally,
    `flutter build appbundle --release`; no automated Play upload); F-Droid
    ships when verification passed. Confirm the store dashboards show the
