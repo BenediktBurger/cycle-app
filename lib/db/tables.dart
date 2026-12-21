@@ -159,6 +159,16 @@ class CycleEntries extends Table {
         'NOT NULL DEFAULT 0 CHECK (sex_timings BETWEEN 0 AND 7)',
       )();
 
+  /// Times of day intercourse WITH contraception happened, as an independent
+  /// sibling mask of the same [SexTiming.bit] values: 0 = no contraception
+  /// recorded. Overlap with [sexTimings] is legal — both masks keep their
+  /// bits; no cross-column constraint binds the two.
+  IntColumn get sexContraceptionTimings => integer()
+      .withDefault(const Constant(0))
+      .customConstraint(
+        'NOT NULL DEFAULT 0 CHECK (sex_contraception_timings BETWEEN 0 AND 7)',
+      )();
+
   TextColumn get notes => text().nullable()();
 
   /// The day's user-defined category picks, stored as one JSON object

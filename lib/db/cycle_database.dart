@@ -1,4 +1,4 @@
-// The app's drift database (schema version 16, profile-free).
+// The app's drift database (schema version 17, profile-free).
 //
 // File organization: the DAO files (entries_dao.dart, marks_dao.dart,
 // measurement_methods_dao.dart, infertile_start_entries_dao.dart,
@@ -80,7 +80,15 @@ class CycleDatabase extends _$CycleDatabase {
   }
 
   @override
-  int get schemaVersion => 16;
+  int get schemaVersion => 17;
+
+  /// Whether `cycle_entries` already carries [column]. A resumed upgrade can
+  /// rerun an ADD COLUMN after it committed but before user_version advanced;
+  /// ADD COLUMN is not idempotent.
+  Future<bool> _cycleEntryColumnExists(String column) async {
+    final rows = await customSelect('PRAGMA table_info(cycle_entries)').get();
+    return rows.any((row) => row.data['name'] == column);
+  }
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -111,15 +119,21 @@ class CycleDatabase extends _$CycleDatabase {
         // The `bleeding` column joins the engine-CHECK-guarded columns:
         // SQLite cannot add a CHECK to a column in place, so drift
         // recreates the table from the new definition and copies the rows
-        // (the unique index is re-established with the table). The v14
-        // `custom_marks` column (see the v14 block below) does not exist
-        // in a pre-v12 file yet, so it is listed as new to keep the row
-        // copy off it; a pre-existing out-of-range bleeding row
-        // makes the copy fail loudly — no clamping, no dropped row: the
-        // fail-loud reading of such corrupt data is the settled posture
-        // (ADR-0005, update 2026-09-25).
+        // (the unique index is re-established with the table). The
+        // `custom_marks` (v14) and `sex_contraception_timings` (v17)
+        // columns do not exist in a pre-v12 file yet, so they are listed
+        // as new to keep the row copy off them; a pre-existing
+        // out-of-range bleeding row makes the copy fail loudly — no
+        // clamping, no dropped row: the fail-loud reading of such corrupt
+        // data is the settled posture (ADR-0005, update 2026-09-25).
         await m.alterTable(
-          TableMigration(cycleEntries, newColumns: [cycleEntries.customMarks]),
+          TableMigration(
+            cycleEntries,
+            newColumns: [
+              cycleEntries.customMarks,
+              cycleEntries.sexContraceptionTimings,
+            ],
+          ),
         );
       }
 
@@ -134,18 +148,26 @@ class CycleDatabase extends _$CycleDatabase {
       if (from < 13) {
         // The methods snapshot table is NEW in v13 (no SELECT data is
         // transformed): an existing install's tracked data is untouched,
-        // older-version files simply did not store methods yet.
-        // createTable brings only the table — the day key's unique index
-        // belongs to the same delta and must be created with it.
+        // older-version files simply did not store methods yet. createTable
+        // is IF NOT EXISTS, but drift's createIndex is a plain CREATE INDEX,
+        // so a resumed upgrade needs the idempotent statement.
         await m.createTable(measurementMethods);
-        await m.createIndex(measurementMethodsDateUnique);
+        await customStatement(
+          'CREATE UNIQUE INDEX IF NOT EXISTS '
+          'measurement_methods_date_unique '
+          'ON measurement_methods (date)',
+        );
       }
 
       // The custom_marks column is NEW in v14 (see lib/db/tables.dart for
       // the stored shape): a nullable ADD COLUMN needs no data copy, and
       // a pre-v12 file already gains it with the table recreation above.
+      // A resumed upgrade can rerun this step after the column committed,
+      // so check for it first.
       if (from >= 12 && from < 14) {
-        await m.addColumn(cycleEntries, cycleEntries.customMarks);
+        if (!await _cycleEntryColumnExists('custom_marks')) {
+          await m.addColumn(cycleEntries, cycleEntries.customMarks);
+        }
       }
 
       // v15 rewrites the temperature-rise mark token. The literals are
@@ -180,6 +202,16 @@ class CycleDatabase extends _$CycleDatabase {
           'infertile_start_entries_effective_from_unique '
           'ON infertile_start_entries (effective_from)',
         );
+      }
+
+      // Schema versions 12–16 gain the column here; a pre-v12 file receives
+      // it during the table recreation above. The column is NOT NULL with its
+      // own default, so the ADD COLUMN needs no data copy. The same
+      // resumability guard as the v14 step applies.
+      if (from >= 12 && from < 17) {
+        if (!await _cycleEntryColumnExists('sex_contraception_timings')) {
+          await m.addColumn(cycleEntries, cycleEntries.sexContraceptionTimings);
+        }
       }
     },
     // SQLite only enforces FOREIGN KEY constraints when the pragma is

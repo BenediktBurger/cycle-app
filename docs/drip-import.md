@@ -14,8 +14,8 @@ stays the offline one, and the converter page has no in-app link yet.
 Per day, drip's bleeding (heaviness carries over level by level, spotting
 to heavy), temperature, mucus (including the `S+` → slippery egg-white
 decode), desire, sex, pain, mood, cervix words, and notes are mapped into
-the NFP diary. Native fields carry what the app already models; drip's
-boolean mood, pain-kind and sex-detail columns with no native equivalent
+the NFP diary. Native fields carry what the app already models; the
+remaining boolean mood and pain-kind columns and the sex-detail labels
 become generated custom categories.
 
 ## Structured tokens as custom categories
@@ -47,14 +47,16 @@ lowercase, matching the app's lowercase chip-label style.
   `pain.ovulationPain` and `sex_timings` are never duplicated into generated
   marks.
 - **Per-day sex rule.** The native `sex_timings` mapping stays
-  `partner && no methods -> midday`. `solo` is emitted when `sex.solo=true`
-  (never native). `partner` is emitted only when the day's partner sex is
-  **not** represented by the native `sex_timings` mask, i.e. a contraception
-  method is present; partner-without-method days carry the native bit and
-  do not duplicate `partner` as a custom mark. Each method column is emitted
-  when true (`condom` … `other`); the app has no native contraception mask,
-  so method columns are rescued as `Sex details` labels. `sex.none` is
-  ignored (a "no method" answer, not data).
+  `partner && no methods -> midday`; partner sex with any method sets the
+  sibling `sex_contraception_timings` midday bit instead. `solo` is emitted
+  when `sex.solo=true` (never native). `partner` is emitted only when the
+  day's partner sex is **not** represented by the native `sex_timings` mask,
+  i.e. a contraception method is present; partner-without-method days carry
+  the native bit and do not duplicate `partner` as a custom mark. Each method
+  column is emitted when true (`condom` … `other`) as a `Sex details` label,
+  so the activity and method stay editable even though the mask records only
+  that contraception happened. `sex.none` is ignored (a "no method" answer,
+  not data).
 - **Rescued marks count as data.** A row with only custom marks (for example
   a mood flag only, solo only, or method only) still imports as an entry; a
   lone `sex.none` or a lone `false` flag still skips as empty.

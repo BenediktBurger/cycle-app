@@ -117,6 +117,17 @@ Menge), Kuraufenthalt, Klimaänderung, Höhenunterschied und Reisen
 **Quelle:** „Tabelle 1“, S. 12; „Tabelle 2“-Legende, S. 19; „Tabelle 5“,
 S. 31; Anhang A, S. 121 f.; „Tabelle 11“, S. 61 und „Tabelle 19“, S. 85 (A).
 
+## Verhütung an fruchtbaren Tagen
+
+In der fruchtbaren Zeit versagen alle empfängnisverhütenden Maßnahmen.
+Etwas Samenflüssigkeit in die Nähe des Scheideneinganges gebracht, kann
+bereits zu einer Schwangerschaft führen. Wenn zur Vermeidung der Empfängnis
+der eheliche Verkehr an den fruchtbaren Tagen nicht unterlassen wird, handelt
+es sich nicht mehr um Natürliche Empfängnisregelung. Es ist aber wichtig,
+alles anzumerken.
+
+**Quelle:** S. 63.
+
 ## Echte Menstruation und Zwischenblutung
 
 Eine echte Menstruation setzt eine vorausgegangene Hochlage der Temperatur

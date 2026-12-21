@@ -1,7 +1,7 @@
 // The cycle chart's in-plot overlay widgets: the "Zyklus N" ordinal
-// chips and the observation glyph rows (sex X, mucus letters, peak dot,
-// Mittelschmerz M, evaluation day numbers, method thermometer). Part of
-// the cycle.dart library.
+// chips and the observation glyph rows (sex glyphs X / O, mucus letters,
+// peak dot, Mittelschmerz M, evaluation day numbers, method thermometer).
+// Part of the cycle.dart library.
 
 part of 'cycle.dart';
 
@@ -324,7 +324,7 @@ final class _InPlotGlyphRows extends StatelessWidget {
                   child: _haloedText(
                     inkKey: 'inPlotSex-$i-${slot.timing.name}',
                     haloKey: 'inPlotHaloSex-$i-${slot.timing.name}',
-                    text: 'X',
+                    text: slot.glyph,
                     style: TextStyle(fontSize: 9, color: onSurfaceColor),
                     haloColor: surface,
                   ),
