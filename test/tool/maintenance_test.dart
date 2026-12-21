@@ -2,7 +2,9 @@
 // (tool/fdroid_changelog_links.dart, tool/sqlite3mc.dart): fixture texts and
 // temp-dir sandboxes only.
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 
@@ -74,6 +76,16 @@ const sqlitePath = 'sqlite-amalgamation-3530400';
 const sqliteSource = 'https://sqlite.org/2026/sqlite-amalgamation-3530400.zip';
 const sqliteMultipleCiphersSource =
     'https://github.com/utelle/SQLite3MultipleCiphers/releases/download/v2.5.0/sqlite3mc-2.5.0-sqlite-3.53.4-amalgamation.zip';
+''';
+
+/// The upstream download-script fragment as shipped at tag
+/// `sqlite3-3.9.3` under `tool/compile/download_sqlite.dart` (verbatim
+/// constant layout, abbreviated inert parts).
+const downloadScriptFixture393 = '''
+const sqlitePath = 'sqlite-amalgamation-3540100';
+const sqliteSource = 'https://sqlite.org/2026/\$sqlitePath.zip';
+const sqliteMultipleCiphersSource =
+    'https://github.com/utelle/SQLite3MultipleCiphers/releases/download/v2.7.1/sqlite3mc-2.7.1-sqlite-3.54.1-amalgamation.zip';
 ''';
 
 /// The provenance block layout as committed in native/sqlite3mc/README.md.
@@ -167,20 +179,17 @@ void main() {
         ..createSync()
         ..writeAsStringSync(fixedPubspec);
       Directory('${root.path}/$fdroidMetadataRoot').createSync(recursive: true);
-      File(
-        '${root.path}/$fdroidMetadataRoot/README.md',
-      ).writeAsStringSync('# metadata\n');
+      File('${root.path}/$fdroidMetadataRoot/README.md')
+          .writeAsStringSync('# metadata\n');
       for (final locale in baseLocales) {
         final dir = changelogs(locale);
         dir.createSync(recursive: true);
         if (withAuthoring.contains(locale)) {
-          File(
-            '${dir.path}/$authoringName',
-          ).writeAsStringSync('notes for $locale\n');
+          File('${dir.path}/$authoringName')
+              .writeAsStringSync('notes for $locale\n');
         }
-        File(
-          '${dir.path}/$defaultFallbackName',
-        ).writeAsStringSync('default fallback text for $locale\n');
+        File('${dir.path}/$defaultFallbackName')
+            .writeAsStringSync('default fallback text for $locale\n');
       }
     }
 
@@ -305,9 +314,8 @@ void main() {
       stageTree();
       final dir = changelogs('de-DE');
       File('${dir.path}/$authoringName').deleteSync();
-      Link(
-        '${dir.path}/$authoringName',
-      ).createSync('../../en-US/changelogs/$authoringName');
+      Link('${dir.path}/$authoringName')
+          .createSync('../../en-US/changelogs/$authoringName');
 
       expect(
         () => runLinks(),
@@ -595,6 +603,7 @@ void main() {
       final pin = parseAmalgamationPin(
         downloadScriptFixture,
         vendoredDir: defaultVendoredDir,
+        scriptPath: 'tool/download_sqlite.dart',
       );
       expect(
         pin.url.toString(),
@@ -609,11 +618,31 @@ void main() {
       );
     });
 
+    test('extracts the 2.7.1 / SQLite 3.54.1 pin from the 3.9.3 script', () {
+      final pin = parseAmalgamationPin(
+        downloadScriptFixture393,
+        vendoredDir: defaultVendoredDir,
+        scriptPath: 'tool/compile/download_sqlite.dart',
+      );
+      expect(
+        pin.url.toString(),
+        'https://github.com/utelle/SQLite3MultipleCiphers/releases/download/'
+        'v2.7.1/sqlite3mc-2.7.1-sqlite-3.54.1-amalgamation.zip',
+      );
+      expect(pin.smmcVersion, '2.7.1');
+      expect(pin.engineSqliteVersion, '3.54.1');
+      expect(
+        pin.versionDescription,
+        'SQLite3MultipleCiphers 2.7.1 built on SQLite 3.54.1',
+      );
+    });
+
     test('rejects a script without an amalgamation URL', () {
       expect(
         () => parseAmalgamationPin(
           'const x = 1;',
           vendoredDir: defaultVendoredDir,
+          scriptPath: 'tool/compile/download_sqlite.dart',
         ),
         throwsA(isA<ToolException>()),
       );
@@ -627,7 +656,11 @@ const b =
     'https://github.com/utelle/SQLite3MultipleCiphers/releases/download/v2.6.0/sqlite3mc-2.6.0-sqlite-3.53.4-amalgamation.zip';
 ''';
       expect(
-        () => parseAmalgamationPin(twoUrls, vendoredDir: defaultVendoredDir),
+        () => parseAmalgamationPin(
+          twoUrls,
+          vendoredDir: defaultVendoredDir,
+          scriptPath: 'tool/compile/download_sqlite.dart',
+        ),
         throwsA(isA<ToolException>()),
       );
     });
@@ -636,11 +669,112 @@ const b =
       final pin = parseAmalgamationPin(
         "const u = 'https://github.com/utelle/SQLite3MultipleCiphers/releases/download/v9.9.9/amalgamation.zip';",
         vendoredDir: defaultVendoredDir,
+        scriptPath: 'tool/compile/download_sqlite.dart',
       );
       expect(pin.url.path, endsWith('amalgamation.zip'));
       expect(pin.smmcVersion, isNull);
       expect(pin.engineSqliteVersion, isNull);
       expect(pin.versionDescription, contains('not derivable'));
+    });
+  });
+
+  group('upstream script discovery', () {
+    test('candidate URLs for 3.9.3 try the compile/ path first and keep the '
+        'legacy path as fallback', () {
+      expect(downloadScriptUrlsFor('3.9.3'), [
+        'https://raw.githubusercontent.com/simolus3/sqlite3.dart/'
+            'sqlite3-3.9.3/tool/compile/download_sqlite.dart',
+        'https://raw.githubusercontent.com/simolus3/sqlite3.dart/'
+            'sqlite3-3.9.3/tool/download_sqlite.dart',
+      ]);
+    });
+
+    test(
+      'falls back to the legacy path when the primary returns 404',
+      () async {
+        final requested = <String>[];
+        final pin = await discoverAmalgamationPin(
+          pubVersion: '3.9.3',
+          vendoredDir: defaultVendoredDir,
+          fetch: (url, {required extension}) async {
+            requested.add(url);
+            if (url.contains('/tool/compile/')) {
+              throw FetchStatusException(statusCode: 404, url: url);
+            }
+            return Uint8List.fromList(utf8.encode(downloadScriptFixture));
+          },
+        );
+
+        expect(requested, downloadScriptUrlsFor('3.9.3'));
+        expect(pin.smmcVersion, '2.5.0');
+        expect(pin.engineSqliteVersion, '3.53.4');
+        expect(pin.scriptPath, 'tool/download_sqlite.dart');
+      },
+    );
+
+    test(
+      'records the compile/ script path when the primary succeeds',
+      () async {
+        final pin = await discoverAmalgamationPin(
+          pubVersion: '3.9.3',
+          vendoredDir: defaultVendoredDir,
+          fetch: (url, {required extension}) async =>
+              Uint8List.fromList(utf8.encode(downloadScriptFixture393)),
+        );
+
+        expect(pin.scriptPath, 'tool/compile/download_sqlite.dart');
+        expect(pin.smmcVersion, '2.7.1');
+        expect(pin.engineSqliteVersion, '3.54.1');
+      },
+    );
+
+    test('reports every tried URL and the vendored README when every '
+        'candidate returns 404', () async {
+      final requested = <String>[];
+      await expectLater(
+        discoverAmalgamationPin(
+          pubVersion: '3.9.3',
+          vendoredDir: 'tmp/vendoring',
+          fetch: (url, {required extension}) async {
+            requested.add(url);
+            throw FetchStatusException(statusCode: 404, url: url);
+          },
+        ),
+        throwsA(
+          isA<ToolException>().having(
+            (error) => error.message,
+            'message',
+            allOf(
+              contains('sqlite3-3.9.3/tool/compile/download_sqlite.dart'),
+              contains('sqlite3-3.9.3/tool/download_sqlite.dart'),
+              contains('tmp/vendoring/README.md'),
+            ),
+          ),
+        ),
+      );
+      expect(requested, downloadScriptUrlsFor('3.9.3'));
+    });
+
+    test('propagates a non-404 failure without trying the fallback', () async {
+      final requested = <String>[];
+      await expectLater(
+        discoverAmalgamationPin(
+          pubVersion: '3.9.3',
+          vendoredDir: defaultVendoredDir,
+          fetch: (url, {required extension}) async {
+            requested.add(url);
+            throw FetchStatusException(statusCode: 500, url: url);
+          },
+        ),
+        throwsA(
+          isA<FetchStatusException>().having(
+            (error) => error.statusCode,
+            'statusCode',
+            500,
+          ),
+        ),
+      );
+      expect(requested, hasLength(1));
     });
   });
 
@@ -675,12 +809,34 @@ const b =
   });
 
   group('provenance rewriting', () {
+    test('renders the resolved upstream script path at the tag', () {
+      String block(String scriptPath) => provenanceBlock(
+        sourceUrl: 'https://github.com/utelle/SQLite3MultipleCiphers/releases/download/v2.7.1/sqlite3mc-2.7.1-sqlite-3.54.1-amalgamation.zip',
+        versionFacts: 'SQLite3MultipleCiphers 2.7.1 built on SQLite 3.54.1',
+        pubVersion: '3.9.3',
+        vendoredOn: '2026-12-21',
+        hashes: {
+          'sqlite3mc_amalgamation.c': fill64('a'),
+          'sqlite3mc_amalgamation.h': fill64('b'),
+        },
+        scriptPath: scriptPath,
+      );
+
+      expect(
+        block('tool/compile/download_sqlite.dart'),
+        contains('`tool/compile/download_sqlite.dart` at tag `sqlite3-3.9.3`'),
+      );
+      expect(
+        block('tool/download_sqlite.dart'),
+        contains('`tool/download_sqlite.dart` at tag `sqlite3-3.9.3`'),
+      );
+    });
+
     test('round-trips to the identical block for unchanged facts', () {
       final rewritten = withRewrittenProvenance(
         readmeFixture,
         provenanceBlock(
-          sourceUrl:
-              'https://github.com/utelle/SQLite3MultipleCiphers/releases/download/v2.5.0/sqlite3mc-2.5.0-sqlite-3.53.4-amalgamation.zip',
+          sourceUrl: 'https://github.com/utelle/SQLite3MultipleCiphers/releases/download/v2.5.0/sqlite3mc-2.5.0-sqlite-3.53.4-amalgamation.zip',
           versionFacts: 'SQLite3MultipleCiphers 2.5.0 built on SQLite 3.53.4',
           pubVersion: '3.5.2',
           vendoredOn: '2026-09-22',
@@ -688,6 +844,7 @@ const b =
             'sqlite3mc_amalgamation.c': fill64('a'),
             'sqlite3mc_amalgamation.h': fill64('b'),
           },
+          scriptPath: 'tool/download_sqlite.dart',
         ),
         vendoredDir: defaultVendoredDir,
       );
@@ -706,6 +863,7 @@ const b =
             'sqlite3mc_amalgamation.c': fill64('c'),
             'sqlite3mc_amalgamation.h': fill64('d'),
           },
+          scriptPath: 'tool/compile/download_sqlite.dart',
         ),
         vendoredDir: defaultVendoredDir,
       );
@@ -721,6 +879,7 @@ const b =
       );
       expect(rewritten, contains('new_amalgamation.zip'));
       expect(rewritten, contains('sqlite3-4.0.0'));
+      expect(rewritten, contains('`tool/compile/download_sqlite.dart`'));
       expect(rewritten, contains('2026-10-10'));
       expect(rewritten, contains(fill64('c')));
       expect(rewritten, contains(fill64('d')));

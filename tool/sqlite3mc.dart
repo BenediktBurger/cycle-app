@@ -8,7 +8,8 @@
 // bundled SQLite engine (pubspec.yaml `hooks.user_defines`), so the app's
 // native database layer is feature-identical to what upstream's own
 // pipeline produces only while the vendored amalgamation matches what the
-// `sqlite3` release pins in its tool/download_sqlite.dart. Upgrading the
+// `sqlite3` release pins in its `tool/compile/download_sqlite.dart` (or the
+// legacy `tool/download_sqlite.dart` for older tags). Upgrading the
 // `sqlite3` package can change that pin; this tool makes the resulting
 // drift obvious (check, also wired into .github/workflows/ci.yml) and
 // turns refreshing the vendoring into a single command (update).
@@ -69,7 +70,8 @@ const String helpText =
 
 Keeps the sqlite3mc amalgamation vendored under native/sqlite3mc/ identical
 to what the `sqlite3` package of pubspec.lock pins upstream in
-tool/download_sqlite.dart at git tag sqlite3-<version>:
+`tool/compile/download_sqlite.dart` (legacy: `tool/download_sqlite.dart`
+for older tags) at git tag sqlite3-<version>:
 
   check    Verifies the integrity of the vendored files against the SHA-256
            hashes recorded in the vendored README.md, then (with network)
@@ -253,22 +255,42 @@ String hostedSqlite3Version(String lockText) {
 
 // --- upstream pin ----------------------------------------------------------
 
-/// The URL of the download script a `sqlite3` package release's own
-/// binary-building pipeline runs.
-String downloadScriptUrlFor(String pubVersion) =>
+/// Repo-relative paths of the download script a `sqlite3` package release's
+/// own binary-building pipeline runs, in candidate order: the current
+/// `tool/compile/` location, then the legacy `tool/` location.
+const List<String> downloadScriptPaths = [
+  'tool/compile/download_sqlite.dart',
+  'tool/download_sqlite.dart',
+];
+
+String _downloadScriptUrlFor(String pubVersion, String scriptPath) =>
     'https://raw.githubusercontent.com/simolus3/sqlite3.dart/'
-    'sqlite3-$pubVersion/tool/download_sqlite.dart';
+    'sqlite3-$pubVersion/$scriptPath';
+
+/// Ordered candidate URLs of the download script for [pubVersion].
+List<String> downloadScriptUrlsFor(String pubVersion) => [
+  for (final scriptPath in downloadScriptPaths)
+    _downloadScriptUrlFor(pubVersion, scriptPath),
+];
+
+/// Fetches a URL's bytes; injectable so discovery can be tested offline.
+typedef FetchBytes = Future<Uint8List> Function(
+  String url, {
+  required String extension,
+});
 
 /// Parses the SQLite3MultipleCiphers amalgamation URL out of the text of
-/// the upstream tool/download_sqlite.dart (the constant upstream's own
-/// pipeline resolves into its archives). Pure. [vendoredDir] is the
-/// vendoring in use — error messages name its README, not the default.
+/// the upstream download script [scriptPath] (the constant upstream's own
+/// pipeline resolves into its archives). Pure. [scriptPath] is recorded on
+/// the pin; [vendoredDir] is the vendoring in use — error messages name
+/// its README, not the default.
 ///
 /// Multiple distinct candidate URLs are rejected as ambiguous so a future
 /// upstream layout change can never silently pin the wrong archive.
 AmalgamationPin parseAmalgamationPin(
   String downloadScriptText, {
   required String vendoredDir,
+  required String scriptPath,
 }) {
   final candidates = RegExp(r'''https://[^\s'"`]+''')
       .allMatches(downloadScriptText)
@@ -283,7 +305,7 @@ AmalgamationPin parseAmalgamationPin(
   if (candidates.isEmpty) {
     throw ToolException(
       'no SQLite3MultipleCiphers amalgamation URL found in the upstream '
-      '`tool/download_sqlite.dart` — its layout must have changed; '
+      '`$scriptPath` — its layout must have changed; '
       'compare it to the provenance in '
       '${vendoredReadmePath(vendoredDir)} and refresh manually',
     );
@@ -291,7 +313,7 @@ AmalgamationPin parseAmalgamationPin(
   if (candidates.length > 1) {
     throw ToolException(
       'ambiguous SQLite3MultipleCiphers amalgamation URLs in the '
-      'upstream `tool/download_sqlite.dart`:\n'
+      'upstream `$scriptPath`:\n'
       '${candidates.join('\n')}\n'
       'Refresh the vendoring by hand; then consider adapting '
       'tool/sqlite3mc.dart to the new layout.',
@@ -307,6 +329,7 @@ AmalgamationPin parseAmalgamationPin(
     url: url,
     smmcVersion: versions?.group(1),
     engineSqliteVersion: versions?.group(2),
+    scriptPath: scriptPath,
   );
 }
 
@@ -319,10 +342,14 @@ class AmalgamationPin {
     required this.url,
     required this.smmcVersion,
     required this.engineSqliteVersion,
+    required this.scriptPath,
   });
 
   /// The SQLite3MultipleCiphers amalgamation release zip pinned upstream.
   final Uri url;
+
+  /// Repo-relative path of the upstream script this pin was parsed from.
+  final String scriptPath;
 
   /// SMMC release version (from the zip file name, e.g. 2.5.0).
   final String? smmcVersion;
@@ -359,6 +386,43 @@ class UpstreamPin {
       members.map((name, bytes) => MapEntry(name, sha256Hex(bytes)));
 }
 
+/// Resolves the upstream amalgamation pin by trying the candidate download
+/// scripts in order. Only an HTTP 404 falls through to the next candidate;
+/// other fetch failures propagate. [vendoredDir] is the vendoring in use —
+/// error messages name its README.
+Future<AmalgamationPin> discoverAmalgamationPin({
+  required String pubVersion,
+  required String vendoredDir,
+  FetchBytes fetch = fetchWithCache,
+}) async {
+  final candidates = [
+    for (final scriptPath in downloadScriptPaths)
+      (
+        scriptPath: scriptPath,
+        url: _downloadScriptUrlFor(pubVersion, scriptPath),
+      ),
+  ];
+  for (final candidate in candidates) {
+    try {
+      return parseAmalgamationPin(
+        utf8.decode(await fetch(candidate.url, extension: '.dart')),
+        vendoredDir: vendoredDir,
+        scriptPath: candidate.scriptPath,
+      );
+    } on FetchStatusException catch (error) {
+      if (error.statusCode != 404) rethrow;
+    }
+  }
+  throw ToolException(
+    'no upstream download script at git tag `sqlite3-$pubVersion` in '
+    'simolus3/sqlite3.dart — tried:\n'
+    '${candidates.map((candidate) => '  ${candidate.url}').join('\n')}\n'
+    'Does that tag exist for the pub release $pubVersion? If the tooling '
+    'moved: compare the provenance in '
+    '${vendoredReadmePath(vendoredDir)} and refresh manually.',
+  );
+}
+
 // --- vendored README (provenance) ------------------------------------------
 
 /// SHA-256 hashes of the vendored files as recorded in the README's
@@ -370,9 +434,8 @@ Map<String, String> recordedHashes(
 }) {
   final hashes = <String, String>{};
   for (final name in amalgamationNames) {
-    final record = RegExp(
-      '`$name`\\s*([0-9a-fA-F]{64})',
-    ).firstMatch(readmeText);
+    final record = RegExp('`$name`\\s*([0-9a-fA-F]{64})')
+        .firstMatch(readmeText);
     if (record == null) {
       throw ToolException(
         '${vendoredReadmePath(vendoredDir)} does not record a '
@@ -409,12 +472,13 @@ String provenanceBlock({
   required String pubVersion,
   required String vendoredOn,
   required Map<String, String> hashes,
+  required String scriptPath,
 }) {
   return '''
 - Source archive:
   $sourceUrl
   (from the tooling the `sqlite3` package itself pins in
-  `tool/download_sqlite.dart` at tag `sqlite3-$pubVersion`)
+  `$scriptPath` at tag `sqlite3-$pubVersion`)
 - Content: $versionFacts.
   Only `$amalgamationCName` and `$amalgamationHName` from the
   archive are vendored here (the same two files the `sqlite3` project's
@@ -527,25 +591,10 @@ Future<UpstreamPin> fetchUpstreamPin({required String vendoredDir}) async {
   }
   final pubVersion = hostedSqlite3Version(await lockFile.readAsString());
 
-  final scriptUrl = downloadScriptUrlFor(pubVersion);
-  final AmalgamationPin pin;
-  try {
-    pin = parseAmalgamationPin(
-      utf8.decode(await fetchWithCache(scriptUrl, extension: '.dart')),
-      vendoredDir: vendoredDir,
-    );
-  } on FetchStatusException catch (error) {
-    if (error.statusCode == 404) {
-      throw ToolException(
-        'no `tool/download_sqlite.dart` at git tag `sqlite3-$pubVersion` '
-        'in simolus3/sqlite3.dart — does that tag exist for the pub '
-        'release $pubVersion? If the tooling moved: compare the '
-        'provenance in ${vendoredReadmePath(vendoredDir)} and refresh '
-        'manually.',
-      );
-    }
-    rethrow;
-  }
+  final pin = await discoverAmalgamationPin(
+    pubVersion: pubVersion,
+    vendoredDir: vendoredDir,
+  );
 
   final zipUrl = pin.url.toString();
   final cacheFile = File(cachePathFor(zipUrl, extension: '.zip'));
@@ -629,9 +678,8 @@ Future<Map<String, String>> hashVendoredFiles(String vendoredDir) async {
 
 Future<int> runCheck(Options options) async {
   final vendoredHashes = await hashVendoredFiles(options.vendoredDir);
-  final readmeText = await File(
-    vendoredReadmePath(options.vendoredDir),
-  ).readAsString();
+  final readmeText = await File(vendoredReadmePath(options.vendoredDir))
+      .readAsString();
   final recorded = recordedHashes(readmeText, vendoredDir: options.vendoredDir);
 
   final mismatches = <String>[];
@@ -759,6 +807,7 @@ Future<int> runUpdate(Options options) async {
     pubVersion: pinned.pubVersion,
     vendoredOn: isoDate(DateTime.now()),
     hashes: finalHashes,
+    scriptPath: pin.scriptPath,
   );
 
   if (options.dryRun) {
