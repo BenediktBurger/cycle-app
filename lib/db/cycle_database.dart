@@ -148,11 +148,15 @@ class CycleDatabase extends _$CycleDatabase {
       if (from < 13) {
         // The methods snapshot table is NEW in v13 (no SELECT data is
         // transformed): an existing install's tracked data is untouched,
-        // older-version files simply did not store methods yet.
-        // createTable brings only the table — the day key's unique index
-        // belongs to the same delta and must be created with it.
+        // older-version files simply did not store methods yet. createTable
+        // is IF NOT EXISTS, but drift's createIndex is a plain CREATE INDEX,
+        // so a resumed upgrade needs the idempotent statement.
         await m.createTable(measurementMethods);
-        await m.createIndex(measurementMethodsDateUnique);
+        await customStatement(
+          'CREATE UNIQUE INDEX IF NOT EXISTS '
+          'measurement_methods_date_unique '
+          'ON measurement_methods (date)',
+        );
       }
 
       // The custom_marks column is NEW in v14 (see lib/db/tables.dart for

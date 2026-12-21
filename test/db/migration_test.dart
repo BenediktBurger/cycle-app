@@ -111,6 +111,7 @@ void main() {
       int seedBleeding = 4,
       _MarkSeed seedMarks = _MarkSeed.none,
       bool includeInfertileStartSchema = false,
+      bool includeMeasurementMethodsSchema = false,
       bool includeCustomMarksColumn = false,
       bool includeSexContraceptionColumn = false,
     }) async {
@@ -119,8 +120,8 @@ void main() {
       // creates it (same trick as the bleeding CHECK strip). Pre-v17 files
       // likewise carry no sex_contraception_timings column: it is stripped
       // so the v17 addColumn (or the pre-v12 table recreation) creates it.
-      // The include* flags keep a column that a resumed upgrade already
-      // added, for the interrupted-upgrade fixtures.
+      // The include* flags keep a column or schema object that a resumed
+      // upgrade already added, for the interrupted-upgrade fixtures.
       String cycleEntriesSql(String sql) {
         final bleedingStripped = sql.replaceAllMapped(
           RegExp(r'"bleeding" INTEGER[^,]*'),
@@ -147,6 +148,7 @@ void main() {
               // All of the methods table's DDL (its index included) is the
               // v13 delta — no pre-v13 file carries any of it.
               (from >= 13 ||
+                  includeMeasurementMethodsSchema ||
                   (r['name'] != 'measurement_methods' &&
                       r['name'] != 'measurement_methods_date_unique')) &&
               // Likewise the infertile-start table is the v16 delta.
@@ -368,6 +370,30 @@ void main() {
         );
       },
     );
+
+    test('a v12 file whose methods table and index already exist migrates '
+        'without a duplicate-index failure', () async {
+      // A resumed upgrade: the v12→v13 table and index committed, but
+      // user_version still names v12, so the same step runs again.
+      final db = await openMigrationFixture(
+        12,
+        withAppSettings: true,
+        includeMeasurementMethodsSchema: true,
+      );
+      await expectPreserved(db);
+
+      final version = await db.customSelect('PRAGMA user_version').getSingle();
+      expect(version.data['user_version'], 17);
+
+      await db.customStatement(
+        "INSERT INTO measurement_methods (date, method) VALUES (20000, 'oral')",
+      );
+      expect(
+        await db.measurementMethodsDao.snapshotFor(DateTime(2024, 10, 4)),
+        isNotNull,
+        reason: 'the pre-existing table keeps working after the upgrade',
+      );
+    });
 
     test('a v13 file migrates incrementally: the custom_marks column appears '
         'with the tracked data preserved', () async {
