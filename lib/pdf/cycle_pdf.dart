@@ -290,7 +290,7 @@ final pw.TextStyle _tinyAccent = const pw.TextStyle(
   color: PdfColor.fromInt(0xFF3556A8),
 );
 
-final PdfColor _ink = PdfColor.fromInt(0x1B1B1F);
+final PdfColor _ink = PdfColor.fromInt(0xFF1B1B1F);
 final PdfColor _markAccent = PdfColor.fromInt(0xFF3556A8);
 final PdfColor _bleedingRed = PdfColor.fromInt(0xFFC0392B);
 final PdfColor _gridGray = PdfColor.fromInt(0xFFC4C4C4);
