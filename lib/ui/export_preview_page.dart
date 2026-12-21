@@ -87,9 +87,8 @@ final class ExportPreviewPage extends ConsumerWidget {
               padding: const EdgeInsets.all(12),
               child: SelectableText(
                 json,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(fontFamily: 'monospace'),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(fontFamily: 'monospace'),
               ),
             ),
           ),

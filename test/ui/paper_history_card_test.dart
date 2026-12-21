@@ -264,9 +264,9 @@ void main() {
       appScope(
         locale: const Locale('de'),
         onCreated: (created) => db = created,
-        seed: (database) => SettingsStore(
-          database.settingsDao,
-        ).persistEvaluatedCyclesOutsideApp(4),
+        seed: (database) =>
+            SettingsStore(database.settingsDao)
+                .persistEvaluatedCyclesOutsideApp(4),
       ),
     );
     await tester.pumpAndSettle();

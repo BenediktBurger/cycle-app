@@ -117,9 +117,8 @@ void main() {
         405,
       );
       expect(
-        tryDailyEntryFromExport(
-          validRow({'measured_at_minutes': 405}),
-        )!.measuredAtMinutes,
+        tryDailyEntryFromExport(validRow({'measured_at_minutes': 405}))!
+            .measuredAtMinutes,
         isNull,
         reason: 'a time without a temperature has no measurement to belong to',
       );
@@ -222,15 +221,13 @@ void main() {
   group('tryDailyEntryFromExport: old-document exclude translation', () {
     test('illness and alcohol contribute their mask bits', () {
       expect(
-        tryDailyEntryFromExport(
-          validRow({'exclude_illness': true}),
-        )!.tempDisturbances,
+        tryDailyEntryFromExport(validRow({'exclude_illness': true}))!
+            .tempDisturbances,
         TempDisturbance.kr.bit,
       );
       expect(
-        tryDailyEntryFromExport(
-          validRow({'exclude_alcohol': true}),
-        )!.tempDisturbances,
+        tryDailyEntryFromExport(validRow({'exclude_alcohol': true}))!
+            .tempDisturbances,
         TempDisturbance.alk.bit,
       );
       expect(
@@ -260,15 +257,13 @@ void main() {
 
     test('only a literal true triggers the translation', () {
       expect(
-        tryDailyEntryFromExport(
-          validRow({'exclude_illness': 1}),
-        )!.tempDisturbances,
+        tryDailyEntryFromExport(validRow({'exclude_illness': 1}))!
+            .tempDisturbances,
         0,
       );
       expect(
-        tryDailyEntryFromExport(
-          validRow({'exclude_illness': 'true'}),
-        )!.tempDisturbances,
+        tryDailyEntryFromExport(validRow({'exclude_illness': 'true'}))!
+            .tempDisturbances,
         0,
       );
     });

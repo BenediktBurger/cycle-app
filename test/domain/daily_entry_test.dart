@@ -70,9 +70,8 @@ void main() {
     });
 
     test('setting a time on a temperature-less day stays null', () {
-      final withoutTemp = DailyEntry(
-        date: day,
-      ).copyWith(measuredAtMinutes: 420);
+      final withoutTemp = DailyEntry(date: day)
+          .copyWith(measuredAtMinutes: 420);
       expect(withoutTemp.measuredAtMinutes, isNull);
 
       final explicit = measured.copyWith(bbtC: null, measuredAtMinutes: 420);

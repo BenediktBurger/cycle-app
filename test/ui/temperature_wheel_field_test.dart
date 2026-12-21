@@ -238,8 +238,7 @@ void main() {
     expect(
       labelHeight('36.70'),
       greaterThan(labelHeight('36.75')),
-      reason:
-          'in the solid state the centred value renders larger than the step above it',
+      reason: 'in the solid state the centred value renders larger than the step above it',
     );
     expect(labelHeight('36.70'), greaterThan(labelHeight('36.65')));
 
@@ -247,8 +246,7 @@ void main() {
     expect(
       labelHeight('36.55'),
       greaterThan(labelHeight('36.60')),
-      reason:
-          'the 20 pt centre vs 17 pt neighbour difference persists as a cue in the gray state too',
+      reason: 'the 20 pt centre vs 17 pt neighbour difference persists as a cue in the gray state too',
     );
     expect(labelHeight('36.55'), greaterThan(labelHeight('36.50')));
   });
@@ -297,8 +295,7 @@ void main() {
                 tester.getCenter(_wheelLabel('36.65')).dy)
             .abs(),
         lessThanOrEqualTo(1),
-        reason:
-            'the unit rides exactly the newly centred number (neighbour-plainness is asserted by the findsOneWidget above)',
+        reason: 'the unit rides exactly the newly centred number (neighbour-plainness is asserted by the findsOneWidget above)',
       );
     },
   );
@@ -335,8 +332,7 @@ void main() {
       expect(
         solid,
         closeTo(centreDx('36.75'), 1),
-        reason:
-            'the °C unit beside the number must not shift the number off the neighbours’ centre line',
+        reason: 'the °C unit beside the number must not shift the number off the neighbours’ centre line',
       );
       expect(solid, closeTo(centreDx('36.65'), 1));
 
@@ -359,8 +355,7 @@ void main() {
       expect(
         tester.getCenter(_wheelLabel('42,00')).dx,
         closeTo(tester.getCenter(_wheelLabel('41,95')).dx, 1),
-        reason:
-            'the fitted-down selected row still puts the number on the neighbours’ centre line',
+        reason: 'the fitted-down selected row still puts the number on the neighbours’ centre line',
       );
     },
   );
@@ -472,8 +467,7 @@ void main() {
         expect(
           colorOf(label),
           scheme.onSurface,
-          reason:
-              'the uncommitted numbers are not lightened — the bar carries the state signal',
+          reason: 'the uncommitted numbers are not lightened — the bar carries the state signal',
         );
       }
       expect(
@@ -561,14 +555,12 @@ void main() {
       expect(
         label.style?.color,
         scheme.primary,
-        reason:
-            'a committed value renders the centred number in the selected-entry colour',
+        reason: 'a committed value renders the centred number in the selected-entry colour',
       );
       expect(
         tester.widget<Text>(_wheelLabel('36.65')).style?.fontSize,
         17,
-        reason:
-            'the neighbours never change size across states — no committed jump',
+        reason: 'the neighbours never change size across states — no committed jump',
       );
       expect(tester.widget<Text>(_wheelLabel('36.75')).style?.fontSize, 17);
       expect(
@@ -851,8 +843,7 @@ void main() {
       expect(
         _centeredLabel(tester).style?.color,
         scheme.primary,
-        reason:
-            'the commit also turns the centred number to the selected-entry colour',
+        reason: 'the commit also turns the centred number to the selected-entry colour',
       );
       expect(
         tester.widget<Text>(_unitInWheel()).style?.color,
@@ -890,8 +881,7 @@ void main() {
       expect(
         recorder.committed,
         [36.55],
-        reason:
-            'the in-flight notch animation must not commit a value after the clear',
+        reason: 'the in-flight notch animation must not commit a value after the clear',
       );
       expect(find.byKey(_clearButton), findsNothing);
       expect(

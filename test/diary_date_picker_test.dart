@@ -140,8 +140,7 @@ void main() {
     expect(
       tester.widget<ChoiceChip>(diaryChip('bleeding', 'heavy')).selected,
       isTrue,
-      reason:
-          'cancelling returns null: the day and the unsaved edits are unchanged',
+      reason: 'cancelling returns null: the day and the unsaved edits are unchanged',
     );
     expect(diaryTemperatureCenteredValue(tester), '36,40');
 

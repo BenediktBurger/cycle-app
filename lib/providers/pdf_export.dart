@@ -42,12 +42,11 @@ class PdfExportBirthDateNotifier extends _$PdfExportBirthDateNotifier
 /// this to stub generation and capture the input (model / options),
 /// exactly like the file transfer's pick/save seams for the platform
 /// side.
-typedef PdfExportDocumentBuilder =
-    Future<List<int>> Function(
-      PdfExportModel model,
-      PdfExportOptions options,
-      List<int> fontBytes,
-    );
+typedef PdfExportDocumentBuilder = Future<List<int>> Function(
+  PdfExportModel model,
+  PdfExportOptions options,
+  List<int> fontBytes,
+);
 
 @Riverpod(keepAlive: true)
 PdfExportDocumentBuilder pdfDocumentBuilder(Ref ref) {

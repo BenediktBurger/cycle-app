@@ -64,9 +64,9 @@ void main() {
             'a free-form step has no representation',
       );
       expect(
-        dropdown(
-          tester,
-        ).items!.map((item) => (item.child as Text).data).toList(),
+        dropdown(tester).items!
+            .map((item) => (item.child as Text).data)
+            .toList(),
         const ['Aus', 'Monatlich', 'Vierteljährlich', 'Halbjährlich'],
       );
     });

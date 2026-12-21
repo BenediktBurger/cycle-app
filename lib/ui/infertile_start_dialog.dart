@@ -258,9 +258,8 @@ final class _InfertileStartDialogState
       if (mounted) Navigator.of(context).pop();
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.saveFailed)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.saveFailed)));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -277,9 +276,8 @@ final class _InfertileStartDialogState
       if (mounted) Navigator.of(context).pop();
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.deleteDataFailed)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.deleteDataFailed)));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

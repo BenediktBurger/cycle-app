@@ -113,9 +113,8 @@ void main() {
     await tester.pumpAndSettle();
 
     // The header title anchors on the far-past opening mark's own date.
-    final startLabel = DateFormat.yMd(
-      'de',
-    ).format(DateOnly.normalize(_farMark));
+    final startLabel = DateFormat.yMd('de')
+        .format(DateOnly.normalize(_farMark));
     expect(find.text('Zyklus ab $startLabel'), findsOneWidget);
 
     // The subtitle keeps the TRUE span day count (mark → today), not the

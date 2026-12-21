@@ -403,9 +403,8 @@ final class _CycleChartState extends State<_CycleChart> {
 
         // Weekend bands behind the day columns, built for the window only;
         // the on-color whisper works on light and dark surfaces alike.
-        final weekendBandColor = Theme.of(
-          context,
-        ).colorScheme.onSurface.withValues(alpha: 0.07);
+        final weekendBandColor = Theme.of(context).colorScheme.onSurface
+            .withValues(alpha: 0.07);
         // The half-column-shifted domain: the ±0.5 offsets below and in the
         // baseline/„Sicher unfruchtbare Zeit“ drawing mean exactly "column
         // bounds".
@@ -650,9 +649,9 @@ final class _CycleChartState extends State<_CycleChart> {
                                             .colorScheme
                                             .onSurface
                                             .withValues(alpha: 0.45);
-                                        final onSurface = Theme.of(
-                                          context,
-                                        ).colorScheme.onSurface;
+                                        final onSurface = Theme.of(context)
+                                            .colorScheme
+                                            .onSurface;
                                         if (tenths % 10 == 0) {
                                           return FlLine(
                                             color: emphasized,
@@ -691,9 +690,9 @@ final class _CycleChartState extends State<_CycleChart> {
                                           if (_days.isCycleBoundary(i))
                                             VerticalLine(
                                               x: i - 0.5,
-                                              color: Theme.of(
-                                                context,
-                                              ).colorScheme.onSurface,
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurface,
                                               strokeWidth: 2,
                                             ),
                                       ],
@@ -947,9 +946,8 @@ final class _LeftRail extends StatelessWidget {
           border: Border(
             right: BorderSide(
               width: 0.5,
-              color: Theme.of(
-                context,
-              ).colorScheme.onSurface.withValues(alpha: 0.12),
+              color: Theme.of(context).colorScheme.onSurface
+                  .withValues(alpha: 0.12),
             ),
           ),
         ),
@@ -1018,9 +1016,9 @@ final class _LeftRail extends StatelessWidget {
                               '°C',
                               style: TextStyle(
                                 fontSize: 8,
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
                             ),
                           ),

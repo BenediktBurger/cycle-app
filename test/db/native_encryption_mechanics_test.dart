@@ -57,9 +57,8 @@ void main() {
       );
       try {
         await writer.entriesDao.upsertByDate(
-          CycleEntriesCompanion.insert(
-            date: DateTime(2026, 9, 21),
-          ).copyWith(bbtC: const Value(36.6)),
+          CycleEntriesCompanion.insert(date: DateTime(2026, 9, 21))
+              .copyWith(bbtC: const Value(36.6)),
         );
       } finally {
         await writer.close();

@@ -109,15 +109,13 @@ final class DripImportCard extends ConsumerWidget {
       // The text is not a drip CSV export (no "date" header column);
       // nothing was written, the dialog stays open.
       if (!dialogContext.mounted) return;
-      ScaffoldMessenger.of(
-        dialogContext,
-      ).showSnackBar(SnackBar(content: Text(l10n.dripImportInvalid)));
+      ScaffoldMessenger.of(dialogContext)
+          .showSnackBar(SnackBar(content: Text(l10n.dripImportInvalid)));
     } catch (_) {
       // The transaction rolled back — the stored data is unchanged.
       if (!dialogContext.mounted) return;
-      ScaffoldMessenger.of(
-        dialogContext,
-      ).showSnackBar(SnackBar(content: Text(l10n.importFailed)));
+      ScaffoldMessenger.of(dialogContext)
+          .showSnackBar(SnackBar(content: Text(l10n.importFailed)));
     }
   }
 }

@@ -63,9 +63,8 @@ void main() {
         reason: 'settings survive the wipe',
       );
       expect(
-        await SettingsStore(
-          db.settingsDao,
-        ).readSetting(SettingKeys.evaluatedCyclesOutsideApp),
+        await SettingsStore(db.settingsDao)
+            .readSetting(SettingKeys.evaluatedCyclesOutsideApp),
         2,
         reason: 'the paper-history evaluated-cycles setting survives the wipe',
       );

@@ -150,42 +150,39 @@ void main() {
       },
     );
 
-    test(
-      'mucus_quality is engine-rejected with every sign other than s',
-      () async {
-        // Quality-requires-s, engine-level: every non-'s' storage token must
-        // never carry a quality qualifier. Each case gets its own day so a
-        // broken CHECK cannot hide behind a duplicate-key failure on a reused
-        // day. ('fs' contains s but is its own sign, deliberately quality-free.)
-        var day = 20000;
-        for (final sign in MucusSign.values) {
-          if (sign == MucusSign.s) continue;
-          await expectLater(
-            db.customStatement(
-              "INSERT INTO cycle_entries (date, mucus_sign, "
-              "mucus_quality) VALUES ($day, '${sign.name}', 'w')",
-            ),
-            throwsA(isA<Exception>()),
-            reason:
-                "'${sign.name}' is not the S sign — it never carries a quality",
-          );
-          day++;
-        }
-        // Quality with s but outside the quality vocabulary: rejected as well.
+    test('mucus_quality is engine-rejected with every sign other than s', () async {
+      // Quality-requires-s, engine-level: every non-'s' storage token must
+      // never carry a quality qualifier. Each case gets its own day so a
+      // broken CHECK cannot hide behind a duplicate-key failure on a reused
+      // day. ('fs' contains s but is its own sign, deliberately quality-free.)
+      var day = 20000;
+      for (final sign in MucusSign.values) {
+        if (sign == MucusSign.s) continue;
         await expectLater(
           db.customStatement(
             "INSERT INTO cycle_entries (date, mucus_sign, "
-            "mucus_quality) VALUES ($day, 's', 'stretchy')",
+            "mucus_quality) VALUES ($day, '${sign.name}', 'w')",
           ),
           throwsA(isA<Exception>()),
+          reason:
+              "'${sign.name}' is not the S sign — it never carries a quality",
         );
-        // Sanity: s with an in-vocabulary quality goes through.
-        await db.customStatement(
+        day++;
+      }
+      // Quality with s but outside the quality vocabulary: rejected as well.
+      await expectLater(
+        db.customStatement(
           "INSERT INTO cycle_entries (date, mucus_sign, "
-          "mucus_quality) VALUES (${day + 1}, 's', 'ew')",
-        );
-      },
-    );
+          "mucus_quality) VALUES ($day, 's', 'stretchy')",
+        ),
+        throwsA(isA<Exception>()),
+      );
+      // Sanity: s with an in-vocabulary quality goes through.
+      await db.customStatement(
+        "INSERT INTO cycle_entries (date, mucus_sign, "
+        "mucus_quality) VALUES (${day + 1}, 's', 'ew')",
+      );
+    });
 
     test('bleeding round-trips as each of the six levels', () async {
       for (final (index, level) in Bleeding.values.indexed) {
@@ -404,9 +401,8 @@ void main() {
   group('EntriesDao.upsertByDate', () {
     test('inserts one row on the first write of a day', () async {
       await db.entriesDao.upsertByDate(
-        CycleEntriesCompanion.insert(
-          date: DateTime(2026, 3, 1),
-        ).copyWith(bleeding: const Value(Bleeding.medium)),
+        CycleEntriesCompanion.insert(date: DateTime(2026, 3, 1))
+            .copyWith(bleeding: const Value(Bleeding.medium)),
       );
       final rows = await db.entriesDao.allEntries();
       expect(rows, hasLength(1));

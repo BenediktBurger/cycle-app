@@ -130,9 +130,8 @@ void main() {
       reason: 'the snooze is seven days from the pinned now',
     );
     expect(
-      await SettingsStore(
-        db.settingsDao,
-      ).readSetting(SettingKeys.backupReminderSnoozedUntil),
+      await SettingsStore(db.settingsDao)
+          .readSetting(SettingKeys.backupReminderSnoozedUntil),
       snoozedUntil.toIso8601String(),
       reason: 'the write-through stores the snooze row',
     );

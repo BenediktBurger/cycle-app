@@ -157,9 +157,8 @@ class _WarningBanner extends StatelessWidget {
               Expanded(
                 child: Text(
                   text,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(color: foreground),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: foreground),
                 ),
               ),
               if (onDismiss != null)

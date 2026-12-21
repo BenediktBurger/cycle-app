@@ -211,8 +211,9 @@ Future<PersistedSettings> persistedSettings(Ref ref) async {
 /// widget supplies the sink (its fire-and-forget per-change persistence,
 /// silent storage failures) so the error policy stays a root-widget
 /// concern and the registrar stays policy-free.
-typedef SettingsWriteSink =
-    void Function(Future<void> Function(SettingsStore store) write);
+typedef SettingsWriteSink = void Function(
+  Future<void> Function(SettingsStore store) write,
+);
 
 /// One table entry of the hydration registrar: a persisted setting bound
 /// to its in-memory [ProviderBase], its untouched sentinel and the typed

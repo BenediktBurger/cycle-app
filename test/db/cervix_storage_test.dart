@@ -169,9 +169,8 @@ void main() {
       expect(summary.entriesInvalid, 0);
       expect(summary.entriesWritten, 2);
       expect(
-        (await target.entriesDao.entryFor(
-          DateTime(2026, 4, 2),
-        ))!.cervixPosition,
+        (await target.entriesDao.entryFor(DateTime(2026, 4, 2)))!
+            .cervixPosition,
         'veryHigh',
       );
       expect(
@@ -179,9 +178,8 @@ void main() {
         'open',
       );
       expect(
-        (await target.entriesDao.entryFor(
-          DateTime(2026, 4, 3),
-        ))!.cervixPosition,
+        (await target.entriesDao.entryFor(DateTime(2026, 4, 3)))!
+            .cervixPosition,
         isNull,
       );
     });

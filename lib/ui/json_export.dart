@@ -23,9 +23,8 @@ Future<void> openJsonExport(BuildContext context, WidgetRef ref) async {
     final doc = parseExportJson(json);
     if (doc.entries.isEmpty && doc.marks.isEmpty && doc.methods.isEmpty) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.exportNothing)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.exportNothing)));
       return;
     }
     if (!context.mounted) return;
@@ -36,9 +35,8 @@ Future<void> openJsonExport(BuildContext context, WidgetRef ref) async {
     );
   } catch (_) {
     if (!context.mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(l10n.exportFailed)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l10n.exportFailed)));
   }
 }
 

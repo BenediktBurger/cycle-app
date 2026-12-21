@@ -304,9 +304,12 @@ void main() {
         final painterByIndex = <int, Color>{};
         for (var i = 0; i < dotBars.first.spots.length; i++) {
           final spot = dotBars.first.spots[i];
-          final painter =
-              dotBars.first.dotData.getDotPainter(spot, 0, dotBars.first, i)
-                  as FlDotCirclePainter;
+          final painter = dotBars.first.dotData.getDotPainter(
+            spot,
+            0,
+            dotBars.first,
+            i,
+          ) as FlDotCirclePainter;
           painterByIndex[spot.x.round()] = painter.color;
         }
         expect(
@@ -365,14 +368,12 @@ void main() {
           if (bar.color == null || bar.color!.a == 0) bar,
       ];
       for (var i = 0; i < dotBars.single.spots.length; i++) {
-        final painter =
-            dotBars.single.dotData.getDotPainter(
-                  dotBars.single.spots[i],
-                  0,
-                  dotBars.single,
-                  i,
-                )
-                as FlDotCirclePainter;
+        final painter = dotBars.single.dotData.getDotPainter(
+          dotBars.single.spots[i],
+          0,
+          dotBars.single,
+          i,
+        ) as FlDotCirclePainter;
         expect(
           painter.color.a,
           1.0,
@@ -462,14 +463,12 @@ void main() {
       ];
       expect(dotBars, hasLength(1), reason: 'one continuous measured run');
       for (var i = 0; i < dotBars.first.spots.length; i++) {
-        final painter =
-            dotBars.first.dotData.getDotPainter(
-                  dotBars.first.spots[i],
-                  0,
-                  dotBars.first,
-                  i,
-                )
-                as FlDotCirclePainter;
+        final painter = dotBars.first.dotData.getDotPainter(
+          dotBars.first.spots[i],
+          0,
+          dotBars.first,
+          i,
+        ) as FlDotCirclePainter;
         expect(
           painter.color.a,
           closeTo(0.4, 1e-6),
@@ -505,9 +504,8 @@ void main() {
           isTrue,
           reason: 'ignored run-edge day connects to its adjacent day',
         );
-        final segment = _segmentBars(
-          tester,
-        ).firstWhere((bar) => bar.spots.length == 2 && bar.spots[0].x == 1);
+        final segment = _segmentBars(tester)
+            .firstWhere((bar) => bar.spots.length == 2 && bar.spots[0].x == 1);
         expect(
           segment.color!.a,
           closeTo(0.4, 1e-6),
@@ -708,9 +706,9 @@ void main() {
 
   /// True when some dot-only bar carries a spot at [dayIndex] (day indexes
   /// sit at integral x positions).
-  bool hasDotSpot(WidgetTester tester, int dayIndex) => dotBars(
-    tester,
-  ).any((bar) => bar.spots.any((spot) => spot.x.round() == dayIndex));
+  bool hasDotSpot(WidgetTester tester, int dayIndex) =>
+      dotBars(tester)
+          .any((bar) => bar.spots.any((spot) => spot.x.round() == dayIndex));
 
   group('out-of-range temperatures against the fixed display-range bounds '
       '(37 / 39 / 37 above, 37 / 38 / 37 at, 37 / 35 / 37 below, '

@@ -500,9 +500,8 @@ double? _parseBbtC(String? raw) => raw == null ? null : double.tryParse(raw);
 /// an absent/malformed/out-of-range cell — is null: a time is stored
 /// only when drip actually recorded one, never fabricated.
 int? _parseDripTimeMinutes(String? raw) {
-  final m = RegExp(
-    r'^\s*(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?\s*$',
-  ).firstMatch(raw ?? '');
+  final m = RegExp(r'^\s*(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?\s*$')
+      .firstMatch(raw ?? '');
   if (m == null) return null;
   final hour = int.parse(m.group(1)!);
   final minute = int.parse(m.group(2)!);

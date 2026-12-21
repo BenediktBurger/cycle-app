@@ -17,6 +17,7 @@ import 'package:cycle_app/ui/diary.dart';
 import 'package:cycle_app/ui/mucus_symbol.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'support/diary_harness.dart';
 import 'support/finders.dart';
 import 'support/viewport.dart';

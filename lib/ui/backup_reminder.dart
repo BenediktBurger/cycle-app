@@ -41,9 +41,8 @@ final class BackupReminderBanner extends StatelessWidget {
                   Expanded(
                     child: Text(
                       l10n.backupReminderMessage,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodyMedium?.copyWith(color: foreground),
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: foreground),
                     ),
                   ),
                 ],

@@ -1019,9 +1019,8 @@ void main() {
           locale: const Locale('de'),
           now: () => DateTime.utc(2026, 4, 1, 10),
           seed: (seeded) async {
-            await SettingsStore(
-              seeded.settingsDao,
-            ).persistLastExportAt(priorExport);
+            await SettingsStore(seeded.settingsDao)
+                .persistLastExportAt(priorExport);
             for (final entry in cardEntries()) {
               await seeded.entriesDao.upsertDaily(entry);
             }
@@ -1048,9 +1047,8 @@ void main() {
               'the last export instant',
         );
         expect(
-          await SettingsStore(
-            db!.settingsDao,
-          ).readSetting(SettingKeys.lastExportAt),
+          await SettingsStore(db!.settingsDao)
+              .readSetting(SettingKeys.lastExportAt),
           priorExport.toUtc().toIso8601String(),
           reason: 'the persisted last-export row stays at the prior instant',
         );

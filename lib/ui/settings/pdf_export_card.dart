@@ -249,9 +249,8 @@ final class _PdfExportCardState extends ConsumerState<PdfExportCard> {
     );
     if (choices.isEmpty) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.exportNothing)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.exportNothing)));
       return;
     }
     // The chosen selection (null = the default, everything):
@@ -281,9 +280,8 @@ final class _PdfExportCardState extends ConsumerState<PdfExportCard> {
     );
     if (model.cycles.isEmpty) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.exportNothing)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.exportNothing)));
       return;
     }
 
@@ -310,9 +308,8 @@ final class _PdfExportCardState extends ConsumerState<PdfExportCard> {
       );
     } catch (_) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(failureMessage)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(failureMessage)));
     } finally {
       if (mounted) setState(() => _running = false);
     }

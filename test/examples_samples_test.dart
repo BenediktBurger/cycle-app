@@ -18,12 +18,10 @@ import 'package:cycle_app/domain/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  final exampleCycleRaw = File(
-    'examples/example-cycle.json',
-  ).readAsStringSync();
-  final pregnancyRaw = File(
-    'examples/pregnancy-cycles.json',
-  ).readAsStringSync();
+  final exampleCycleRaw = File('examples/example-cycle.json')
+      .readAsStringSync();
+  final pregnancyRaw = File('examples/pregnancy-cycles.json')
+      .readAsStringSync();
 
   String realisticCyclesRaw() =>
       File('examples/realistic-cycles.json').readAsStringSync();

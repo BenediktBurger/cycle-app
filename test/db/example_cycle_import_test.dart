@@ -73,17 +73,15 @@ void main() {
       expect(cycleStartDay, hasLength(1));
       expect(cycleStartDay.single.author, 'import');
 
-      final mucusPeakDay = (await db.marksDao.marksForDay(
-        DateTime(2026, 9, 1),
-      )).where((m) => m.markType == 'mucusPeakDay');
+      final mucusPeakDay = (await db.marksDao.marksForDay(DateTime(2026, 9, 1)))
+          .where((m) => m.markType == 'mucusPeakDay');
       expect(mucusPeakDay, hasLength(1));
       expect(mucusPeakDay.single.author, 'user');
 
       // The fixture spells the temperature-rise mark with the legacy token;
       // the import translates it.
-      final riseDay = (await db.marksDao.marksForDay(
-        DateTime(2026, 9, 2),
-      )).where((m) => m.markType == 'temperatureRise');
+      final riseDay = (await db.marksDao.marksForDay(DateTime(2026, 9, 2)))
+          .where((m) => m.markType == 'temperatureRise');
       expect(riseDay, hasLength(1));
       expect(riseDay.single.author, 'user');
     });

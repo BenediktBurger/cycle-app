@@ -40,9 +40,8 @@ ImportSummary planMergeWithDefaults(
 void main() {
   // A real-world export (from the actual app, bleeding values 4/3 and all)
   // must keep loading through the whole evolution — canary, not coverage.
-  final exampleCycleRaw = File(
-    'examples/example-cycle.json',
-  ).readAsStringSync();
+  final exampleCycleRaw = File('examples/example-cycle.json')
+      .readAsStringSync();
 
   group('export/import JSON codec', () {
     test('buildExportJson assembles the schema-version document', () {

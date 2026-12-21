@@ -383,9 +383,8 @@ void main() {
       // so the box is at least bar + inset + glyph wide, and at least the
       // glyph tall. Stated as proportions of the chart glyph's size, not
       // as bare absolutes.
-      final glyphSize = SuzArrowDotPainter(
-        color: const Color(0xFF000000),
-      ).getSize(const FlSpot(0, 0));
+      final glyphSize = SuzArrowDotPainter(color: const Color(0xFF000000))
+          .getSize(const FlSpot(0, 0));
       expect(
         sample.size.width,
         greaterThanOrEqualTo(glyphSize.width + 2.5),

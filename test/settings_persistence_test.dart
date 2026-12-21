@@ -626,9 +626,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        await SettingsStore(
-          db!.settingsDao,
-        ).readSetting(SettingKeys.customDiaryCategories),
+        await SettingsStore(db!.settingsDao)
+            .readSetting(SettingKeys.customDiaryCategories),
         [
           {
             'name': 'Medikamente',
@@ -793,9 +792,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        await SettingsStore(
-          db!.settingsDao,
-        ).readSetting(SettingKeys.backupReminderInterval),
+        await SettingsStore(db!.settingsDao)
+            .readSetting(SettingKeys.backupReminderInterval),
         'halfYearly',
         reason: 'a preset choice must land in app_settings as its token',
       );
@@ -806,9 +804,9 @@ void main() {
     ) async {
       useTallSurface(tester, width: 900);
 
-      Future<void> seed(CycleDatabase db) => SettingsStore(
-        db.settingsDao,
-      ).persistBackupReminderInterval(BackupReminderInterval.halfYearly);
+      Future<void> seed(CycleDatabase db) =>
+          SettingsStore(db.settingsDao)
+              .persistBackupReminderInterval(BackupReminderInterval.halfYearly);
 
       // The pin stands for a live choice made before the stored snapshot
       // arrived; the hydrated half-yearly row must not overwrite it.

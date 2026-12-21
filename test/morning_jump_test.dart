@@ -141,9 +141,8 @@ void main() {
       expect(
         find.widgetWithText(
           OutlinedButton,
-          _l10n(
-            tester,
-          ).todayDate(_dayLabel(DateOnly.normalize(_nextDayMorning))),
+          _l10n(tester)
+              .todayDate(_dayLabel(DateOnly.normalize(_nextDayMorning))),
         ),
         findsOneWidget,
         reason: 'the form\'s date button shows the new day as today',

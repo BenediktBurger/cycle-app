@@ -90,9 +90,8 @@ int countPageMarkers(List<int> bytes) {
 }
 
 Future<void> main() async {
-  final fontBytes = await File(
-    'assets/fonts/NotoSans-Regular.ttf',
-  ).readAsBytes();
+  final fontBytes = await File('assets/fonts/NotoSans-Regular.ttf')
+      .readAsBytes();
   check(fontBytes.isNotEmpty, 'bundled Noto Sans TTF is present');
 
   final baseline = MeasurementMethodSnapshot(

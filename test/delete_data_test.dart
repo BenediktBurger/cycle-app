@@ -48,9 +48,8 @@ void main() {
         date: DateTime.utc(2026, 9, 6),
         route: MeasurementRoute.vaginal,
       );
-      await SettingsStore(
-        database.settingsDao,
-      ).persistLocale(const Locale('de'));
+      await SettingsStore(database.settingsDao)
+          .persistLocale(const Locale('de'));
     }
 
     await tester.pumpWidget(

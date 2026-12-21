@@ -47,27 +47,27 @@ final _marks = evaluationScenarioMarks();
 /// evaluated cycle with a marked candidate. Horizontal by construction, so
 /// the vertical „Sicher unfruchtbare Zeit“ bars (same secondary color) are
 /// excluded here.
-List<LineChartBarData> _baselineBars(WidgetTester tester) => chartData(tester)
-    .lineBarsData
-    .where(
-      (bar) =>
-          bar.color == chartScheme(tester).secondary &&
-          bar.spots.first.y == bar.spots.last.y,
-    )
-    .toList();
+List<LineChartBarData> _baselineBars(WidgetTester tester) =>
+    chartData(tester).lineBarsData
+        .where(
+          (bar) =>
+              bar.color == chartScheme(tester).secondary &&
+              bar.spots.first.y == bar.spots.last.y,
+        )
+        .toList();
 
 /// The „Sicher unfruchtbare Zeit“ bars: vertical two-spot bars in the
 /// secondary color (one per user-placed „Sicher unfruchtbare Zeit“ mark) —
 /// the same evaluation-family color as the baseline segment, distinguished
 /// by orientation.
-List<LineChartBarData> _suzBars(WidgetTester tester) => chartData(tester)
-    .lineBarsData
-    .where(
-      (bar) =>
-          bar.color == chartScheme(tester).secondary &&
-          bar.spots.first.x == bar.spots.last.x,
-    )
-    .toList();
+List<LineChartBarData> _suzBars(WidgetTester tester) =>
+    chartData(tester).lineBarsData
+        .where(
+          (bar) =>
+              bar.color == chartScheme(tester).secondary &&
+              bar.spots.first.x == bar.spots.last.x,
+        )
+        .toList();
 
 /// The „Sicher unfruchtbare Zeit“ arrow: the spot + painter of the arrow
 /// glyph, or null when no user „Sicher unfruchtbare Zeit“ mark renders an

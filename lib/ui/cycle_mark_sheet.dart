@@ -79,9 +79,8 @@ final class CycleDayPanel extends ConsumerWidget {
       }
     } catch (_) {
       if (!context.mounted) return false;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.saveFailed)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.saveFailed)));
       return false;
     }
     return true;
@@ -113,9 +112,8 @@ final class CycleDayPanel extends ConsumerWidget {
       }
     } catch (_) {
       if (!context.mounted) return false;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.saveFailed)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.saveFailed)));
       return false;
     }
     return true;

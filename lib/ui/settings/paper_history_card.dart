@@ -122,9 +122,8 @@ final class _NonNegativeIntegerFieldState
           Text(
             widget.errorText,
             key: widget.errorKey,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.error,
-            ),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: Theme.of(context).colorScheme.error),
           ),
       ],
     );

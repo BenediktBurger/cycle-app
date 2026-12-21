@@ -156,9 +156,8 @@ class _MeasurementMethodDialogState
         !_dayHasSnapshot &&
         !DateOnly.sameDay(_governing!.date, selected);
     final dateLine = Text(
-      DateFormat.yMd(
-        locale,
-      ).format(DateOnly.normalize(_governing?.date ?? selected)),
+      DateFormat.yMd(locale)
+          .format(DateOnly.normalize(_governing?.date ?? selected)),
       style: Theme.of(context).textTheme.bodySmall?.copyWith(
         color: navigable ? Theme.of(context).colorScheme.primary : null,
       ),

@@ -11,9 +11,8 @@ import 'package:cycle_app/domain/mucus.dart';
 
 /// The sample drip CSV export used as import input (the picker override
 /// injects it, mirroring a real picked file).
-final String sampleDripCsv = File(
-  'examples/drip-export-sample.csv',
-).readAsStringSync();
+final String sampleDripCsv = File('examples/drip-export-sample.csv')
+    .readAsStringSync();
 
 /// 2026-09-03 is a Thursday: indexes 0..4 run Thu..Mon, so weekday strips,
 /// weekend-in-the-middle and alignment scenarios all sit on one calendar
