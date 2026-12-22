@@ -17,7 +17,11 @@ final _infertileStartGlyphCache =
     );
 
 extension _InfertileStartGlyphLayer on _CycleChartState {
-  Widget _infertileLayer(_ChartDays days, CycleChartScale scale, Color color) {
+  Widget _infertileLayer(
+    _ChartDays days,
+    CycleChartScale scale,
+    Color referenceColor,
+  ) {
     final cacheKey = (
       widget.evaluations,
       widget.infertileStart.entries,
@@ -60,7 +64,7 @@ extension _InfertileStartGlyphLayer on _CycleChartState {
       days: days,
       cellWidth: _columnWidth!,
       scale: scale,
-      color: color,
+      referenceColor: referenceColor,
       windowEnd: _windowEnd,
       peakIndexes: peakIndexes,
     );
@@ -105,7 +109,7 @@ final class _InfertileStartGlyphOverlay extends StatelessWidget {
     required this.days,
     required this.cellWidth,
     required this.scale,
-    required this.color,
+    required this.referenceColor,
     required this.windowEnd,
     required this.peakIndexes,
   });
@@ -114,7 +118,7 @@ final class _InfertileStartGlyphOverlay extends StatelessWidget {
   final _ChartDays days;
   final double cellWidth;
   final CycleChartScale scale;
-  final Color color;
+  final Color referenceColor;
   final int windowEnd;
   final Set<int> peakIndexes;
 
@@ -142,6 +146,16 @@ final class _InfertileStartGlyphOverlay extends StatelessWidget {
       if (startIndex < 0 || startIndex >= dayCount) continue;
       final iso = formatIsoDate(glyph.cycleStart);
       final startBoundary = startIndex * cellWidth;
+      final warningText = switch ((
+        glyph.clampedToCycleEnd,
+        glyph.exceedsRuleBound,
+      )) {
+        (true, true) => l10n.cycleInfertileStartWarningClampedAndOverBound,
+        (true, false) => l10n.cycleInfertileStartWarningClamped,
+        (false, true) => l10n.cycleInfertileStartWarningOverBound,
+        (false, false) => null,
+      };
+      final markerColor = warningText != null ? scheme.error : referenceColor;
       if (glyph.hasLine) {
         final endIndex = DateOnly.daysBetween(
           glyph.lineEndDay!,
@@ -161,7 +175,7 @@ final class _InfertileStartGlyphOverlay extends StatelessWidget {
             height: _infertileStartGlyphBarWidth,
             child: ColoredBox(
               key: ValueKey('infertileStartLine-$iso'),
-              color: color,
+              color: markerColor,
             ),
           ),
         );
@@ -179,21 +193,12 @@ final class _InfertileStartGlyphOverlay extends StatelessWidget {
               height: tickHeight,
               child: ColoredBox(
                 key: ValueKey('infertileStartTick-$iso'),
-                color: color,
+                color: markerColor,
               ),
             ),
           );
         }
       }
-      final warningText = switch ((
-        glyph.clampedToCycleEnd,
-        glyph.exceedsRuleBound,
-      )) {
-        (true, true) => l10n.cycleInfertileStartWarningClampedAndOverBound,
-        (true, false) => l10n.cycleInfertileStartWarningClamped,
-        (false, true) => l10n.cycleInfertileStartWarningOverBound,
-        (false, false) => null,
-      };
       final span = ordinalBadgeSpan(
         boundaryIndex: startIndex,
         // Glyphs can sit beyond the built window; keep their clamp positive.
@@ -204,9 +209,7 @@ final class _InfertileStartGlyphOverlay extends StatelessWidget {
         isBoundary: days.isCycleBoundary,
       );
       final labelText = l10n.settingsInfertileStartDays(glyph.labelDays);
-      final labelStyle = _cycleAnnotationTextStyle(
-        color: warningText != null ? scheme.error : color,
-      );
+      final labelStyle = _cycleAnnotationTextStyle(color: markerColor);
       final naturalLabelWidth = _infertileStartLabelNaturalWidth(
         context: context,
         text: labelText,

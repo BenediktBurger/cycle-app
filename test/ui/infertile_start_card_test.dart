@@ -605,6 +605,10 @@ void main() {
 
       expect(liveWarning(), findsOneWidget);
       expect(
+        tester.widget<Text>(liveWarning()).style!.color,
+        Theme.of(tester.element(card())).colorScheme.error,
+      );
+      expect(
         textOf(tester, liveWarning()),
         contains(deL10n.settingsInfertileStartDays(8)),
       );

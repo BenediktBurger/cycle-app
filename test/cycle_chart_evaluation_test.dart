@@ -43,28 +43,28 @@ final _evaluationEntries = evaluationScenarioEntries();
 final _marks = evaluationScenarioMarks();
 
 /// The baseline segment bars (app convention "baseline line extent"): the
-/// dashed two-spot bars drawn in the baseline color (secondary) — one per
+/// dashed two-spot bars drawn in the reference gray role — one per
 /// evaluated cycle with a marked candidate. Horizontal by construction, so
-/// the vertical „Sicher unfruchtbare Zeit“ bars (same secondary color) are
+/// the vertical „Sicher unfruchtbare Zeit“ bars (same gray role) are
 /// excluded here.
 List<LineChartBarData> _baselineBars(WidgetTester tester) =>
     chartData(tester).lineBarsData
         .where(
           (bar) =>
-              bar.color == chartScheme(tester).secondary &&
+              bar.color == chartScheme(tester).onSurfaceVariant &&
               bar.spots.first.y == bar.spots.last.y,
         )
         .toList();
 
 /// The „Sicher unfruchtbare Zeit“ bars: vertical two-spot bars in the
-/// secondary color (one per user-placed „Sicher unfruchtbare Zeit“ mark) —
-/// the same evaluation-family color as the baseline segment, distinguished
-/// by orientation.
+/// reference gray role (one per user-placed „Sicher unfruchtbare Zeit“
+/// mark) — the same color as the baseline segment, distinguished by
+/// orientation.
 List<LineChartBarData> _suzBars(WidgetTester tester) =>
     chartData(tester).lineBarsData
         .where(
           (bar) =>
-              bar.color == chartScheme(tester).secondary &&
+              bar.color == chartScheme(tester).onSurfaceVariant &&
               bar.spots.first.x == bar.spots.last.x,
         )
         .toList();
@@ -259,6 +259,9 @@ void main() {
               'beyond-cap candidate renders unnumbered)',
         );
       }
+      final arrow = dotPainter(tester, 8) as ArrowUpDotPainter;
+      expect(arrow.color, chartScheme(tester).primary);
+      expect(arrow.arrowColor, chartScheme(tester).primary);
       // Nothing is circled anywhere.
       expect(candidateKinds(tester).rings, isEmpty);
     });
@@ -436,6 +439,25 @@ void main() {
   });
 
   group('baseline — app convention "baseline line extent" segment', () {
+    testWidgets('the measured curve and dots stay primary', (tester) async {
+      await pumpChart(
+        tester,
+        chartHarness(entries: _evaluationEntries, marks: _marks),
+      );
+
+      final measuredSegment = chartData(tester).lineBarsData.firstWhere(
+        (bar) =>
+            bar.spots.length == 2 &&
+            bar.color != null &&
+            bar.color!.a > 0 &&
+            bar.spots.first.x == 0 &&
+            bar.spots.last.x == 1,
+      );
+      expect(measuredSegment.color, chartScheme(tester).primary);
+      final dot = dotPainter(tester, 0) as FlDotCirclePainter;
+      expect(dot.color, chartScheme(tester).primary);
+    });
+
     testWidgets('the baseline draws as a SEGMENT: from the left edge of '
         'low #6\'s column to the last marked candidate (+ half a day), '
         'clamped to the plot bounds', (tester) async {
@@ -449,8 +471,8 @@ void main() {
       final bar = bars.single;
       expect(
         bar.color,
-        chartScheme(tester).secondary,
-        reason: 'the baseline keeps its theme-derived secondary color',
+        chartScheme(tester).onSurfaceVariant,
+        reason: 'the baseline uses the reference gray role',
       );
       expect(
         bar.dashArray,
@@ -714,10 +736,10 @@ void main() {
       );
       expect(
         bar.color,
-        chartScheme(tester).secondary,
+        chartScheme(tester).onSurfaceVariant,
         reason:
             'the „Sicher unfruchtbare Zeit“ bar shares the baseline\'s '
-            'evaluation-family color role (secondary)',
+            'reference gray role',
       );
 
       // The right-pointing arrow: base at the bar, anchored inside the
@@ -743,10 +765,10 @@ void main() {
       expect(painter, isA<SuzArrowDotPainter>());
       expect(
         (painter as SuzArrowDotPainter).color,
-        chartScheme(tester).secondary,
+        chartScheme(tester).onSurfaceVariant,
         reason:
             'the „Sicher unfruchtbare Zeit“ arrow shares the '
-            'evaluation-family color role',
+            'reference gray role',
       );
     });
 

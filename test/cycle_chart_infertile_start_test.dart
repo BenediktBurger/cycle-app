@@ -19,11 +19,11 @@ import 'support/provider_fixtures.dart';
 import 'support/viewport.dart';
 
 // Widget tests of the „Unfruchtbare Zeit am Zyklusanfang“ glyph on the cycle
-// chart: the annotation span on the shared lane in the evaluation color, the
-// vertical end tick spanning the full sex and mucus-peak rows when the limit
-// is reached (including a clamped completed-cycle end; no tick on a trailing
-// cycle before its limit), the localized day-count label at day 1, and the
-// warning state that keeps the geometry intact.
+// chart: the annotation span on the shared lane in the reference gray role,
+// the vertical end tick spanning the full sex and mucus-peak rows when the
+// limit is reached (including a clamped completed-cycle end; no tick on a
+// trailing cycle before its limit), the localized day-count label at day 1,
+// and the warning state that keeps the geometry intact.
 
 final _jan1 = DateTime.utc(2026, 1, 1);
 final _jan15 = DateTime.utc(2026, 1, 15);
@@ -157,7 +157,11 @@ void main() {
     expect(horizontal.height, 2);
     expect(
       tester.widget<ColoredBox>(_line(_jan1)).color,
-      chartScheme(tester).secondary,
+      chartScheme(tester).onSurfaceVariant,
+    );
+    expect(
+      tester.widget<Text>(_label(_jan1)).style!.color,
+      chartScheme(tester).onSurfaceVariant,
     );
 
     final tickFinder = _tick(_jan1);
@@ -176,7 +180,7 @@ void main() {
     expect(tick.bottom, greaterThanOrEqualTo(peakRowY));
     expect(
       tester.widget<ColoredBox>(tickFinder).color,
-      chartScheme(tester).secondary,
+      chartScheme(tester).onSurfaceVariant,
     );
     expect(_hasSuzArrowPainter(tester), isFalse);
   });
@@ -199,7 +203,7 @@ void main() {
     final data = chartData(tester);
     final suzBar = data.lineBarsData.singleWhere(
       (bar) =>
-          bar.color == chartScheme(tester).secondary &&
+          bar.color == chartScheme(tester).onSurfaceVariant &&
           bar.spots.length == 2 &&
           bar.spots.first.x == bar.spots.last.x &&
           bar.spots.first.y == data.maxY,
@@ -345,6 +349,13 @@ void main() {
     final label = tester.getRect(_label(_jan1));
     final chip = tester.getRect(
       find.byKey(const ValueKey('cycleOrdinalChip-0')),
+    );
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('cycleOrdinal-0')))
+          .style!
+          .color,
+      chartScheme(tester).primary,
     );
     final sexX = tester.getRect(
       find.byKey(const ValueKey('inPlotSex-0-morning')),
@@ -595,7 +606,7 @@ void main() {
     final suzBars = data.lineBarsData
         .where(
           (bar) =>
-              bar.color == chartScheme(tester).secondary &&
+              bar.color == chartScheme(tester).onSurfaceVariant &&
               bar.spots.length == 2 &&
               bar.spots.first.x == bar.spots.last.x &&
               bar.spots.first.y == data.maxY,
@@ -631,13 +642,17 @@ void main() {
       expect(horizontal.height, 2);
       expect(
         tester.widget<ColoredBox>(_line(_jan1)).color,
-        chartScheme(tester).secondary,
+        chartScheme(tester).error,
       );
       expect(
         tester.widget<Text>(_label(_jan1)).style!.color,
         chartScheme(tester).error,
       );
       expect(_warning(_jan1), findsOneWidget);
+      expect(
+        tester.widget<Icon>(_warning(_jan1)).color,
+        chartScheme(tester).error,
+      );
       final semantics = tester.ensureSemantics();
       expect(
         find.bySemanticsLabel('Warnung: länger als der berechnete Vorschlag'),
@@ -655,7 +670,13 @@ void main() {
         tester,
         chartHarness(
           entries: _dailyEntries(_jan1, 20),
-          marks: _cycleStarts([_jan1, _jan15]),
+          marks: [
+            ..._cycleStarts([_jan1, _jan15]),
+            CycleMark(
+              date: _jan1.add(const Duration(days: 5)),
+              type: CycleMarkTypes.suzMorning,
+            ),
+          ],
           infertileStartEntries: [_entry(_jan1, 40)],
           observedCyclesOutsideApp: 12,
           shortestCycleLengthOutsideApp: 30,
@@ -679,8 +700,23 @@ void main() {
       semantics.dispose();
       expect(
         tester.widget<ColoredBox>(_line(_jan1)).color,
-        chartScheme(tester).secondary,
+        chartScheme(tester).error,
       );
+      expect(
+        tester.widget<ColoredBox>(_tick(_jan1)).color,
+        chartScheme(tester).error,
+      );
+      expect(
+        tester.widget<Icon>(_warning(_jan1)).color,
+        chartScheme(tester).error,
+      );
+      final suzBars = chartData(tester).lineBarsData.where(
+        (bar) =>
+            bar.color == chartScheme(tester).onSurfaceVariant &&
+            bar.spots.length == 2 &&
+            bar.spots.first.x == bar.spots.last.x,
+      );
+      expect(suzBars, isNotEmpty, reason: 'SUZ stays reference gray');
     },
   );
 
@@ -850,7 +886,15 @@ void main() {
       semantics.dispose();
       expect(
         tester.widget<ColoredBox>(_line(_jan1)).color,
-        chartScheme(tester).secondary,
+        chartScheme(tester).error,
+      );
+      expect(
+        tester.widget<ColoredBox>(_tick(_jan1)).color,
+        chartScheme(tester).error,
+      );
+      expect(
+        tester.widget<Icon>(_warning(_jan1)).color,
+        chartScheme(tester).error,
       );
     },
   );

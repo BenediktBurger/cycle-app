@@ -69,7 +69,9 @@ class DiaryHarness {
   /// [builder] passes a subclassed database through (fault injection —
   /// the same seam delete-data tests use); the default stays the plain
   /// in-memory instance. [fullApp] pumps the whole shell for tests that
-  /// exercise lifecycle or navigation wiring.
+  /// exercise lifecycle or navigation wiring; [theme] overrides the screen
+  /// harness theme and is rejected with [fullApp], which pumps CycleApp's
+  /// own themes.
   ProviderScope scope({
     Future<void> Function(CycleDatabase db)? seed,
     DateTime? selectedDay,
@@ -79,27 +81,36 @@ class DiaryHarness {
     DateTime? now,
     Locale locale = const Locale('de'),
     bool fullApp = false,
-  }) => fullApp
-      ? appScope(
-          seed: seed,
-          builder: builder,
-          onCreated: (db) => this.db = db,
-          now: () => now ?? this.now,
-          selectedDay: selectedDay ?? this.selectedDay,
-          diaryTrack: diaryTrack,
-          customCategories: customCategories,
-          locale: locale,
-        )
-      : diaryScreenScope(
-          seed: seed,
-          builder: builder,
-          onCreated: (db) => this.db = db,
-          now: () => now ?? this.now,
-          selectedDay: selectedDay ?? this.selectedDay,
-          diaryTrack: diaryTrack,
-          customCategories: customCategories,
-          locale: locale,
-        );
+    ThemeData? theme,
+  }) {
+    assert(
+      !fullApp || theme == null,
+      'fullApp pumps CycleApp with its own themes; theme applies only to '
+      'the screen harness',
+    );
+    return fullApp
+        ? appScope(
+            seed: seed,
+            builder: builder,
+            onCreated: (db) => this.db = db,
+            now: () => now ?? this.now,
+            selectedDay: selectedDay ?? this.selectedDay,
+            diaryTrack: diaryTrack,
+            customCategories: customCategories,
+            locale: locale,
+          )
+        : diaryScreenScope(
+            seed: seed,
+            builder: builder,
+            onCreated: (db) => this.db = db,
+            now: () => now ?? this.now,
+            selectedDay: selectedDay ?? this.selectedDay,
+            diaryTrack: diaryTrack,
+            customCategories: customCategories,
+            locale: locale,
+            theme: theme,
+          );
+  }
 
   /// Enlarges the test surface: the form is tall, and the day tiles plus the
   /// save button sit BELOW the default 800x600 test viewport — with the

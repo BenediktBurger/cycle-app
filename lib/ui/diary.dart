@@ -1102,11 +1102,7 @@ final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
           Positioned(
             right: -6,
             top: -6,
-            child: Icon(
-              Icons.warning_amber,
-              size: 14,
-              color: Theme.of(context).colorScheme.secondary,
-            ),
+            child: Icon(Icons.warning_amber, size: 14, color: scheme.error),
           ),
       ],
     );

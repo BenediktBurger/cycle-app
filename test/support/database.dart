@@ -95,14 +95,17 @@ const MethodChannel packageInfoChannel = MethodChannel(
 /// unmatched locale falls back to English). `darkTheme`/`themeMode` and
 /// `onGenerateTitle` are deliberately absent — the screen tests fix their
 /// locale and never exercise brightness or the window title.
-Widget _harnessApp({required Locale locale, required Widget home}) =>
-    MaterialApp(
-      theme: buildAppTheme(Brightness.light),
-      locale: locale,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: const [Locale('en'), Locale('de')],
-      home: home,
-    );
+Widget _harnessApp({
+  required Locale locale,
+  required Widget home,
+  ThemeData? theme,
+}) => MaterialApp(
+  theme: theme ?? buildAppTheme(Brightness.light),
+  locale: locale,
+  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  supportedLocales: const [Locale('en'), Locale('de')],
+  home: home,
+);
 
 /// Answers the package-info channel for one scope: seeded device values, or
 /// (with [failure]) an error that models an unanswerable install.
@@ -329,6 +332,7 @@ ProviderScope diaryScreenScope({
   DateTime? selectedDay,
   DiaryTrack? diaryTrack,
   List<CustomCategory>? customCategories,
+  ThemeData? theme,
 }) => ProviderScope(
   overrides: [
     inMemoryDatabase(seed: seed, onCreated: onCreated, builder: builder),
@@ -340,6 +344,7 @@ ProviderScope diaryScreenScope({
   ],
   child: _harnessApp(
     locale: locale,
+    theme: theme,
     home: const Scaffold(body: TagebuchScreen()),
   ),
 );

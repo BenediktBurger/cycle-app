@@ -170,6 +170,10 @@ void main() {
       expect(textOf(tester, preview()), contains(dateText(earlierCycleStart)));
       expect(pastWarning(), findsOneWidget);
       expect(
+        tester.widget<Text>(pastWarning()).style!.color,
+        Theme.of(tester.element(dialog())).colorScheme.error,
+      );
+      expect(
         textOf(tester, pastWarning()),
         contains('vergangene Zyklen'),
         reason: 'a candidate governing an ended/historical cycle warns',
@@ -700,6 +704,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(warning(), findsOneWidget);
+      expect(
+        tester.widget<Text>(warning()).style!.color,
+        Theme.of(tester.element(dialog())).colorScheme.error,
+      );
       expect(
         textOf(tester, warning()),
         contains(deL10n.settingsInfertileStartDays(8)),
