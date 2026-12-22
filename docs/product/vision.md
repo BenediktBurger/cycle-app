@@ -19,6 +19,14 @@ override) **and A** (automatic) are explicitly deferred.
 > INER. The app supports the user but never gives the final answer; knowing
 > the method (book or course) is a prerequisite for reliable interpretation.
 
+## Audience
+
+- **Non-technical women** install the app on their phone and enter daily
+  data. They are the primary audience for UI and copy.
+- **Partners** occasionally read the cycle sheet for evaluation.
+- **INER teachers and doctors** read the exported PDF, which must stay
+  compatible with the paper forms.
+
 ## Functional requirements
 
 1. **Daily symptom entry**: BBT, bleeding (incl. exclude flags for

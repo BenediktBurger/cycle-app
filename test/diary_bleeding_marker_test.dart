@@ -6,6 +6,7 @@
 import 'package:cycle_app/domain/date_only.dart';
 import 'package:cycle_app/domain/models.dart';
 import 'package:cycle_app/ui/bleeding_symbol.dart';
+import 'package:cycle_app/ui/theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
@@ -61,6 +62,53 @@ void main() {
         reason: 'the tile marker keeps its square 18 px box',
       );
       expect(heavyBox.height, 18);
+    },
+  );
+
+  testWidgets(
+    'an interrupted day tile renders its warning badge in the error color',
+    (tester) async {
+      _markerHarness.tallSurface(tester);
+      final baseTheme = buildAppTheme(Brightness.light);
+      // Distinct from the shared brand red, so a badge wired to secondary
+      // instead of error fails the assertion below.
+      const sentinelSecondary = Color(0xFF008800);
+      final theme = baseTheme.copyWith(
+        colorScheme: baseTheme.colorScheme.copyWith(
+          secondary: sentinelSecondary,
+        ),
+      );
+      await tester.pumpWidget(
+        _markerHarness.scope(
+          theme: theme,
+          seed: (db) async {
+            await db.entriesDao.upsertDaily(
+              DailyEntry(
+                date: _heavyDay,
+                bbtC: 36.4,
+                bleeding: Bleeding.heavy,
+                tempDisturbances: TempDisturbance.sp.bit,
+              ),
+            );
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(ExpansionTile).first);
+      await tester.pumpAndSettle();
+
+      final tile = find.ancestor(
+        of: find.text(_tileTitle(_heavyDay)),
+        matching: find.byType(ListTile),
+      );
+      final badge = find.descendant(
+        of: tile,
+        matching: find.byIcon(Icons.warning_amber),
+      );
+      expect(badge, findsOneWidget);
+      final scheme = Theme.of(tester.element(badge)).colorScheme;
+      expect(tester.widget<Icon>(badge).color, scheme.error);
     },
   );
 }

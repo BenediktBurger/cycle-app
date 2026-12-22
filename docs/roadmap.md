@@ -39,6 +39,17 @@ the sections above track planned work, git history keeps the record (see
 
 ### Convenience
 
+- **Diary icon pass** — decorative icons beside diary section headers and
+  row labels only, never replacing labels or NER/book signs; the exact icon
+  set must be proposed for approval first. Needs discussion; not startable.
+- **Navigation and diary ordering review** — do only with a concrete
+  problem, preserving NER/paper-sheet familiarity. Needs discussion; not
+  startable.
+- **Revisit app icon and branding** — once the temporary logo is replaced. Do
+  not add this to `design/README.md`. Needs discussion; not startable.
+- **Confirm or adjust theme tokens** — when INER replies with its official
+  palette. Needs discussion; not startable.
+
 ### Deferred for later
 
 - **In-app link to the hosted converter** — deliberately deferred; the

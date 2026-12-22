@@ -23,24 +23,8 @@ import 'ui/cycle.dart';
 import 'ui/diary.dart';
 import 'ui/settings.dart';
 import 'ui/statistics.dart';
+import 'ui/theme.dart';
 import 'ui/web_storage_warnings.dart';
-
-/// Seed for both brightness' color schemes: Flutter's Material 3 default
-/// seed, i.e. the scheme the app materialized before dark mode was made
-/// explicit — keeping it keeps the light look byte-for-byte familiar.
-const _themeSeedColor = Color(0xFF6750A4);
-
-/// ThemeData built on one brightness' color scheme. Shared by light and
-/// dark mode so both stay in sync: the app bars are slightly slimmer than
-/// the Material 3 default to keep more of the screen for content
-/// (especially the cycle chart). `tooltipTheme` prefers above: the
-/// framework's `preferBelow: true` default hides a long-press tooltip
-/// under the triggering finger.
-ThemeData _buildTheme(ColorScheme scheme) => ThemeData(
-  colorScheme: scheme,
-  appBarTheme: const AppBarTheme(toolbarHeight: 48),
-  tooltipTheme: const TooltipThemeData(preferBelow: false),
-);
 
 void main() {
   // LicenseRegistry registration is synchronous and cheap: `extraLicenses`
@@ -199,20 +183,9 @@ class _CycleAppState extends ConsumerState<CycleApp>
     // wins over the platform.
     final ThemeMode themeMode = ref.watch(themeModeProvider);
     return MaterialApp(
-      // Theme: explicit Material 3 color schemes from one seed. The light
-      // scheme is Flutter's own default seed, so light mode looks exactly
-      // as before; dark mode derives from the same seed
-      // (ColorScheme.fromSeed(brightness: dark)) so both schemes stay in
-      // the same tonal neighborhood, and the app follows the device
-      // brightness setting (themeMode: system).
       themeMode: themeMode,
-      theme: _buildTheme(ColorScheme.fromSeed(seedColor: _themeSeedColor)),
-      darkTheme: _buildTheme(
-        ColorScheme.fromSeed(
-          seedColor: _themeSeedColor,
-          brightness: Brightness.dark,
-        ),
-      ),
+      theme: buildAppTheme(Brightness.light),
+      darkTheme: buildAppTheme(Brightness.dark),
       locale: explicitLocale,
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       localizationsDelegates: const [

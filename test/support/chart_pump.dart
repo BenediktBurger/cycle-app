@@ -1,7 +1,7 @@
 // Shared chart pump harness: one scope wiring for the cycle-chart widget
 // tests. Every chart test pumps the ZyklusScreen with the same three stream
 // overrides (daily entries, marks, selected date) plus the app's MaterialApp
-// wiring (localization delegates, en locale, seeded color scheme).
+// wiring (localization delegates, en locale, shared app theme).
 //
 // The parameters below cover the shapes the tests grew into: ProviderScope
 // outside vs. inside the MaterialApp, an optional dark scheme, and
@@ -14,15 +14,12 @@ import 'package:cycle_app/domain/temperature_range.dart';
 import 'package:cycle_app/l10n/app_localizations.dart';
 import 'package:cycle_app/providers.dart';
 import 'package:cycle_app/ui/cycle.dart';
+import 'package:cycle_app/ui/theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'provider_fixtures.dart';
-
-/// The seed color of the app's scheme (lib/main.dart), pinned so tests can
-/// reach the same ColorScheme the charts render with.
-const chartSeedColor = Color(0xFF6750A4);
 
 /// The baseline segment bars' dash pattern (an inline literal in
 /// lib/ui/cycle_chart.dart; the help sheet's legend glyph repaints the same
@@ -39,9 +36,9 @@ const baselineDashPattern = [6, 4];
 ///    test can hand out a failing stream on the first attempt and a valid
 ///    one afterwards (the same pattern for [marksStreamFactory] and marks);
 ///  - [locale] defaults to English;
-///  - [darkTheme] adds the app-shaped dark colorScheme (the dark-scheme
-///    tests; ThemeMode.system stays in place so the dispatcher's test
-///    brightness decides which scheme materializes);
+///  - [darkTheme] adds the shared dark app theme (the dark-scheme tests;
+///    ThemeMode.system stays in place so the dispatcher's test brightness
+///    decides which scheme materializes);
 ///  - [themed] = false drops ALL theme wiring (raw MaterialApp — tests that
 ///    only count rebuilds, not looks);
 ///  - [withScaffold] = false puts the screen straight into the home
@@ -151,19 +148,8 @@ Widget chartHarness({
       : const ZyklusScreen();
   final materialApp = MaterialApp(
     themeMode: themed ? ThemeMode.system : null,
-    theme: themed
-        ? ThemeData(
-            colorScheme: ColorScheme.fromSeed(seedColor: chartSeedColor),
-          )
-        : null,
-    darkTheme: darkTheme
-        ? ThemeData(
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: chartSeedColor,
-              brightness: Brightness.dark,
-            ),
-          )
-        : null,
+    theme: themed ? buildAppTheme(Brightness.light) : null,
+    darkTheme: darkTheme ? buildAppTheme(Brightness.dark) : null,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     locale: locale,

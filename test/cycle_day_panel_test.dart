@@ -230,6 +230,7 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpAndSettle();
 
+      final appBarRect = tester.getRect(find.byType(AppBar));
       final panelRect = tester.getRect(cycleDayPanel());
       // The short surface is the one that separates a body-space cap from
       // a full-surface cap: the latter would top-clip the dock into the
@@ -237,7 +238,7 @@ void main() {
       expect(
         panelRect.height,
         lessThanOrEqualTo(
-          (surfaceHeight - kToolbarHeight - cycleDayDockBottomInset) *
+          (surfaceHeight - appBarRect.height - cycleDayDockBottomInset) *
               cycleDayDockHeightFactor,
         ),
         reason:
@@ -246,7 +247,7 @@ void main() {
       );
       expect(
         panelRect.top,
-        greaterThanOrEqualTo(kToolbarHeight),
+        greaterThanOrEqualTo(appBarRect.bottom),
         reason: 'the dock stays inside the body, below the AppBar',
       );
       expect(

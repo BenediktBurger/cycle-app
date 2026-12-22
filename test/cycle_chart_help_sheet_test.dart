@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cycle_app/domain/models.dart';
+import 'package:cycle_app/ui/cycle_marks.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/chart_pump.dart';
@@ -298,6 +299,31 @@ void main() {
             'segment that cannot be reused outside the chart, so the '
             'glyph repaints the same dashes',
       );
+    });
+
+    testWidgets('the baseline and SUZ legend samples use the reference gray', (
+      tester,
+    ) async {
+      await pumpChart(tester, _helpSheetHarness(entries: _helpSheetEntries(5)));
+      await tester.tap(find.byKey(const ValueKey('cycleHelpAction')));
+      await tester.pumpAndSettle();
+
+      final scheme = tester
+          .widget<MaterialApp>(find.byType(MaterialApp))
+          .theme!
+          .colorScheme;
+      final sheet = find.byKey(const ValueKey('cycleHelpSheet'));
+      final baseline = tester.widget<CustomPaint>(
+        find.descendant(
+          of: sheet,
+          matching: find.byKey(const ValueKey('legendBaselineGlyph')),
+        ),
+      );
+      expect((baseline.painter as dynamic).color, scheme.onSurfaceVariant);
+      final suz = tester.widget<SuzArrowGlyph>(
+        find.descendant(of: sheet, matching: find.byType(SuzArrowGlyph)),
+      );
+      expect(suz.color, scheme.onSurfaceVariant);
     });
   });
 }

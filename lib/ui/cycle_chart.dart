@@ -352,15 +352,13 @@ final class _CycleChartState extends State<_CycleChart> {
     // „Sicher unfruchtbare Zeit“ glyph anchoring in °C value units
     // (independent of the plot's pixel height), constants shared with the
     // PDF export via suz_glyph.dart.
-    final temperatureColor = Theme.of(context).colorScheme.primary;
-    final interruptedColor = temperatureColor.withValues(
+    final scheme = Theme.of(context).colorScheme;
+    final measuredColor = scheme.primary;
+    final interruptedColor = measuredColor.withValues(
       alpha: ignoredTemperatureAlpha,
     );
-    // The evaluation-artifact accent: scheme secondary, the one color the
-    // regular temperature/bleeding/mucus rendering does not use — it feeds
-    // the dashed baseline segment bars (app convention "baseline line
-    // extent") AND the user-placed „Sicher unfruchtbare Zeit“ bars.
-    final evaluationColor = Theme.of(context).colorScheme.secondary;
+    // Baseline and SUZ marks are reference annotations, not measurements.
+    final referenceColor = scheme.onSurfaceVariant;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -487,7 +485,7 @@ final class _CycleChartState extends State<_CycleChart> {
                                           barWidth: 1.6,
                                           color: span.lighter
                                               ? interruptedColor
-                                              : temperatureColor,
+                                              : measuredColor,
                                           dotData: const FlDotData(show: false),
                                         ),
                                       // The dots as invisible-line bars so the
@@ -532,7 +530,7 @@ final class _CycleChartState extends State<_CycleChart> {
                                                                 .round()] ??
                                                             false
                                                         ? interruptedColor
-                                                        : temperatureColor,
+                                                        : measuredColor,
                                                     colorScheme: Theme.of(
                                                       context,
                                                     ).colorScheme,
@@ -566,7 +564,7 @@ final class _CycleChartState extends State<_CycleChart> {
                                           ],
                                           isCurved: false,
                                           barWidth: 1,
-                                          color: evaluationColor,
+                                          color: referenceColor,
                                           dashArray: const [6, 4],
                                           dotData: const FlDotData(show: false),
                                         ),
@@ -593,7 +591,7 @@ final class _CycleChartState extends State<_CycleChart> {
                                           ],
                                           isCurved: false,
                                           barWidth: 2,
-                                          color: evaluationColor,
+                                          color: referenceColor,
                                           dotData: const FlDotData(show: false),
                                         ),
                                         // The arrow glyph: a single-spot bar
@@ -611,7 +609,7 @@ final class _CycleChartState extends State<_CycleChart> {
                                             show: true,
                                             getDotPainter: (_, _, _, _) =>
                                                 SuzArrowDotPainter(
-                                                  color: evaluationColor,
+                                                  color: referenceColor,
                                                 ),
                                           ),
                                         ),
@@ -739,7 +737,7 @@ final class _CycleChartState extends State<_CycleChart> {
                                   range: widget.range,
                                   scale: scale,
                                 ),
-                                _infertileLayer(_days, scale, evaluationColor),
+                                _infertileLayer(_days, scale, referenceColor),
                                 // The tap overlay covers the whole scroll
                                 // content and maps taps/long-presses to day
                                 // columns.

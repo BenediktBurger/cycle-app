@@ -49,8 +49,8 @@ Color _bandColor(VerticalRangeAnnotation band) {
 }
 
 Widget _weekendHarness({List<DailyEntry>? entries, DateTime? selected}) =>
-    // Same seed scheme wiring as CycleApp (lib/main.dart) so the dark
-    // tests below exercise the dark scheme, not a themeless MaterialApp.
+    // Same app theme wiring as CycleApp (lib/main.dart) so the dark tests
+    // below exercise the dark scheme, not a themeless MaterialApp.
     chartHarness(
       entries: entries ?? _weekendEntries,
       selectedDate: selected ?? _weekendThu,

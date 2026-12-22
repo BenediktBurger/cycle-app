@@ -128,7 +128,7 @@ final class _CycleHelpSheet extends StatelessWidget {
               shape: _HelpEntryShape.arrowUp,
             ),
             _HelpEntry(
-              color: scheme.secondary,
+              color: scheme.onSurfaceVariant,
               label: l10n.cycleLegendBaseline,
               // Sample baseline glyph: the chart's dashed baseline segment
               // style, repainted by _DashedBaselinePainter — the chart's
@@ -137,7 +137,7 @@ final class _CycleHelpSheet extends StatelessWidget {
               shape: _HelpEntryShape.dashedLine,
             ),
             _HelpEntry(
-              color: scheme.secondary,
+              color: scheme.onSurfaceVariant,
               label: l10n.cycleLegendSuz,
               shape: _HelpEntryShape.suz,
             ),

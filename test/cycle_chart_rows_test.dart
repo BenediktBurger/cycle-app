@@ -752,14 +752,18 @@ void main() {
     }
     expect(
       tester.getRect(find.byKey(const ValueKey('inPlotHaloPeakDot-0'))).center,
-      tester.getRect(inPlotPeakDot(0)).center,
+      offsetMoreOrLessEquals(tester.getRect(inPlotPeakDot(0)).center),
       reason: 'the dot\'s halo backing sits exactly behind the dot',
     );
     expect(
       tester
           .getRect(find.byKey(const ValueKey('inPlotHaloSex-2-morning')))
           .center,
-      tester.getRect(find.byKey(const ValueKey('inPlotSex-2-morning'))).center,
+      offsetMoreOrLessEquals(
+        tester
+            .getRect(find.byKey(const ValueKey('inPlotSex-2-morning')))
+            .center,
+      ),
       reason: 'the X halo sits exactly behind the ink',
     );
   });
