@@ -31,6 +31,16 @@ decisions in [`docs/adr/`](docs/adr/README.md).
   its arb key; a comment restating its content goes stale with the next
   wording change.
 
+## User-facing copy and UI
+
+Target the primary audience in the
+[Audience section](docs/product/vision.md#audience): non-technical women.
+Write plain language, but keep NER terms exact — use
+[`docs/NER/rules.md`](docs/NER/rules.md) and explain terms instead of renaming
+them. Icon-only controls are fine only for universally understood icons with
+an accessible label; domain or NER actions always carry a visible text label.
+Keep the exported PDF compatible with the INER paper forms.
+
 ## NER vocabulary
 
 Cite book rules by their German names from
