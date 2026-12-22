@@ -22,6 +22,7 @@ import 'package:cycle_app/providers.dart';
 import 'package:cycle_app/ui/about.dart';
 import 'package:cycle_app/ui/diary.dart';
 import 'package:cycle_app/ui/settings.dart';
+import 'package:cycle_app/ui/theme.dart';
 import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';
@@ -89,19 +90,14 @@ const MethodChannel packageInfoChannel = MethodChannel(
   'dev.fluttercommunity.plus/package_info',
 );
 
-/// MaterialApp wiring shared by the screen-level harnesses: the app's seed
-/// color and app-bar/tooltip themes, and the production `supportedLocales`
-/// order (English first, so an unmatched locale falls back to English).
-/// `darkTheme`/`themeMode` and `onGenerateTitle` are deliberately absent —
-/// the screen tests fix their locale and never exercise brightness or the
-/// window title.
+/// MaterialApp wiring shared by the screen-level harnesses: the app's shared
+/// theme and the production `supportedLocales` order (English first, so an
+/// unmatched locale falls back to English). `darkTheme`/`themeMode` and
+/// `onGenerateTitle` are deliberately absent — the screen tests fix their
+/// locale and never exercise brightness or the window title.
 Widget _harnessApp({required Locale locale, required Widget home}) =>
     MaterialApp(
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF6750A4)),
-        appBarTheme: const AppBarTheme(toolbarHeight: 48),
-        tooltipTheme: const TooltipThemeData(preferBelow: false),
-      ),
+      theme: buildAppTheme(Brightness.light),
       locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: const [Locale('en'), Locale('de')],

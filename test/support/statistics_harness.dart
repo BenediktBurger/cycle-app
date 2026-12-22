@@ -4,6 +4,7 @@ import 'package:cycle_app/domain/models.dart';
 import 'package:cycle_app/l10n/app_localizations.dart';
 import 'package:cycle_app/providers.dart';
 import 'package:cycle_app/ui/statistics.dart';
+import 'package:cycle_app/ui/theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -103,7 +104,7 @@ Widget harness({
     paperEarliestPin(paperEarliestFirstHigherCycleDay),
   ],
   child: MaterialApp(
-    theme: ThemeData(colorSchemeSeed: const Color(0xFF6750A4)),
+    theme: buildAppTheme(Brightness.light),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     locale: locale,
