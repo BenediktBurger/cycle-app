@@ -1,0 +1,83 @@
+{
+  "fdroidserver": {
+    "commit": "6cf75e99529ea162005309c21701233cbc0fa491",
+    "files": [
+      "buildserver/.gitignore",
+      "buildserver/Dockerfile",
+      "buildserver/Vagrantfile",
+      "buildserver/provision-android-ndk",
+      "buildserver/provision-android-sdk",
+      "buildserver/provision-apt-get-install",
+      "buildserver/provision-apt-proxy",
+      "buildserver/provision-buildserverid",
+      "buildserver/provision-disable-analytics",
+      "buildserver/provision-gradle",
+      "buildserver/setup-env-vars"
+    ]
+  },
+  "fdroiddata": {
+    "commit": "d58fb71881d5c1a28f55266b3d4a816d4659ed99"
+  },
+  "recipe": {
+    "autoUpdateMode": "Version",
+    "updateCheckMode": "Tags v\\d+\\.\\d+(\\.\\d+)?",
+    "allowedApkSigningKeys": "0aa5749804b8ed9e3c207f851b5902775d762207d60c2485a26b5d75eff5355b",
+    "checkoutPath": "/home/runner/work/cycle-app/cycle-app",
+    "builds": [
+      {
+        "versionName": "0.3.0",
+        "versionCode": 81,
+        "output": "build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk",
+        "binary": "https://github.com/BenediktBurger/cycle-app/releases/download/v%v/cycle-app-%v-armeabi-v7a.apk"
+      },
+      {
+        "versionName": "0.3.0",
+        "versionCode": 82,
+        "output": "build/app/outputs/flutter-apk/app-arm64-v8a-release.apk",
+        "binary": "https://github.com/BenediktBurger/cycle-app/releases/download/v%v/cycle-app-%v-arm64-v8a.apk"
+      },
+      {
+        "versionName": "0.3.0",
+        "versionCode": 83,
+        "output": "build/app/outputs/flutter-apk/app-x86_64-release.apk",
+        "binary": "https://github.com/BenediktBurger/cycle-app/releases/download/v%v/cycle-app-%v-x86_64.apk"
+      },
+      {
+        "versionName": "0.4.0",
+        "versionCode": 91,
+        "output": "build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk",
+        "binary": "https://github.com/BenediktBurger/cycle-app/releases/download/v%v/cycle-app-%v-armeabi-v7a.apk"
+      },
+      {
+        "versionName": "0.4.0",
+        "versionCode": 92,
+        "output": "build/app/outputs/flutter-apk/app-arm64-v8a-release.apk",
+        "binary": "https://github.com/BenediktBurger/cycle-app/releases/download/v%v/cycle-app-%v-arm64-v8a.apk"
+      },
+      {
+        "versionName": "0.4.0",
+        "versionCode": 93,
+        "output": "build/app/outputs/flutter-apk/app-x86_64-release.apk",
+        "binary": "https://github.com/BenediktBurger/cycle-app/releases/download/v%v/cycle-app-%v-x86_64.apk"
+      },
+      {
+        "versionName": "0.5.0",
+        "versionCode": 101,
+        "output": "build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk",
+        "binary": "https://github.com/BenediktBurger/cycle-app/releases/download/v%v/cycle-app-%v-armeabi-v7a.apk"
+      },
+      {
+        "versionName": "0.5.0",
+        "versionCode": 102,
+        "output": "build/app/outputs/flutter-apk/app-arm64-v8a-release.apk",
+        "binary": "https://github.com/BenediktBurger/cycle-app/releases/download/v%v/cycle-app-%v-arm64-v8a.apk"
+      },
+      {
+        "versionName": "0.5.0",
+        "versionCode": 103,
+        "output": "build/app/outputs/flutter-apk/app-x86_64-release.apk",
+        "binary": "https://github.com/BenediktBurger/cycle-app/releases/download/v%v/cycle-app-%v-x86_64.apk"
+      }
+    ]
+  }
+}

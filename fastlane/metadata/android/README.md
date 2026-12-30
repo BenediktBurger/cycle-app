@@ -18,9 +18,10 @@ Locales present: `de-DE` (first-class language of the app) and `en-US`
 English — mirroring the app's own language policy.
 
 The applicationId used by the stores is
-`io.github.benediktburger.cycleapp` (ADR/companion: `docs/release.md`);
-the `docs/fdroid-metadata-draft.yml` file in the repo holds the
-F-Droid `metadata/<applicationId>.yml` draft pending the fdroiddata MR.
+`io.github.benediktburger.cycleapp` (ADR/companion: `docs/release.md`).
+The F-Droid `metadata/<applicationId>.yml` lives upstream in
+[`fdroid/fdroiddata`](https://gitlab.com/fdroid/fdroiddata) at
+`metadata/io.github.benediktburger.cycleapp.yml`, not in this repo.
 
 ## Status — working title, placeholder assets
 
@@ -45,7 +46,8 @@ F-Droid `metadata/<applicationId>.yml` draft pending the fdroiddata MR.
 - Commissioning / endorsement wording constraints come from
   `docs/product/vision.md`: describe the method as "per NER rules (Rötzer),
   in the spirit of INER" — **never claim INER endorsement**.
-- The F-Droid submission itself is **blocked by Gate G2** — only by the
-  final Apache-2.0 (chosen 2026-09) confirmation before the first store
-  upload; the license choice itself is made. `docs/fdroid-metadata-draft.yml`
-  is a draft, never submitted as-is.
+- **F-Droid distribution is live** — the upstream `fdroiddata` metadata
+  auto-builds each release tag from this repository's `fastlane/` tree;
+  changes here reach F-Droid with the next release. Release verification
+  and recipe alignment live in `docs/release.md` (Phase E and the
+  per-release checklist).

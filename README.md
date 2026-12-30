@@ -313,7 +313,7 @@ sicher unfruchtbare Zeit). Open work is tracked in
 ## License
 
 **Apache-2.0**: the full text is in the [`LICENSE`](LICENSE) file at the
-repo root. (The final license confirmation before the first published
+repo root. (The final license confirmation before the first Google Play
 release is still open.)
 
 One shipped asset carries its own license: the bundled Noto Sans Regular

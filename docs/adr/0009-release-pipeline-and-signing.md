@@ -30,8 +30,8 @@ starting state:
 - License: none was chosen yet when this ADR was written (README flagged
   the choice as still open) — a hard blocker for F-Droid, not for local
   APK testing or Play development; Apache-2.0 has since been chosen
-  (owner decision, 2026-09, final confirmation before the first store
-  upload still open — see the open-questions entry below).
+  (owner decision, 2026-09, final confirmation before the first Google
+  Play upload still open — see the open-questions entry below).
 - The collaboration with INER (iner.org): an endorsement is likely (logo on
   the listing), INER may eventually assume publishing — but INER is not
   technical, so day-to-day release operations stay with the project owner.
@@ -115,11 +115,12 @@ sideload/F-Droid, so key custody is a governance question in itself.
    blocks, automated by the local release helper of the time (a single
    all-in-one sign-then-publish script; its name is retired and its
    duties are split — see the 2026-09 split amendment below: download →
-   verify → sign → attach). apksigner must come from Android build-tools
-   ≤ 34: a
-   35+ apksigner signature cannot be handled by the F-Droid buildserver's
-   signature copying. This supersedes the parked state and the
-   keystore-as-GPG-secrets scheme documented above; the runbook in
+   verify → sign → attach). apksigner must come from build-tools within
+   the major-version cap defined in `tool/download_and_sign.dart` (see the
+   [F-Droid buildserver alignment invariant](../release.md#release-invariants--hard-gates-supporting-detail)):
+   a newer apksigner's signature cannot be handled by the F-Droid
+   buildserver's signature copying. This supersedes the parked state and
+   the keystore-as-GPG-secrets scheme documented above; the runbook in
    [`docs/release.md`](../release.md) is the authority (originally its
    "CI release path" section, later folded into the single per-release
    checklist — see the amendment below). Reason: the upstream release
@@ -172,8 +173,8 @@ sideload/F-Droid, so key custody is a governance question in itself.
    decision guards against. The one opt-in is an explicit Android
    project argument `-PallowDebugSigning`: the release workflow passes
    it (unchanged in substance — CI artifacts are still debug-keyed and
-   apksigner signs them locally against the pinned fingerprint), and a
-   future F-Droid buildserver recipe needs the same opt-in in its own
+   apksigner signs them locally against the pinned fingerprint), and the
+   F-Droid buildserver recipe passes the same opt-in in its own
    invocation. The provisioning requirement
    (`key.properties` + existing keystore path) is documented in Phase C
    of [`docs/release.md`](../release.md), which stays the authority for
@@ -183,8 +184,9 @@ sideload/F-Droid, so key custody is a governance question in itself.
 
 - A first distributable artifact (sideload APK) is possible **without any
   identity or license decision**.
-- Store submissions are intentionally blocked by the open questions below —
-  they are one-way doors and must not be improvised at submit time.
+- Play and Apple submissions are intentionally blocked by the open
+  questions below — they are one-way doors and must not be improvised at
+  submit time.
 - If INER later takes over publishing: Play app transfer and F-Droid
   metadata/URL updates keep the installed base intact; the keystore outlives
   account changes. No renaming of the applicationId is needed for a handover.
@@ -212,11 +214,15 @@ sideload/F-Droid, so key custody is a governance question in itself.
   text; F-Droid accepts it as a free-software license, and the F-Droid
   metadata `License:` value follows it. Residual
   `TODO(user-review)`: the final confirmation of Apache-2.0 before the
-  first store upload (Gate G2) is still open.
+  first Google Play upload is still open (F-Droid already distributes
+  under it).
 - `TODO(user-review)`: whether INER becomes the Play/Apple publisher of
   record — determines D-U-N-S timing and the EU DSA **trader status** of the
   developer accounts on both stores (also relevant for a solo individual
   account under the endorsement arrangement).
-- The exact F-Droid build recipe (Flutter version pinning, split/universal
-  APK choice) is resolved **at submission time** against current
-  `fdroiddata` conventions, not pre-decided here.
+- **RESOLVED:** F-Droid inclusion is live: the metadata lives upstream in
+  `fdroid/fdroiddata` at `metadata/io.github.benediktburger.cycleapp.yml`,
+  auto-updates from release tags (`AutoUpdateMode: Version`,
+  `UpdateCheckMode: Tags …`), and builds the three ABI splits from source.
+  Recipe alignment and per-release verification mechanics live in
+  [`docs/release.md`](../release.md).
