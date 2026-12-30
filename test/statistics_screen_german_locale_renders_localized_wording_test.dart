@@ -43,8 +43,8 @@ void main() {
         reason: 'de: the cycle table header "$header"',
       );
     }
-    // The two length/duration titles carry their "(Tage)" unit; the bare
-    // form appears nowhere.
+    // The two length/duration titles carry their "(Tage)" unit; their bare
+    // forms appear nowhere, and no text contains "Blutungsdauer".
     expect(find.text('Zykluslänge'), findsNothing);
     expect(find.textContaining('Blutungsdauer'), findsNothing);
     expect(find.text('Dauer der Hochlage'), findsNothing);

@@ -321,6 +321,13 @@ day, the high-phase duration of the interval above and the cycle length, each
 in the units its header names, rendering „—“ for a value the cycle lacks; the
 duration there is the cycle's own, not the card's aggregate.
 
+Each mark-driven cycle's „Blutungstage“ figure is the count of its tracked days
+with `bleeding.level >= 1`; a `Schmierblutung` (spotting) counts as a bleeding
+day pending INER confirmation (see `CycleFact.bleedingDays`). That same
+`CycleFact.bleedingDays` fact feeds the cycle table's „Blutungstage“ column and
+the summary card, which summarizes the same per-cycle values; a cycle without
+any bleeding day contributes 0 to both.
+
 The PDF header labels the circled figure „Früheste erste höhere Messung“
 while the screen says „Früheste umrandete höhere Messung“: the PDF keeps the
 paper form's wording, matching the settings field the transcribed paper
