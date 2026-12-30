@@ -1,0 +1,105 @@
+name: F-Droid upstream drift
+
+# Weekly check that fdroid/fdroidserver (buildserver/) and fdroid/fdroiddata
+# (this app's metadata) still match the reviewed pin in
+# tool/fdroid_upstream_pin.json. On drift the report lands in the job summary
+# and a labelled issue is opened or updated; the job then fails. An aligned
+# run closes an open drift issue.
+on:
+  # Weekly Monday morning UTC run.
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+
+# Serialize runs so a manual dispatch cannot race the issue create/update.
+concurrency:
+  group: fdroid-upstream
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check-upstream:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Pinned Flutter version from tool/flutter-version, parsed like the
+      # F-Droid recipe; the parse rationale lives in ci.yml.
+      - name: Resolve the pinned Flutter version (same parse as the F-Droid recipe)
+        id: flutter-pin
+        run: |
+          pinned="$(grep -v '^#' tool/flutter-version | tail -n 1)"
+          [ -n "$pinned" ] || { echo "tool/flutter-version has no non-comment version line"; exit 1; }
+          [[ "$pinned" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "tool/flutter-version pins '$pinned', expected a bare X.Y.Z version (inline-comment contamination or whitespace/CRLF?)"; exit 1; }
+          echo "Resolved Flutter pin: $pinned"   # informational, not a gate
+          echo "pinned=$pinned" >> "$GITHUB_OUTPUT"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ steps.flutter-pin.outputs.pinned }}
+
+      - name: Install dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Check upstream F-Droid drift
+        id: check
+        run: |
+          set +e
+          dart run tool/check_fdroid_upstream.dart > "$RUNNER_TEMP/fdroid-upstream-report.txt" 2> "$RUNNER_TEMP/fdroid-upstream-error.txt"
+          rc=$?
+          set -e
+          cat "$RUNNER_TEMP/fdroid-upstream-report.txt"
+          cat "$RUNNER_TEMP/fdroid-upstream-error.txt" >&2
+          echo "exit_code=$rc" >> "$GITHUB_OUTPUT"
+          if [ "$rc" -eq 0 ]; then
+            exit 0
+          fi
+          if [ "$rc" -eq 2 ]; then
+            cat "$RUNNER_TEMP/fdroid-upstream-report.txt" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "F-Droid upstream check failed with exit code $rc (fetch/parse error, not drift)" >&2
+          exit "$rc"
+
+      - name: Create or update the drift issue
+        if: ${{ steps.check.outputs.exit_code == '2' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_LABEL: fdroid-upstream-drift
+        run: |
+          gh label create "$ISSUE_LABEL" --description "F-Droid upstream drift detected by the scheduled check" --color "B60205" --force
+          body="$RUNNER_TEMP/fdroid-upstream-issue.md"
+          {
+            cat "$RUNNER_TEMP/fdroid-upstream-report.txt"
+            printf '\n---\nRun: %s/%s/actions/runs/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
+          } > "$body"
+          existing="$(gh issue list --label "$ISSUE_LABEL" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            gh issue edit "$existing" --body-file "$body"
+          else
+            gh issue create --title "F-Droid upstream drift" --label "$ISSUE_LABEL" --body-file "$body"
+          fi
+
+      - name: Close the drift issue when aligned
+        if: ${{ steps.check.outputs.exit_code == '0' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_LABEL: fdroid-upstream-drift
+        run: |
+          existing="$(gh issue list --label "$ISSUE_LABEL" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            gh issue close "$existing" \
+              --comment "F-Droid upstream is aligned with the committed pin again (run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
+          fi
+
+      - name: Fail on upstream drift
+        if: ${{ steps.check.outputs.exit_code == '2' }}
+        run: |
+          echo "F-Droid upstream drift detected — see the job summary and the fdroid-upstream-drift issue." >&2
+          exit 1
