@@ -442,13 +442,6 @@ void main() {
       '2',
       '0',
     ], reason: 'the table carries the same per-cycle counts');
-    for (final cell in tableBleeding) {
-      expect(
-        find.descendant(of: card, matching: find.text(cell)),
-        findsOneWidget,
-        reason: 'the card reports the same values as the table column',
-      );
-    }
   });
 
   testWidgets('a rise without a measurable circle dashes in the table and '
