@@ -1361,6 +1361,15 @@
   "@diaryTemperatureWheelLabel": {
     "description": "Accessibility label of the diary temperature wheel: announces the picker to screen readers together with its selected value (locale-formatted number with °C) and the increase/decrease actions that step one 0.05 K grid item."
   },
+  "diaryTemperatureStoredNote": "Stored: {value} °C (not on the 0.05 wheel steps)",
+  "@diaryTemperatureStoredNote": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    },
+    "description": "Note below the diary temperature wheel while the stored value differs from the wheel's nearest 0.05 K step (off-grid or clamped at the window edge): names the exact stored value."
+  },
   "backupReminderMessage": "Time to back up: export your data as a JSON file so it survives a device change or data loss.",
   "@backupReminderMessage": {
     "description": "Text of the reminder banner above the app once the chosen interval has elapsed since the last successful JSON export."

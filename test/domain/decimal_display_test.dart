@@ -45,5 +45,18 @@ void main() {
       // Dart's toString showed, so a reopening day reads as before typing.
       expect(formatDecimalPrefill(38.0, locale: 'de'), '38,0');
     });
+
+    test('the stored-precision shape keeps at least two fraction digits and '
+        'no trailing zeros beyond them', () {
+      expect(formatDecimalStored(36.8, locale: 'en'), '36.80');
+      expect(formatDecimalStored(36.81, locale: 'en'), '36.81');
+      expect(formatDecimalStored(36.811, locale: 'en'), '36.811');
+      expect(formatDecimalStored(36.8112, locale: 'en'), '36.8112');
+    });
+
+    test('the stored-precision shape localizes the separator', () {
+      expect(formatDecimalStored(36.8, locale: 'de'), '36,80');
+      expect(formatDecimalStored(36.811, locale: 'de'), '36,811');
+    });
   });
 }

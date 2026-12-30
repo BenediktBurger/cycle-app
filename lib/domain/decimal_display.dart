@@ -36,3 +36,20 @@ String formatDecimal(
 /// precision), only the separator follows the display rule.
 String formatDecimalPrefill(double value, {required String locale}) =>
     NumberFormat('0.0#', locale).format(value);
+
+/// Formats [value] at its exact stored precision: at least 2 fraction
+/// digits, trailing zeros beyond them suppressed — '36.80' / '36.81' /
+/// '36.811' with the locale's separator. Used by the diary's stored-value
+/// note, where rounding to 2 digits would contradict "Stored".
+String formatDecimalStored(double value, {required String locale}) {
+  final digits = _storedFractionDigits(value);
+  final pattern = '0.00${'#' * (digits - 2)}';
+  return NumberFormat(pattern, locale).format(value);
+}
+
+int _storedFractionDigits(double value) {
+  for (var n = 2; n <= 17; n++) {
+    if (double.parse(value.toStringAsFixed(n)) == value) return n;
+  }
+  return 17;
+}

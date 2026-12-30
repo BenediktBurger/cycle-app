@@ -93,6 +93,11 @@ Finder diaryTemperatureWheel() =>
 Finder diaryTemperatureClearButton() =>
     find.byKey(const ValueKey('diaryTemperatureClearButton'));
 
+/// The stored-value note below the wheel — present only while the stored
+/// temperature differs from the wheel's nearest grid step.
+Finder diaryTemperatureStoredNote() =>
+    find.byKey(const ValueKey('diaryTemperatureStoredNote'));
+
 /// The rendered label nearest the temperature wheel's vertical centre —
 /// the value the wheel is currently resting on, whether stored, suggested
 /// or the default. Its `data` is the locale-formatted grid value. Candidates
