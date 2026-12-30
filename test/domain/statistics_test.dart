@@ -591,15 +591,15 @@ void main() {
   });
 
   // The per-cycle statistics scenario: three marked cycles
-  //   cycle 1: start Mar 1 — bleeding Mar 1-4 with an interruption on Mar 3
-  //            (4 bleeding-window days, interruption counts through), rise
-  //            mark Mar 14, mucus peak Mar 12; six measured lows Mar 8-13
-  //            at 36.4 and the rise day Mar 14 at 36.7
-  //   cycle 2: start Mar 29 — no bleeding day, rise mark Mar 31, mucus
-  //            peak Mar 30; one measured low Mar 29 (36.4) and the rise day
-  //            Mar 31 at 36.7
-  //   cycle 3: start Apr 27 — bleeding Apr 27-28, no temperature-rise mark
-  // (Mar 3 clear: shows the interruption counting through the span.)
+  //   cycle 1: start Mar 1 — bleeding Mar 1, 2, 4 (3 bleeding days; Mar 3
+  //            is a tracked day with no bleeding), rise mark Mar 14, mucus
+  //            peak Mar 12; six measured lows Mar 8-13 at 36.4 and the rise
+  //            day Mar 14 at 36.7
+  //   cycle 2: start Mar 29 — bleeding level none Mar 29 (0 bleeding days),
+  //            rise mark Mar 31, mucus peak Mar 30; one measured low Mar 29
+  //            (36.4) and the rise day Mar 31 at 36.7
+  //   cycle 3: start Apr 27 — bleeding Apr 27-28 (2 bleeding days), no
+  //            temperature-rise mark
   List<DailyEntry> perCycleEntries() => [
     d(2026, 3, 1, bleeding: Bleeding.heavy),
     d(2026, 3, 2, bleeding: Bleeding.medium),
@@ -682,57 +682,49 @@ void main() {
     });
   });
 
-  group('bleedingSpanInDays (the per-window helper, directly)', () {
-    test('first-to-last inclusive span; null without a bleeding day', () {
-      // The helper is the one documented definition behind the per-cycle
-      // statistics (see the docstring); these thin asserts pin its
-      // contract at the direct call level — the statistics screen passes
-      // evaluateCycles() windows in [cycleBleedingDurationsInDays] below.
-      // 1st gap case: Mar 1, 2 and 4 bleed, Mar 3 does not — the span is
-      // 4 (interruption counts through, "Mensbeginn -> Mensende"); the
-      // interruption-free single-day case stays 1.
-      expect(
-        bleedingSpanInDays([
-          d(2026, 3, 1, bleeding: Bleeding.medium),
-          d(2026, 3, 2, bleeding: Bleeding.light),
-          d(2026, 3, 3, bleeding: Bleeding.none),
-          d(2026, 3, 4, bleeding: Bleeding.heavy),
-        ]),
-        4,
-      );
-      expect(bleedingSpanInDays([d(2026, 3, 2, bleeding: Bleeding.medium)]), 1);
-      expect(
-        bleedingSpanInDays([d(2026, 3, 2, bleeding: Bleeding.none)]),
-        isNull,
-      );
-    });
-  });
-
-  group('cycleBleedingDurationsInDays (per marked cycle over the spans)', () {
-    test('first to last bleeding day, interruptions count through', () {
-      // Mar 1, 2, 4 bleed; Mar 3 does not — the span Mar 1..Mar 4 is an
-      // INCLUSIVE calendar-day count of 4 (like "Mensbeginn -> Mensende",
-      // first-to-last days, not the number of bleeding days itself).
-      final summary = summarizeInts(
-        cycleBleedingDurationsInDays(
-          evaluateCycles(perCycleEntries(), perCycleMarks()),
-        ).nonNulls.toList(),
-      );
-      // Cycle 1: 4, cycle 2: no bleeding -> dropped from the aggregate.
-      expect(summary.minimum, 2);
-      expect(summary.maximum, 4);
-      expect(summary.average, closeTo(3.0, 0.0001));
-      // The count follows the feed: only the cycles with a bleeding day
-      // (the non-null durations) count, not every fact row.
-      expect(summary.count, 2);
+  group('bleeding days per cycle (the count rule)', () {
+    test('reported case: cycle day 1 and late spotting on day 39 of a '
+        '50-day cycle count 2, not 39', () {
+      final entries = [
+        d(2026, 3, 1, bleeding: Bleeding.medium),
+        d(2026, 4, 8, bleeding: Bleeding.spotting),
+      ];
+      final marks = [start(2026, 3, 1), start(2026, 4, 20)];
+      final facts = cycleFacts(entries, marks);
+      expect(facts[0].lengthDays, 50);
+      expect(facts[0].bleedingDays, 2);
     });
 
-    test('a cycle without any bleeding day contributes null', () {
-      // perCycleEvaluations(): the third cycle is filtered out above; test
-      // the nulls directly. The bleeding day rule: level >= 1 (spotting
-      // included) — level 0 (none) is not a bleeding day.
-      final durations = cycleBleedingDurationsInDays(perCycleEvaluations());
-      expect(durations, [4, null, 2]);
+    test('a spotting day counts as a bleeding day', () {
+      final facts = cycleFacts(
+        [d(2026, 3, 1, bleeding: Bleeding.spotting)],
+        [start(2026, 3, 1)],
+      );
+      expect(facts.single.bleedingDays, 1);
+    });
+
+    test('a cycle without bleeding days contributes 0, not absent', () {
+      final facts = cycleFacts(
+        [d(2026, 3, 1), d(2026, 3, 2, bleeding: Bleeding.none)],
+        [start(2026, 3, 1)],
+      );
+      expect(facts.single.bleedingDays, 0);
+    });
+
+    test('the summary includes every mark-driven cycle, zero-bleeding ones '
+        'included', () {
+      // perCycle: cycle 1 has 3 bleeding days, cycle 2 has 0, cycle 3 has 2.
+      final derived = deriveCycleData(perCycleEntries(), perCycleMarks());
+      final stats = cycleStatisticsFromCycles(
+        derived.cycles,
+        derived.evaluations,
+      );
+      expect(stats.bleedingDays.count, 3);
+      expect(stats.bleedingDays.min, 0);
+      expect(stats.bleedingDays.max, 3);
+      expect(stats.bleedingDays.average, closeTo(5 / 3, 0.0001));
+      // Population std of [3, 0, 2]: sqrt(14/9).
+      expect(stats.bleedingDays.stdDev, closeTo(1.2472191, 0.0001));
     });
 
     test('the leading pre-mark group never contributes', () {
@@ -744,10 +736,11 @@ void main() {
       ];
       final marks = [start(2026, 3, 1)];
       // Exactly ONE mark-driven cycle: the leading group's bleeding
-      // (Feb 25-26) is not a numbered cycle, exactly as the cycle page's
-      // evaluation table shows the dash for it; the Mar 1 group spans the
-      // rest (Mar 1..Mar 29, only Mar 1 bleeds -> duration 1).
-      expect(cycleBleedingDurationsInDays(evaluateCycles(entries, marks)), [1]);
+      // (Feb 25-26) is not a numbered cycle; the Mar 1 group carries only
+      // the Mar 1 bleeding day.
+      final facts = cycleFacts(entries, marks);
+      expect(facts, hasLength(1));
+      expect(facts.single.bleedingDays, 1);
     });
   });
 

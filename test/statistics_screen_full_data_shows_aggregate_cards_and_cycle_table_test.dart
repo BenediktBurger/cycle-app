@@ -1,3 +1,5 @@
+import 'package:cycle_app/domain/marks.dart';
+import 'package:cycle_app/domain/models.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -396,6 +398,71 @@ void main() {
     expect(figures, [
       'cycle day 14',
     ], reason: 'the single figure is the circled day alone');
+  });
+
+  testWidgets('the bleeding card counts bleeding days per cycle and agrees '
+      'with the table', (tester) async {
+    // Cycle 1 (Mar 1..Apr 19, 50 days) bleeds on Mar 1 and has late
+    // spotting on Apr 8 (cycle day 39) -> 2 bleeding days, not a 39-day
+    // span. Cycle 2 (start Apr 20) has no bleeding days -> 0.
+    await pumpStats(
+      tester,
+      entries: [
+        DailyEntry(date: m(3, 1), bleeding: Bleeding.heavy),
+        DailyEntry(date: m(4, 8), bleeding: Bleeding.spotting),
+      ],
+      marks: [
+        CycleMark(date: m(3, 1), type: CycleMarkTypes.cycleStart),
+        CycleMark(date: m(4, 20), type: CycleMarkTypes.cycleStart),
+      ],
+    );
+
+    final card = metricCard('bleedingDuration');
+    expect(card, findsOneWidget);
+    expect(
+      find.descendant(of: card, matching: find.text('0')),
+      findsOneWidget,
+      reason: 'minimum over [2, 0] is 0',
+    );
+    expect(
+      find.descendant(of: card, matching: find.text('2')),
+      findsOneWidget,
+      reason: 'maximum over [2, 0] is 2',
+    );
+    expect(
+      find.descendant(of: card, matching: find.text('1.0')),
+      findsNWidgets(2),
+      reason: 'average and population std-dev of [2, 0] are both 1.0',
+    );
+    expect(
+      find.descendant(
+        of: card,
+        matching: find.text(enL10n.statisticsMetricFromCycles(2)),
+      ),
+      findsOneWidget,
+      reason: 'both mark-driven cycles feed the card',
+    );
+    expect(
+      find.descendant(of: card, matching: find.textContaining('39')),
+      findsNothing,
+      reason: 'late spotting never inflates the card to a span',
+    );
+
+    final tableBleeding = [
+      tester.widget<Text>(cycleTableCell('Bleeding', 0)).data!,
+      tester.widget<Text>(cycleTableCell('Bleeding', 1)).data!,
+    ];
+    expect(tableBleeding, [
+      '2',
+      '0',
+    ], reason: 'the table carries the same per-cycle counts');
+    for (final cell in tableBleeding) {
+      expect(
+        find.descendant(of: card, matching: find.text(cell)),
+        findsOneWidget,
+        reason: 'the card reports the same values as the table column',
+      );
+    }
   });
 
   testWidgets('a rise without a measurable circle dashes in the table and '
