@@ -2,9 +2,9 @@
 
 Enactable companion to
 [ADR-0009](adr/0009-release-pipeline-and-signing.md): commands, checklists,
-and decision gates for getting the app distributed — local test APKs first,
-then Google Play and official F-Droid inclusion; iOS later. Work items point
-here from [`docs/roadmap.md`](roadmap.md).
+and decision gates for getting the app distributed — local test APKs,
+official F-Droid distribution (live), and Google Play; iOS later. Work items
+point here from [`docs/roadmap.md`](roadmap.md).
 
 Aim of this document: every step should be executable later *without*
 re-deriving the reasoning. Reasons live in the ADR; this file is the how.
@@ -21,7 +21,73 @@ below; one-time setup, decision gates, and deferred workstreams follow.
    normal branch/CI path first rather than doing it on the release branch.
    Procedure and rationale:
    [CONTRIBUTING.md §8 "Dependency maintenance"](../CONTRIBUTING.md#8-dependency-maintenance).
-2. **Release branch + version bump (manual)** — cut the dedicated release
+2. **Pre-release upstream alignment check** — on an up-to-date `main`,
+   before cutting the release branch, run the upstream-drift checker and
+   confirm it reports aligned:
+
+   ```sh
+   git switch main
+   git pull
+   dart run tool/check_fdroid_upstream.dart
+   ```
+
+   Run it on `main` with a clean working tree (`git status` shows no local
+   changes), not a feature or stale branch: the checker reads this repo's
+   defining files from the checkout, so uncommitted changes alter the local
+   result. Any upstream fix or refreshed pin it calls for must be merged to
+   `main` before cutting the release branch.
+
+   Equivalent: dispatch `.github/workflows/fdroid-upstream.yml` from `main`
+   (also scheduled weekly), which checks the committed release inputs,
+   writes drift to the job summary, opens or updates the
+   `fdroid-upstream-drift` issue, and closes it once aligned.
+   Exit codes: `0` aligned (review notes may still be listed), `2` drift
+   detected with a report, `1` fetch/parse error (no drift report; resolve
+   connectivity/upstream/parse first). Every finding carries
+   commit-specific clickable GitLab links (metadata/buildserver files,
+   commits, compare views) and, where a repo definition is involved, local
+   `path:line` pointers. Findings that compare an explicit upstream
+   literal against this repo's defining files are **mechanical mismatches**
+   (checkout path, signing fingerprint, ABI output set and build count,
+   recipe split versionCode mapping (per-ABI code with multiplier, one
+   shared base per versionName), recipe literal Flutter/NDK hints when
+   present, and explicit upstream JDK/NDK/Gradle/build-tools literals);
+   `--refresh-pin` refuses to write
+   while one exists. Other findings are drift findings that exit `2` and
+   are non-mechanical, so reviewable and refreshable after review: upstream
+   commit SHAs, buildserver file additions/removals, changed watched
+   `buildserver/` file content (with pinned and current blob links plus a
+   compare link), and recipe facts/build entries. The separate
+   "Upstream review notes (informational, not drift)" section lists only
+   implicit upstream toolchain choices and cases with no repo literal or
+   recipe hint to compare; review them, but they are not drift.
+
+   Fix every mechanical mismatch before refreshing: change the wrong side
+   — this repo's defining file (`.github/workflows/release.yml` pins/drift
+   guard, `tool/flutter-version`, `tool/release_fingerprint.txt`,
+   `android/app/build.gradle.kts`, or the Gradle wrapper) or open an MR
+   against upstream `fdroiddata` for the recipe. Once the upstream changes
+   are reviewed and no mechanical mismatch remains, refresh the reviewed
+   pin and commit it:
+
+   ```sh
+   dart run tool/check_fdroid_upstream.dart --refresh-pin
+   git add tool/fdroid_upstream_pin.json
+   git diff --cached tool/fdroid_upstream_pin.json
+   ```
+
+   Before committing, compare the written upstream commit SHAs with the
+   SHAs you reviewed and review any additional written changes.
+
+   The checker prints this command at the end of its report;
+   `--refresh-pin` rewrites `tool/fdroid_upstream_pin.json` (reviewed
+   upstream SHAs, buildserver file list, recipe facts) and prints what
+   changed. It refuses to write while a mechanical mismatch exists (exit
+   `2`), when the upstream recipe lacks a required top-level fact (exit
+   `2`), or on fetch/parse errors (exit `1`), leaving the pin untouched.
+   Defining-file pointers and the monitor live in the
+   [F-Droid buildserver alignment invariant](#release-invariants--hard-gates-supporting-detail).
+3. **Release branch + version bump (manual)** — cut the dedicated release
    branch off an up-to-date `main` and commit the version bump on
    it:
 
@@ -36,7 +102,7 @@ below; one-time setup, decision gates, and deferred workstreams follow.
    change — and commit it on the branch. The branch name `release/vX.Y.Z`
    triggers the Release workflow, and the download-and-sign script selects
    the run by exactly this branch.
-3. **Changelog files (release notes, manual)** — for a **full (feature)
+4. **Changelog files (release notes, manual)** — for a **full (feature)
    release**, write the authoring changelog file
    `fastlane/metadata/android/<locale>/changelogs/<versionName>.txt`
    (versionName from pubspec, e.g. `0.2.5.txt`) for all locales present
@@ -56,7 +122,7 @@ below; one-time setup, decision gates, and deferred workstreams follow.
    authoring file. Skipping this step never
    reaches a tag: the download-and-sign script refuses to run when the
    changelog set is not complete at the run's commit. Store-metadata layout
-   context: Phase E step 4 and
+   context: Phase E and
    [`fastlane/metadata/android/README.md`](../fastlane/metadata/android/README.md).
 
    For a **minor release** (bugfix-only, nothing note-worthy per version),
@@ -70,7 +136,7 @@ below; one-time setup, decision gates, and deferred workstreams follow.
    `tool/fdroid_changelog_links.dart` in this mode: it requires the
    authoring file, which is exactly the loud failure that catches an
    accidental full-release run.
-4. **Push the branch → CI builds unsigned (NO tag exists yet)** —
+5. **Push the branch → CI builds unsigned (NO tag exists yet)** —
 
    ```sh
    git push -u origin release/vX.Y.Z
@@ -89,8 +155,8 @@ below; one-time setup, decision gates, and deferred workstreams follow.
    Reruns and rehearsals need no tag either: `workflow_dispatch` on the
    release branch is an ordinary full run, and when several runs exist
    for the branch the download-and-sign script picks newest-first — or
-   explicitly via `--run-id <id>` (the re-attach path, step 7).
-5. **Sign — download, validate, sign (`tool/download_and_sign.dart`)**;
+   explicitly via `--run-id <id>` (the re-attach path, step 8).
+6. **Sign — download, validate, sign (`tool/download_and_sign.dart`)**;
    runs NO builds and NO tests —
 
    ```sh
@@ -117,8 +183,9 @@ below; one-time setup, decision gates, and deferred workstreams follow.
    signs into the gitignored `build/gh-release/` under the publish names
    `cycle-app-<version>-<abi>.apk` — exactly the URLs the F-Droid
    metadata's `binary:` field downloads (Phase E). The signature comes
-   from apksigner in Android build-tools ≤ 34 (hard cap, invariants
-   below), with the v1 (JAR) scheme signed off on purpose — v1 would
+   from apksigner in build-tools within the major-version cap defined in
+   `tool/download_and_sign.dart` (invariants below), with the v1 (JAR)
+   scheme signed off on purpose — v1 would
    embed a randomized ECDSA signature inside the zip entries (the release
    key is EC) and defeat the determinism sanity, and v1 is unnecessary at
    minSdk 24 (Android 7+ verifies v2 natively). Every signature is
@@ -135,7 +202,7 @@ below; one-time setup, decision gates, and deferred workstreams follow.
    the handoff manifest `build/gh-release/source.json` (the run id and
    head SHA the publish step will use) and printing the adb install
    lines below — it publishes nothing and opens no PR.
-6. **Device install + DB-migration test** — the download-and-sign script
+7. **Device install + DB-migration test** — the download-and-sign script
    printed the exact install commands, device-default ABIs first:
 
    ```sh
@@ -151,7 +218,7 @@ below; one-time setup, decision gates, and deferred workstreams follow.
    only once this test passed — the break is a real script boundary, the
    checklist order is the run order (attach is reversible; a data-loss
    incident is not).
-7. **Publish — tag + release + assets, atomically at the built commit
+8. **Publish — tag + release + assets, atomically at the built commit
    (`tool/publish_release.dart`)** —
 
    ```sh
@@ -204,8 +271,8 @@ below; one-time setup, decision gates, and deferred workstreams follow.
    artifacts still exist) or re-dispatch a Release run on a release
    branch whose head is reset to the original commit, then run the
    publish script as usual.
-8. **Web deploy to GitHub Pages (automatic)** — publishing the release in
-   step 7 triggers the **Pages** workflow: it checks out the published
+9. **Web deploy to GitHub Pages (automatic)** — publishing the release in
+   step 8 triggers the **Pages** workflow: it checks out the published
    tag, rebuilds the web app (same `tool/flutter-version` pin as the APK
    build), and publishes it under
    `https://BenediktBurger.github.io/cycle-app/app/`, so the released
@@ -215,7 +282,7 @@ below; one-time setup, decision gates, and deferred workstreams follow.
    Fallback for a failed run or a re-deploy: Actions → **Pages** → Run
    workflow, branch `main`, `ref` input = the published tag (or any
    tag, branch name, or commit SHA to publish that ref's build).
-9. **Post-release PR into `development` (automated; verify it)** — after
+10. **Post-release PR into `development` (automated; verify it)** — after
    publishing (create or re-attach), the publish script opens the PR
    `release/vX.Y.Z` → `development` (title "Release vX.Y.Z") and queues
    its auto-merge. What the operator verifies:
@@ -235,26 +302,31 @@ below; one-time setup, decision gates, and deferred workstreams follow.
      (`gh pr create …` / `gh pr merge --merge --auto release/vX.Y.Z`)
      instead of aborting, and an "already exists" answer is handled
      leniently (it just ensures auto-merge).
-10. **F-Droid tasks (operator)** — the fdroiddata MR (Phase E) with the
-   new `Builds:` entry: its `commit:` is the **same commit SHA the
-   release tag points at** — that equality is what makes the signature
-   comparison meaningful — and its `binary:` URLs name the just-published
-   assets. Then the verification loop: the per-versionCode JSONs under
-   `https://verification.f-droid.org/io.github.benediktburger.cycleapp_<versionCode>.apk.json`
-   must report verified; on a mismatch iterate on the CI side only (JDK /
+11. **F-Droid distribution & verification (automatic build; verify)** —
+   pushing the `vX.Y.Z` tag in step 8 is enough: the upstream `fdroiddata`
+   metadata builds the three ABI splits from the tagged commit
+   automatically (no per-release MR or `Builds:` edit). The operator
+   verifies the post-release safety net:
+   - the per-versionCode verification JSONs under
+     `https://verification.f-droid.org/io.github.benediktburger.cycleapp_<versionCode>.apk.json`
+     report verified for each shipped versionCode (`N*10 + {1, 2, 3}`);
+   - the F-Droid package page and index show the new version.
+   Silence is not success: if the new version does not appear, investigate
+   the upstream build logs and metadata before assuming anything shipped.
+   On a verification mismatch iterate on the CI side only (JDK /
    build-tools / NDK alignment; the `libdartjni.so` build-id diff is
    already suppressed — the Android Gradle config appends
    `-Wl,--build-id=none` to the jni plugin's CMake shared-linker flags, so
    only the remaining knobs above are open) and
    rerun the loop: re-dispatch → re-sign → re-attach → re-verify.
-11. **Distribute & observe** — sideload to testers first; Play internal
+12. **Distribute & observe** — sideload to testers first; Play internal
    track when involved (its AAB is built locally,
    `flutter build appbundle --release`; no automated Play upload); F-Droid
-   ships when verification passed. Confirm the store dashboards show the
-   intended version; observe crash reports (Play) / F-Droid comments in
-   the days after. Only point testers at the release once it is visible
-   and the upgrade test is done. (Git history is the release diary; the
-   roadmap stays a queue.)
+   ships automatically once the build verifies. Confirm the store
+   dashboards show the intended version; observe crash reports (Play) /
+   F-Droid comments in the days after. Only point testers at the release
+   once it is visible and the upgrade test is done. (Git history is the
+   release diary; the roadmap stays a queue.)
 
 ### Release invariants & hard gates (supporting detail)
 
@@ -264,11 +336,12 @@ below; one-time setup, decision gates, and deferred workstreams follow.
   key, and the F-Droid
   metadata carries the same value (`AllowedAPKSigningKeys`). Custody
   rules: Phase C.
-- **apksigner only from Android build-tools ≤ 34** — a 35+ apksigner
-  signature cannot be handled by the F-Droid buildserver's signature
-  copying, hence the hard cap; the download-and-sign script resolves the
-  newest qualifying directory under `$ANDROID_HOME/build-tools` and
-  aborts loudly when none qualifies.
+- **apksigner only from build-tools within the cap in
+  `tool/download_and_sign.dart`** — a newer apksigner's signature cannot
+  be handled by the F-Droid buildserver's signature copying, hence the
+  hard cap defined there; the download-and-sign script resolves the newest
+  qualifying directory under `$ANDROID_HOME/build-tools` and aborts loudly
+  when none qualifies.
 - **Keystore never on GitHub** — CI only produces debug-keyed artifacts
   via the Gradle signing gate's explicit `-PallowDebugSigning` opt-in
   (without it, a release build fails rather than silently falling back to
@@ -278,11 +351,61 @@ below; one-time setup, decision gates, and deferred workstreams follow.
   Phase C.
 - **Checkout-path invariant (byte-equality load-bearing for
   `libapp.so`):** the CI checkout path and the fdroiddata build path must
-  stay identical. The fdroiddata recipe mirrors
-  `/home/runner/work/cycle-app/cycle-app`; any change of the CI workspace
-  directory (e.g. a repo rename → `/home/runner/work/<new>/<new>`) must
-  be mirrored in the same change to the fdroiddata recipe — and vice
-  versa.
+  stay identical. The fdroiddata recipe mirrors the checkout path defined
+  in `.github/workflows/release.yml` (the checker derives it from that
+  workflow's `PUB_CACHE`); any change of the CI workspace directory (e.g.
+  a repo rename) must be mirrored in the same change to the fdroiddata
+  recipe — and vice versa.
+- **F-Droid buildserver alignment (upstream pin, live recipe)** — F-Droid
+  builds from the upstream
+  [`fdroiddata` metadata](https://gitlab.com/fdroid/fdroiddata/-/blob/master/metadata/io.github.benediktburger.cycleapp.yml)
+  (auto-updated from tags) as the three-ABI splits defined by
+  `android/app/build.gradle.kts`, with toolchain definitions in
+  [`fdroidserver/buildserver/`](https://gitlab.com/fdroid/fdroidserver/-/tree/master/buildserver)
+  (`Dockerfile`, `provision-apt-get-install`, `provision-android-sdk`,
+  `provision-android-ndk`, `provision-gradle`). The checker compares the
+  pinned upstream commit SHAs, buildserver file list, and recipe facts
+  (`tool/fdroid_upstream_pin.json`) against live upstream, detects changed
+  content in the watched `buildserver/` files at the pinned and current
+  commits, and compares upstream against this repo's defining files
+  wherever both sides state an explicit literal:
+  `.github/workflows/release.yml` (JDK, NDK/clang drift guard, checkout
+  path, `PUB_CACHE`), `tool/flutter-version`,
+  `tool/release_fingerprint.txt` (recipe `AllowedAPKSigningKeys`),
+  `android/app/build.gradle.kts` (ABI outputs/build count, split
+  versionCode mapping, optional build-tools pin), and
+  `android/gradle/wrapper/gradle-wrapper.properties`
+  (Gradle distribution). Upstream implicit toolchain selections — Debian's
+  default JDK package, NDK installed on demand via Flutter/Gradle,
+  auto-installed build-tools, NDK-bundled clang — and recipe cases with no
+  repo literal to compare have no literal to check and surface only as
+  review notes in the "Upstream review notes (informational, not drift)"
+  section, not drift. Changed watched `buildserver/` file content is a
+  drift finding with pinned/current blob links and a compare link; it is
+  not a mechanical mismatch, so it is reviewable and refreshable after
+  review. Each finding carries commit-specific clickable GitLab links,
+  plus local `path:line` pointers where a repo definition is compared, and
+  the report ends with the exact refresh command.
+
+  The scheduled `.github/workflows/fdroid-upstream.yml` workflow runs
+  the checker weekly and on manual dispatch: it fetches the live upstream
+  commits, the `buildserver/` file list, and the metadata recipe facts,
+  compares them with `tool/fdroid_upstream_pin.json`, and on drift writes
+  the report to the job summary, opens or updates an issue labelled
+  `fdroid-upstream-drift`, and fails the job; an aligned run closes an
+  open drift issue.
+
+  **Refreshing the pin:** after reviewing the upstream changes behind the
+  findings and fixing any mechanical mismatch (this repo's defining files
+  or an `fdroiddata` MR), run
+  `dart run tool/check_fdroid_upstream.dart --refresh-pin` and commit the
+  refreshed `tool/fdroid_upstream_pin.json`. The checker refuses to write
+  the pin while a mechanical mismatch exists (exit `2`), when the upstream
+  recipe lacks a required top-level fact (exit `2`), or on fetch/parse
+  errors (exit `1`), leaving it untouched; it never silently adopts a
+  conflicting signing key or checkout path. Locally,
+  `dart run tool/check_fdroid_upstream.dart` prints the drift report and
+  exits `0` once the pin matches (`2` on drift, `1` on fetch/parse errors).
 
 ## Prepare Release
 
@@ -294,12 +417,13 @@ Preparing the first release to the different app stores.
 |------------------------------|----------------------------------|-----------------------------------------------------------------------------|
 | Sideload APK                 | development/testing, demo builds | nothing (built on CI unsigned; signed + published locally via the two helper scripts)   |
 | Google Play                  | primary store                    | Gate G3 (Phase F)                                                           |
-| F-Droid (official)           | intermediate, possibly permanent | Gate G2 (Phase E)                                                           |
+| F-Droid (official)           | intermediate, possibly permanent | nothing (live: upstream metadata auto-builds from tags; operator verifies each release) |
 | iOS (TestFlight → App Store) | deferred workstream              | macOS + Apple Developer Program (Phase G)                                   |
 
-Phase A (Android toolchain) and Phase C (signing) are complete; Phase D is
-ongoing discipline. One-time setup still open: Phase B's adaptive launcher
-icon and Phases E, F, G behind their gates. Routine releases skip the
+Phase A (Android toolchain), Phase C (signing), and Phase E (official
+F-Droid distribution) are complete; Phase D is ongoing discipline.
+One-time setup still open: Phase B's adaptive launcher icon and Phases
+F, G behind their gates. Routine releases skip the
 phases and follow the
 [per-release checklist](#per-release-checklist-every-distribution-update)
 **above**: push a `release/**` branch and CI builds the unsigned per-ABI
@@ -310,9 +434,10 @@ publishes tag + GitHub Release + assets plus the release-branch PR. The
 release keystore never enters GitHub — CI only produces **unsigned**
 artifacts (ADR-0009).
 
-### Decision gates — resolve before the first store upload
+### Decision gates — resolve before the first Play upload
 
-These are one-way doors; nothing below Phase D may start until they close.
+These are one-way doors; F-Droid already runs under the settled G1/G2
+choices, and Play waits on the remaining gates below.
 
 - **G1 — applicationId / namespace.** **RESOLVED:
   `io.github.benediktburger.cycleapp`** — the GitHub user "BenediktBurger"
@@ -328,10 +453,10 @@ These are one-way doors; nothing below Phase D may start until they close.
     product: the package name `cycle_app` remains an internal placeholder
     (ADR-0002) and does not affect the shown name.
 - **G2 — license.** Chosen: **Apache-2.0** — the
-  `LICENSE` file at the repo root carries the full text. **Final
-  confirmation before the first store upload is still open**; until then
-  the gate blocks F-Droid only for that confirmation, not for the choice
-  (Apache-2.0 is F-Droid-acceptable — a free-software license).
+  `LICENSE` file at the repo root carries the full text. F-Droid
+  distribution runs under Apache-2.0; the residual **final confirmation
+  before the first Google Play upload is still open** (Apache-2.0 is
+  F-Droid-acceptable — a free-software license).
 - **G3 — publisher/account shape.** Individual Play account first (ADR-0009
   §3). Open sub-question: EU DSA **trader status** for both stores (INER
   endorsement may make "trader" mandatory) and whether/when INER itself
@@ -380,9 +505,8 @@ the Gradle signing gate
 raises instead of signing a release artifact with the debug key. The one
 opt-in is `-PallowDebugSigning` (the release workflow's CI build passes it —
 ["Keystore never on GitHub"](#release-invariants--hard-gates-supporting-detail) explains how a
-keystore-less CI run still produces publishable assets). Any
-other source build without `key.properties` (e.g. a future F-Droid
-buildserver recipe) needs the same explicit opt-in in its Gradle
+keystore-less CI run still produces publishable assets). The F-Droid
+buildserver recipe passes the same explicit opt-in in its Gradle
 invocation.
 
 **Still outstanding before the first signed build:** fill the two literal
@@ -450,7 +574,8 @@ device", for which ABI a device needs).
 4. Only then ship.
 
 **Numbers discipline: `version: X.Y.Z+N` in `pubspec.yaml`** — bump `+N`
-for every distributed build (Play and F-Droid see the same versionCode).
+for every distributed build (Play uses `N`; F-Droid's ABI splits derive
+`N*10 + abiCode`).
 
 - `X.Y.Z` is the **versionName** (the user-visible version string); `N`,
   the integer after the `+`, is the **base versionCode** — the only number
@@ -470,16 +595,13 @@ for every distributed build (Play and F-Droid see the same versionCode).
   request of the F-Droid maintainers — their ask for the official
   distribution shapes this scheme, not any Play requirement; pubspec's
   `+N` stays the single anchor for every consumer regardless.
-- Equalities to maintain: the F-Droid `Builds:` entry's
-  `versionCode:` (Phase E step 2) must equal `N` — that equality anchors
-  the **universal APK** (a split-based F-Droid recipe would need its own
-  version-code scheme statement at submission time; Phase E step 3 covers
-  that choice, no changes here) — F-Droid's
-   `UpdateCheckData` regex derives its candidate versionCode from the
-   pubspec `+N` at the tagged commit, so `pubspec.yaml` is the single
-   source — and the download-and-sign script's `aapt` validation (sign
-   step of the per-release checklist) verifies each split APK's embedded
-   versionCode against `N*10 + {1, 2, 3}`.
+- Equalities to maintain: `pubspec.yaml` is the single source — the
+  upstream recipe is split-based and the three published assets carry the
+  matching `N*10 + abiCode` versionCodes; the download-and-sign script's
+  `aapt` validation (sign step of the per-release checklist) verifies each
+  split APK's embedded versionCode against `N*10 + {1, 2, 3}`, and the
+  pre-release alignment step checks the upstream metadata's recipe and
+  version fields.
 - The F-Droid recipe is split-based and anchors the per-ABI APKs, so the
   store-facing changelog files are matched per shipped versionCode
   `N*10 + abiCode` when the file exists — authored once as
@@ -501,59 +623,47 @@ for every distributed build (Play and F-Droid see the same versionCode).
   F-Droid fastlane tree, whose all-digits filenames are F-Droid
   versionCodes.
 
-### Phase E — official F-Droid inclusion (after Gates G1 + G2)
+### Phase E — official F-Droid distribution (live)
 
-Expectation management: the inclusion queue takes weeks to months; the app
-can meanwhile distribute as APKs. F-Droid builds **from source** with the
-app's declared signing key fingerprint. Because it builds from the source
-at the tagged commit, it only consumes the GitHub Release APKs for their
-signature (the metadata's `binary:` field: the buildserver downloads the
-upstream assets at
-`https://github.com/BenediktBurger/cycle-app/releases/download/v<version>/cycle-app-<version>-<abi>.apk`,
-copies their signature onto its own build of the same commit, and
-compares byte-for-byte) — so those upstream APKs must stay
-byte-reproducible against the F-Droid build (see the
+F-Droid builds **from source** from the upstream metadata in
+[`fdroid/fdroiddata`](https://gitlab.com/fdroid/fdroiddata):
+`metadata/io.github.benediktburger.cycleapp.yml`. `AutoUpdateMode: Version`
+with `UpdateCheckMode: Tags …` makes the buildserver add a `Builds:` entry
+for each released `vX.Y.Z` tag automatically and build the three ABI
+splits at the tagged commit; it verifies them against the GitHub Release
+APKs named by the metadata's `binary:` URLs
+(`https://github.com/BenediktBurger/cycle-app/releases/download/v<version>/cycle-app-<version>-<abi>.apk`)
+using the pinned `AllowedAPKSigningKeys` fingerprint — so those upstream
+APKs must stay byte-reproducible against the F-Droid build (see the
 [per-release checklist](#per-release-checklist-every-distribution-update);
 on a mismatch F-Droid silently skips publishing that version).
-`pubspec.yaml` stays the single source of the versionCode.
+`pubspec.yaml` stays the single source of the versionCode, and the recipe
+parses the Flutter pin from `tool/flutter-version` at the tagged commit —
+a Flutter bump needs no `fdroiddata` edit.
 
-1. Preconditions: `LICENSE` committed; license Apache-2.0 confirmed final
-   (G2), final applicationId (G1), universal-APK build reproducible locally,
-   no non-free deps (already satisfied — drift/sqlite/fl_chart are clean),
-   no AntiFeatures expected.
-2. Fork <https://gitlab.com/fdroid/fdroiddata>, add
-   `metadata/<applicationId>.yml` from their template:
-   `License: Apache-2.0`, `AuthorName`, githash/tag
-   `UpdateCheckMode`, `CurrentVersion`, and the `Builds:` entry with
-   `versionCode` + commit + recipe.
-3. **Build recipe:** pin the exact Flutter version (`flutter --version`
-   hash) used for the local release; check how Flutter apps currently
-   define recipes in `fdroiddata` *at submission time* (conventions move;
-   find a recent Flutter app's yaml as the blueprint — do not copy a stale
-   one from memory). Decide there between universal APK and ABI splits.
-   The buildserver's Gradle invocation must pass `allowDebugSigning=true`
-   as an Android project argument (`flutter build apk …
-   --android-project-arg allowDebugSigning=true`): the signing gate fails
-   release builds without `key.properties`, and the buildserver will not
-   have one — the same opt-in the release workflow passes
-   (`.github/workflows/release.yml`).
-   The exact pin lives in `tool/flutter-version` — both CI workflows and
-   the F-Droid buildserver read that same file, parsed the same way (the
-   recipe parses it from the built commit, which is the commit the
-   publish script tags) — so a Flutter bump after the first parsed recipe
-   needs no `fdroiddata` edit.
-4. Store-facing metadata follows the fastlane/triple-T structure under
-   `fastlane/metadata/android/<locale>/`: full/short description, changelogs
-   per versionCode, text+image assets. German-first with English mirrored,
-   matching the app's language policy. Every distributed version gets one
-   changelog file per locale at release time (naming scheme and
-   requirement: the changelog-files step of the per-release checklist).
-5. Submit the merge request; respond to `fdroid-bot`/reviewer comments
-   (typical asks: reproducibility notes, version-code scheme explanation).
-6. After acceptance: F-Droid builds itself on their infrastructure — your
-   local keystore stays authoritative for sideloads; coordinate the same
-   key fingerprint in metadata (this is why the keystore decision precedes
-   the F-Droid submission).
+- **Pre-release operator role:** run step 2 of the per-release checklist
+  (`dart run tool/check_fdroid_upstream.dart`, or dispatch the scheduled
+  `fdroid-upstream` workflow) and follow its report: fix mechanical
+  mismatches in this repo's defining files or open an MR against upstream
+  `fdroiddata` for recipe changes (typical reviewer asks: reproducibility
+  notes, version-code scheme explanation), then refresh and commit the
+  reviewed pin with
+  `dart run tool/check_fdroid_upstream.dart --refresh-pin`.
+- **Per-release operator role:** after publishing, verify the
+  per-versionCode verification JSONs and the F-Droid package/index (step
+  11 of the per-release checklist); silence means investigate, not
+  success.
+- **Store-facing metadata:** follows the fastlane/triple-T structure under
+  `fastlane/metadata/android/<locale>/` — full/short description,
+  changelogs per versionCode, text+image assets, German-first with English
+  mirrored per the app's language policy. Every distributed version gets
+  one changelog file per locale at release time (authoring and naming:
+  changelog-files step; layout context:
+  [`fastlane/metadata/android/README.md`](../fastlane/metadata/android/README.md)).
+- **Local keystore:** remains authoritative for sideloads and Play;
+  F-Droid's signature copying cross-checks the same fingerprint pinned in
+  `tool/release_fingerprint.txt` and carried as `AllowedAPKSigningKeys` in
+  the upstream metadata.
 
 ### Phase F — Google Play (after Gates G1 + G3)
 
@@ -650,8 +760,9 @@ machine:
    [CONTRIBUTING.md](../CONTRIBUTING.md) (§1 and its "Android toolchain"
    section) — needed for day-to-day development and local builds; the
    release build itself runs on GitHub Actions (unsigned), so publishing
-   depends only on a local Android SDK with build-tools ≤ 34
-   (apksigner/aapt, resolved via `ANDROID_HOME`), an authenticated `gh`
+   depends only on a local Android SDK with build-tools within the cap
+   enforced by `tool/download_and_sign.dart` (apksigner/aapt, resolved via
+   `ANDROID_HOME`), an authenticated `gh`
    CLI, and the restored keystore below — not on a full local release
    build. No tag is needed to rebuild a release: dispatch a Release run
    (`workflow_dispatch`) on a `release/**` branch (or push the branch
@@ -659,8 +770,8 @@ machine:
    authored only at publish time, by `tool/publish_release.dart`, at the
    head SHA the manifest from the download-and-sign script carries (see
    the publish step). A Flutter-version bump is a one-file edit: change
-   `tool/flutter-version` (both CI workflows and the F-Droid recipe read
-   it; Phase E step 3).
+   `tool/flutter-version` (both CI workflows and the upstream F-Droid
+   recipe read it; see the F-Droid buildserver alignment invariant).
 2. Restore the **keystore** from the offline backup (custody rules, Phase C)
    — without the `.jks` no update can be signed for the installed base.
 3. Recreate `android/key.properties` from the password-manager record
@@ -668,8 +779,9 @@ machine:
    the publish path).
 4. Follow the per-release checklist above — its two-script flow
    (`download_and_sign` → device test → `publish_release`) is the same
-   on a fresh machine; F-Droid metadata lives in the
-   `fdroiddata` fork (separate git repo), Play listing lives in the console.
+   on a fresh machine; F-Droid metadata lives upstream in
+   `fdroid/fdroiddata` (`metadata/io.github.benediktburger.cycleapp.yml`,
+   separate git repo), Play listing lives in the console.
 
 ---
 
