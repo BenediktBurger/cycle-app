@@ -19,14 +19,28 @@ void main() {
       'in dieser App: 2',
       'außerhalb: 3',
       'Zykluslänge (Tage)',
-      'Blutungstage',
-      'Dauer der Hochlage (Tage)',
-      'Erste umrandete höhere Messung (Zyklustag)',
       'Standardabweichung',
       'Früheste umrandete höhere Messung',
       'Zyklustag 14',
     ]) {
       expect(find.textContaining(label), findsWidgets, reason: 'de: "$label"');
+    }
+
+    // Titles shared with cycle-table headers are scoped to their card so the
+    // header alone cannot satisfy them.
+    for (final (card, title) in [
+      (metricCard('bleedingDays'), 'Blutungstage'),
+      (metricCard('firstHigher'), 'Erste umrandete höhere Messung (Zyklustag)'),
+      (
+        find.byKey(const ValueKey('statisticsMetric-firstHigherUntilEnd')),
+        'Dauer der Hochlage (Tage)',
+      ),
+    ]) {
+      expect(
+        find.descendant(of: card, matching: find.text(title)),
+        findsOneWidget,
+        reason: 'de: the card title "$title"',
+      );
     }
 
     final table = find.byKey(const ValueKey('statisticsCycleTable'));

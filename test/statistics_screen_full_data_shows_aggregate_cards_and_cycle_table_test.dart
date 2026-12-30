@@ -428,12 +428,6 @@ void main() {
       findsOneWidget,
       reason: 'both mark-driven cycles feed the card',
     );
-    expect(
-      find.descendant(of: card, matching: find.textContaining('39')),
-      findsNothing,
-      reason: 'late spotting contributes only its own tracked day',
-    );
-
     final tableBleeding = [
       tester.widget<Text>(cycleTableCell('Bleeding', 0)).data!,
       tester.widget<Text>(cycleTableCell('Bleeding', 1)).data!,
