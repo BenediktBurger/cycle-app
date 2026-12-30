@@ -66,7 +66,7 @@ List<(String, String)> helpEntries(AppLocalizations l10n) => [
   (l10n.statisticsEarliestFirstHigher, l10n.statisticsHelpEarliestFirstHigher),
   (l10n.statisticsMetricCycleLength, l10n.statisticsHelpCycleLength),
   (l10n.statisticsDistribution, l10n.statisticsHelpDistribution),
-  (l10n.statisticsMetricBleedingDuration, l10n.statisticsHelpBleedingDuration),
+  (l10n.statisticsMetricBleedingDays, l10n.statisticsHelpBleedingDays),
   (l10n.statisticsMetricFirstHigherDay, l10n.statisticsHelpFirstHigherDay),
   (
     l10n.statisticsMetricFirstHigherUntilEnd,

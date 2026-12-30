@@ -357,7 +357,7 @@
   "@statisticsStandardDeviation": {
     "description": "Population standard deviation (std-dev over the whole observed set, not an N-1 sample estimate) — descriptive fact only."
   },
-  "statisticsMetricBleedingDuration": "Bleeding duration (days)",
+  "statisticsMetricBleedingDays": "Bleeding days",
   "statisticsMetricFromCycles": "{n, plural, =1{from 1 cycle} other{from {n} cycles}}",
   "@statisticsMetricFromCycles": {
     "description": "Caption under a metric card's rows naming how many cycles fed THIS metric's values — the per-metric observation count, not the global cycle count; hidden when the metric has no data.",
@@ -434,9 +434,9 @@
   "@statisticsHelpCycleLength": {
     "description": "Body under the `statisticsMetricCycleLength` entry; the title comes from that key."
   },
-  "statisticsHelpBleedingDuration": "From the first to the last bleeding day inside the cycle; both days count.",
-  "@statisticsHelpBleedingDuration": {
-    "description": "Body under the `statisticsMetricBleedingDuration` entry; the title comes from that key."
+  "statisticsHelpBleedingDays": "Counts each tracked day with any bleeding inside the cycle; a spotting day counts as a bleeding day. The card summarizes the same per-cycle values as the table's “Bleeding days” column.",
+  "@statisticsHelpBleedingDays": {
+    "description": "Body under the `statisticsMetricBleedingDays` entry; the title comes from that key."
   },
   "statisticsHelpFirstHigherDay": "The cycle day of this cycle's first circled higher measurement after the mucus peak. The temperature rise is only where the evaluation starts, not this measurement.",
   "@statisticsHelpFirstHigherDay": {

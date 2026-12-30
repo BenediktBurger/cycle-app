@@ -111,7 +111,7 @@ int markDrivenCycleCount(List<DailyEntry> entries, List<CycleMark> marks) =>
     markDrivenCycleCountFrom(groupIntoCycles(entries, marks));
 
 /// Descriptive scalars (min, max, mean, standard deviation) over a list
-/// of ints — used for cycle lengths and bleeding durations alike.
+/// of ints.
 ///
 /// Data-shape note: what a pregnancy-span cycle does to these values is
 /// the open data question documented in the file header — the numbers
@@ -176,47 +176,6 @@ DescriptiveSummary summarizeInts(List<int> values) {
     count: values.length,
   );
 }
-
-/// The bleeding duration of ONE cycle window, in INCLUSIVE calendar days:
-/// the span from the cycle's FIRST bleeding day to its LAST bleeding day
-/// ("Mensbeginn → Mensende" as a first-to-last-days span). Definition of
-/// record:
-///
-/// - a bleeding day is a day with a bleeding level >= 1 (spotting
-///   counts); a level of 0 (none) is not;
-/// - interruption days (untracked, unbleeding) INSIDE the span count
-///   through it — the span is first-day-to-last-day, not the number of
-///   bleeding days themselves;
-/// - the count is inclusive (`last - first + 1`, DST-free via
-///   [DateOnly]); a single bleeding day has duration 1;
-/// - null when the window contains no bleeding day.
-///
-/// This one documented helper is the single definition behind the
-/// per-cycle bleeding statistics.
-int? bleedingSpanInDays(List<DailyEntry> cycleDays) {
-  DateTime? first;
-  DateTime? last;
-  for (final entry in cycleDays) {
-    if (entry.bleeding.level < 1) continue;
-    final day = DateOnly.normalize(entry.date);
-    if (first == null || day.isBefore(first)) first = day;
-    if (last == null || day.isAfter(last)) last = day;
-  }
-  if (first == null || last == null) return null;
-  return DateOnly.daysBetween(last, first) + 1;
-}
-
-/// The per-cycle bleeding durations of the MARK-driven cycles, in group
-/// order: one value per numbered cycle (the leading pre-mark group is not
-/// a numbered cycle and is excluded — the same dash convention the cycle
-/// page's evaluation table applies to it), null for a cycle without any
-/// bleeding day. Pure arithmetic over [evaluateCycles] output (ADR-0001:
-/// render-time computation, nothing persisted).
-List<int?> cycleBleedingDurationsInDays(List<CycleEvaluation> evaluations) => [
-  for (final evaluation in evaluations)
-    if (evaluation.cycle.startsAtMark)
-      bleedingSpanInDays(evaluation.cycle.days),
-];
 
 /// The earliest (minimum) cycle-day number of the first circled higher
 /// measurement (the book's „umrandete höhere Messung“: a measured

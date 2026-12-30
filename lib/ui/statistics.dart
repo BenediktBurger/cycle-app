@@ -85,14 +85,16 @@ class StatistikScreen extends ConsumerWidget {
       DateOnly.normalize(d),
     );
 
-    // A cycle contributing no value to a card's metric (no bleeding day,
-    // no circled measurement, an open cycle) simply does not feed the
-    // aggregate — the "—" rows are for the all-empty case.
+    // A cycle with no value for a card's metric (an open cycle length, no
+    // circled measurement) does not feed that aggregate; a zero-bleeding
+    // cycle contributes 0 to the bleeding card. The "—" rows are for the
+    // all-empty case.
     final evaluations = derived.evaluations;
+    // Fact rows keep the cycleFacts counting rule (each fact's span counts
+    // to the next marked start; the trailing observed end is one day past
+    // the last TRACKED day — see cycleFacts).
+    final stats = cycleStatisticsFromCycles(cycles, evaluations);
     final lengthDetail = summarizeInts(lengths);
-    final bleedingDetail = summarizeInts(
-      cycleBleedingDurationsInDays(evaluations).nonNulls.toList(),
-    );
     final earliest = earliestFirstHigherCycleDay(evaluations);
 
     // Paper-history figures (recorded before this app existed) appear on
@@ -109,11 +111,6 @@ class StatistikScreen extends ConsumerWidget {
     // hidden row; average and longest dash (the paper value is one fact,
     // not a lengths distribution).
     final hasShortestRow = summary.lengths.isNotEmpty || paperShortest != null;
-
-    // Fact rows keep the cycleFacts counting rule (each fact's span counts
-    // to the next marked start; the trailing observed end is one day past
-    // the last TRACKED day — see cycleFacts).
-    final stats = cycleStatisticsFromCycles(cycles, evaluations);
 
     // The cycle-count surface: the mark-opened cycles recorded in the app
     // plus the outside-app count from the settings value (the caption
@@ -166,9 +163,9 @@ class StatistikScreen extends ConsumerWidget {
         ],
         const SizedBox(height: 8),
         _MetricCard(
-          key: const ValueKey('statisticsCard-bleedingDuration'),
-          title: l10n.statisticsMetricBleedingDuration,
-          detail: bleedingDetail,
+          key: const ValueKey('statisticsCard-bleedingDays'),
+          title: l10n.statisticsMetricBleedingDays,
+          detail: _descriptiveDetail(stats.bleedingDays),
         ),
         const SizedBox(height: 8),
         _MetricCard(

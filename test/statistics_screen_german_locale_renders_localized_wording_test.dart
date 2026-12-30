@@ -19,14 +19,28 @@ void main() {
       'in dieser App: 2',
       'außerhalb: 3',
       'Zykluslänge (Tage)',
-      'Blutungsdauer (Tage)',
-      'Dauer der Hochlage (Tage)',
-      'Erste umrandete höhere Messung (Zyklustag)',
       'Standardabweichung',
       'Früheste umrandete höhere Messung',
       'Zyklustag 14',
     ]) {
       expect(find.textContaining(label), findsWidgets, reason: 'de: "$label"');
+    }
+
+    // Titles shared with cycle-table headers are scoped to their card so the
+    // header alone cannot satisfy them.
+    for (final (card, title) in [
+      (metricCard('bleedingDays'), 'Blutungstage'),
+      (metricCard('firstHigher'), 'Erste umrandete höhere Messung (Zyklustag)'),
+      (
+        find.byKey(const ValueKey('statisticsMetric-firstHigherUntilEnd')),
+        'Dauer der Hochlage (Tage)',
+      ),
+    ]) {
+      expect(
+        find.descendant(of: card, matching: find.text(title)),
+        findsOneWidget,
+        reason: 'de: the card title "$title"',
+      );
     }
 
     final table = find.byKey(const ValueKey('statisticsCycleTable'));
@@ -43,10 +57,9 @@ void main() {
         reason: 'de: the cycle table header "$header"',
       );
     }
-    // The three length/duration titles carry their "(Tage)" unit; the bare
-    // form appears nowhere.
+    // The two length/duration titles carry their "(Tage)" unit; their bare
+    // forms appear nowhere.
     expect(find.text('Zykluslänge'), findsNothing);
-    expect(find.text('Blutungsdauer'), findsNothing);
     expect(find.text('Dauer der Hochlage'), findsNothing);
     expect(
       tester.widget<Text>(cycleTableCell('HighPhaseDuration', 0)).data,
@@ -89,11 +102,11 @@ void main() {
       );
       expect(
         find.descendant(
-          of: metricCard('bleedingDuration'),
+          of: metricCard('bleedingDays'),
           matching: find.text('2,5'),
         ),
         findsOneWidget,
-        reason: 'the bleeding-duration average renders comma in de',
+        reason: 'the bleeding-days average renders comma in de',
       );
     },
   );

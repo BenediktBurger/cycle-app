@@ -297,7 +297,7 @@
   "@statisticsStandardDeviation": {
     "description": "Population standard deviation (StdAbw über die gesamte beobachtete Menge, kein N-1-Schätzwert) — beschreibender Rechenwert."
   },
-  "statisticsMetricBleedingDuration": "Blutungsdauer (Tage)",
+  "statisticsMetricBleedingDays": "Blutungstage",
   "statisticsMetricFromCycles": "{n, plural, =1{aus 1 Zyklus} other{aus {n} Zyklen}}",
   "@statisticsMetricFromCycles": {
     "description": "Caption under a metric card's rows naming how many cycles fed THIS metric's values — the per-metric observation count, not the global cycle count; hidden when the metric has no data.",
@@ -374,9 +374,9 @@
   "@statisticsHelpCycleLength": {
     "description": "Body under the `statisticsMetricCycleLength` entry; the title comes from that key."
   },
-  "statisticsHelpBleedingDuration": "Vom ersten bis zum letzten Blutungstag innerhalb des Zyklus; beide Tage zählen mit.",
-  "@statisticsHelpBleedingDuration": {
-    "description": "Body under the `statisticsMetricBleedingDuration` entry; the title comes from that key."
+  "statisticsHelpBleedingDays": "Gezählt wird jeder erfasste Tag mit Blutung innerhalb des Zyklus; eine Schmierblutung zählt als Blutungstag. Die Karte fasst dieselben Werte je Zyklus zusammen wie die Spalte „Blutungstage“ der Tabelle.",
+  "@statisticsHelpBleedingDays": {
+    "description": "Body under the `statisticsMetricBleedingDays` entry; the title comes from that key."
   },
   "statisticsHelpFirstHigherDay": "Der Zyklustag der ersten umrandeten höheren Messung dieses Zyklus nach dem Höhepunkt ●. Der Temperaturanstieg ist nur der Ausgangspunkt der Auswertung, nicht diese Messung.",
   "@statisticsHelpFirstHigherDay": {

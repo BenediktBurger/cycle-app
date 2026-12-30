@@ -20,7 +20,7 @@ void main() {
       find.descendant(of: countCard(), matching: find.text('0')),
       findsOneWidget,
     );
-    for (final id in ['cycleLength', 'bleedingDuration', 'firstHigher']) {
+    for (final id in ['cycleLength', 'bleedingDays', 'firstHigher']) {
       expect(
         find.descendant(of: metricCard(id), matching: find.text('Minimum')),
         findsOneWidget,
