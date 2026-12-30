@@ -97,6 +97,37 @@ void main() {
       );
     });
 
+    testWidgets('the bleeding-days help explains spotting and card/table '
+        'agreement', (tester) async {
+      await pumpStats(tester, entries: screenEntries(), marks: screenMarks());
+      await tester.tap(find.byKey(const ValueKey('statisticsHelpAction')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(of: helpSheet(), matching: find.text('Bleeding days')),
+        findsOneWidget,
+        reason: 'the entry title matches the screen card and table header',
+      );
+      expect(
+        find.descendant(
+          of: helpSheet(),
+          matching: find.textContaining(
+            'spotting day counts as a bleeding day',
+          ),
+        ),
+        findsOneWidget,
+        reason: 'the help says that spotting counts as a bleeding day',
+      );
+      expect(
+        find.descendant(
+          of: helpSheet(),
+          matching: find.textContaining('same per-cycle values as the table'),
+        ),
+        findsOneWidget,
+        reason: 'the help says the card summarizes the table column values',
+      );
+    });
+
     testWidgets('the sheet mirrors the statistics screen\'s top-down order', (
       tester,
     ) async {
@@ -119,8 +150,8 @@ void main() {
         enL10n.statisticsHelpCycleLength,
         enL10n.statisticsDistribution,
         enL10n.statisticsHelpDistribution,
-        enL10n.statisticsMetricBleedingDuration,
-        enL10n.statisticsHelpBleedingDuration,
+        enL10n.statisticsMetricBleedingDays,
+        enL10n.statisticsHelpBleedingDays,
         enL10n.statisticsMetricFirstHigherDay,
         enL10n.statisticsHelpFirstHigherDay,
         enL10n.statisticsMetricFirstHigherUntilEnd,

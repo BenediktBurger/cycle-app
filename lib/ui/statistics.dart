@@ -163,8 +163,8 @@ class StatistikScreen extends ConsumerWidget {
         ],
         const SizedBox(height: 8),
         _MetricCard(
-          key: const ValueKey('statisticsCard-bleedingDuration'),
-          title: l10n.statisticsMetricBleedingDuration,
+          key: const ValueKey('statisticsCard-bleedingDays'),
+          title: l10n.statisticsMetricBleedingDays,
           detail: _descriptiveDetail(stats.bleedingDays),
         ),
         const SizedBox(height: 8),

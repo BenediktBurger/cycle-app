@@ -44,7 +44,7 @@ void main() {
   });
 
   testWidgets('per-metric min/max/average/std-dev cards for cycle length, '
-      'bleeding duration and the circled higher measurement', (tester) async {
+      'bleeding days and the circled higher measurement', (tester) async {
     await pumpStats(tester, entries: screenEntries(), marks: screenMarks());
 
     // Cycle length: one counted length (28 days, the open cycle 2 has
@@ -133,50 +133,36 @@ void main() {
       reason: 'only the closed cycle has a length — the caption says so',
     );
 
-    // Bleeding duration: spans 3 (cycle 1) and 2 (cycle 2) -> min 2, max 3,
+    // Bleeding days: counts 3 (cycle 1) and 2 (cycle 2) -> min 2, max 3,
     // average 2.5, POPULATION std-dev 0.5.
     expect(
       find.descendant(
-        of: metricCard('bleedingDuration'),
-        matching: find.textContaining('(days)'),
+        of: metricCard('bleedingDays'),
+        matching: find.text('Bleeding days'),
       ),
       findsOneWidget,
-      reason: 'the unit sits once in the card header',
+      reason: 'the header names the count without a unit suffix',
     );
     expect(
-      find.descendant(
-        of: metricCard('bleedingDuration'),
-        matching: find.text('Bleeding duration'),
-      ),
-      findsNothing,
-      reason: 'the header carries the unit instead',
-    );
-    expect(
-      find.descendant(
-        of: metricCard('bleedingDuration'),
-        matching: find.text('2'),
-      ),
+      find.descendant(of: metricCard('bleedingDays'), matching: find.text('2')),
       findsOneWidget,
-      reason: 'the minimum span, bare',
+      reason: 'the minimum count, bare',
     );
     expect(
-      find.descendant(
-        of: metricCard('bleedingDuration'),
-        matching: find.text('3'),
-      ),
+      find.descendant(of: metricCard('bleedingDays'), matching: find.text('3')),
       findsOneWidget,
-      reason: 'the maximum span, bare',
+      reason: 'the maximum count, bare',
     );
     expect(
       find.descendant(
-        of: metricCard('bleedingDuration'),
+        of: metricCard('bleedingDays'),
         matching: find.text('2.5'),
       ),
       findsOneWidget,
     );
     expect(
       find.descendant(
-        of: metricCard('bleedingDuration'),
+        of: metricCard('bleedingDays'),
         matching: find.text('0.5'),
       ),
       findsOneWidget,
@@ -184,7 +170,7 @@ void main() {
     );
     expect(
       find.descendant(
-        of: metricCard('bleedingDuration'),
+        of: metricCard('bleedingDays'),
         matching: find.text(enL10n.statisticsMetricFromCycles(2)),
       ),
       findsOneWidget,
@@ -403,8 +389,8 @@ void main() {
   testWidgets('the bleeding card counts bleeding days per cycle and agrees '
       'with the table', (tester) async {
     // Cycle 1 (Mar 1..Apr 19, 50 days) bleeds on Mar 1 and has late
-    // spotting on Apr 8 (cycle day 39) -> 2 bleeding days, not a 39-day
-    // span. Cycle 2 (start Apr 20) has no bleeding days -> 0.
+    // spotting on Apr 8 (cycle day 39) -> 2 bleeding days. Cycle 2
+    // (start Apr 20) has no bleeding days -> 0.
     await pumpStats(
       tester,
       entries: [
@@ -417,7 +403,7 @@ void main() {
       ],
     );
 
-    final card = metricCard('bleedingDuration');
+    final card = metricCard('bleedingDays');
     expect(card, findsOneWidget);
     expect(
       find.descendant(of: card, matching: find.text('0')),
@@ -445,7 +431,7 @@ void main() {
     expect(
       find.descendant(of: card, matching: find.textContaining('39')),
       findsNothing,
-      reason: 'late spotting never inflates the card to a span',
+      reason: 'late spotting contributes only its own tracked day',
     );
 
     final tableBleeding = [

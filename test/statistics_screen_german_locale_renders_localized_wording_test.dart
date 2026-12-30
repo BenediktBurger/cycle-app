@@ -19,7 +19,7 @@ void main() {
       'in dieser App: 2',
       'außerhalb: 3',
       'Zykluslänge (Tage)',
-      'Blutungsdauer (Tage)',
+      'Blutungstage',
       'Dauer der Hochlage (Tage)',
       'Erste umrandete höhere Messung (Zyklustag)',
       'Standardabweichung',
@@ -43,10 +43,10 @@ void main() {
         reason: 'de: the cycle table header "$header"',
       );
     }
-    // The three length/duration titles carry their "(Tage)" unit; the bare
+    // The two length/duration titles carry their "(Tage)" unit; the bare
     // form appears nowhere.
     expect(find.text('Zykluslänge'), findsNothing);
-    expect(find.text('Blutungsdauer'), findsNothing);
+    expect(find.textContaining('Blutungsdauer'), findsNothing);
     expect(find.text('Dauer der Hochlage'), findsNothing);
     expect(
       tester.widget<Text>(cycleTableCell('HighPhaseDuration', 0)).data,
@@ -89,11 +89,11 @@ void main() {
       );
       expect(
         find.descendant(
-          of: metricCard('bleedingDuration'),
+          of: metricCard('bleedingDays'),
           matching: find.text('2,5'),
         ),
         findsOneWidget,
-        reason: 'the bleeding-duration average renders comma in de',
+        reason: 'the bleeding-days average renders comma in de',
       );
     },
   );

@@ -56,8 +56,8 @@ final class _StatisticsHelpSheet extends StatelessWidget {
                   body: l10n.statisticsHelpDistribution,
                 ),
                 _HelpEntry(
-                  title: l10n.statisticsMetricBleedingDuration,
-                  body: l10n.statisticsHelpBleedingDuration,
+                  title: l10n.statisticsMetricBleedingDays,
+                  body: l10n.statisticsHelpBleedingDays,
                 ),
                 _HelpEntry(
                   title: l10n.statisticsMetricFirstHigherDay,
