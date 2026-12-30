@@ -18,6 +18,7 @@ import '../domain/decimal_display.dart';
 import '../domain/marks.dart';
 import '../domain/models.dart';
 import '../domain/mucus.dart';
+import '../domain/temperature_steps.dart';
 import '../l10n/app_localizations.dart';
 import '../providers.dart';
 import 'bleeding_symbol.dart';
@@ -234,6 +235,18 @@ final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
   String _formatBbt(double bbt, String locale) =>
       formatDecimal(bbt, locale: locale, decimalDigits: 2);
 
+  /// The note naming the day's stored temperature while its display differs
+  /// from the wheel's nearest step; a suggestion is not a stored reading.
+  String? _storedBbtNote(AppLocalizations l10n, String locale) {
+    final stored = _state.bbtC;
+    if (stored == null) return null;
+    final label = formatDecimalStored(stored, locale: locale);
+    if (label == _formatBbt(TemperatureSteps.nearest(stored), locale)) {
+      return null;
+    }
+    return l10n.diaryTemperatureStoredNote(label);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -315,6 +328,7 @@ final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
     final previousDay = DateOnly.addDays(selected, -1);
     final nextDay = DateOnly.addDays(selected, 1);
     final selectedCycleDay = dayOfCycleFor(selected, cycles);
+    final storedBbtNote = _storedBbtNote(l10n, locale);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -429,6 +443,16 @@ final class _TagebuchScreenState extends ConsumerState<TagebuchScreen> {
                       ),
                   ],
                 ),
+                if (storedBbtNote != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    storedBbtNote,
+                    key: const ValueKey('diaryTemperatureStoredNote'),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 4),
                 // The dialog title doubles as the button's visible label —
                 // self-describing without a tooltip.

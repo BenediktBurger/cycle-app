@@ -1122,6 +1122,15 @@
   "@diaryTemperatureWheelLabel": {
     "description": "Accessibility-Label des Temperatur-Rads im Tagebuch: kündigt dem Screenreader den Picker samt ausgewähltem Wert (lokalisiertes Zahlformat mit °C) und den Aktionen Erhöhen/Verringern (je ein 0,05-K-Schritt) an."
   },
+  "diaryTemperatureStoredNote": "Gespeichert: {value} °C (nicht auf den 0,05-Schritten des Rades)",
+  "@diaryTemperatureStoredNote": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    },
+    "description": "Hinweis unter dem Temperatur-Rad des Tagebuchs, wenn der gespeicherte Wert nicht dem nächstgelegenen 0,05-K-Schritt des Rades entspricht (außerhalb des Rasters oder am Fensterrand geklemmt): nennt den exakten gespeicherten Wert."
+  },
   "backupReminderMessage": "Zeit für eine Sicherung: Exportiere deine Daten als JSON-Datei, damit sie bei einem Gerätewechsel oder Datenverlust erhalten bleiben.",
   "@backupReminderMessage": {
     "description": "Text des Erinnerungsbanners über der App, wenn seit dem letzten erfolgreichen JSON-Export das gewählte Intervall verstrichen ist."

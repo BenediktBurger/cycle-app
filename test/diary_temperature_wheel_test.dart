@@ -204,7 +204,7 @@ void main() {
           await db.entriesDao.upsertDaily(
             DailyEntry(
               date: _harness.selectedDay,
-              bbtC: 36.4,
+              bbtC: 36.81,
               measuredAtMinutes: 407, // 06:47
             ),
           );
@@ -214,10 +214,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('06:47'), findsOneWidget);
+    expect(diaryTemperatureStoredNote(), findsOneWidget);
 
     await tester.tap(diaryTemperatureClearButton());
     await tester.pumpAndSettle();
 
+    expect(
+      diaryTemperatureStoredNote(),
+      findsNothing,
+      reason: 'clearing removes the stored value the note reports',
+    );
     expect(
       diaryTemperatureWheelSolid(tester),
       isFalse,
@@ -301,6 +307,172 @@ void main() {
     );
   });
 
+  testWidgets('an off-grid stored value displays the nearest step and a '
+      'note with the exact value', (tester) async {
+    _harness.tallSurface(tester);
+    await tester.pumpWidget(
+      _harness.scope(
+        seed: (db) async {
+          await db.entriesDao.upsertDaily(
+            DailyEntry(date: _harness.selectedDay, bbtC: 36.81),
+          );
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      diaryTemperatureCenteredValue(tester),
+      '36,80',
+      reason: 'the wheel can only show grid steps — the nearest one',
+    );
+    expect(
+      diaryTemperatureStoredNote(),
+      findsOneWidget,
+      reason: 'the off-grid stored value differs from the shown wheel step',
+    );
+    expect(
+      tester.widget<Text>(diaryTemperatureStoredNote()).data,
+      'Gespeichert: 36,81 °C (nicht auf den 0,05-Schritten des Rades)',
+      reason: 'the note names the exact stored value, not the rounded step',
+    );
+  });
+
+  testWidgets('an imported stored value keeps its exact precision in the '
+      'note while the wheel shows the two-decimal step', (tester) async {
+    _harness.tallSurface(tester);
+    await tester.pumpWidget(
+      _harness.scope(
+        seed: (db) async {
+          await db.entriesDao.upsertDaily(
+            DailyEntry(date: _harness.selectedDay, bbtC: 36.811),
+          );
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      diaryTemperatureCenteredValue(tester),
+      '36,80',
+      reason: 'the wheel can only show grid steps — the nearest one',
+    );
+    expect(
+      tester.widget<Text>(diaryTemperatureStoredNote()).data,
+      'Gespeichert: 36,811 °C (nicht auf den 0,05-Schritten des Rades)',
+      reason: 'the note names the exact stored precision, not a rounded copy',
+    );
+  });
+
+  testWidgets('an out-of-window stored value clamps the wheel and shows the '
+      'stored-value note', (tester) async {
+    _harness.tallSurface(tester);
+    await tester.pumpWidget(
+      _harness.scope(
+        seed: (db) async {
+          await db.entriesDao.upsertDaily(
+            DailyEntry(date: _harness.selectedDay, bbtC: 33.5),
+          );
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      diaryTemperatureCenteredValue(tester),
+      '34,00',
+      reason: 'the wheel clamps an out-of-window value to its lower end',
+    );
+    expect(
+      tester.widget<Text>(diaryTemperatureStoredNote()).data,
+      'Gespeichert: 33,50 °C (nicht auf den 0,05-Schritten des Rades)',
+      reason: 'the clamped display differs from the stored value',
+    );
+  });
+
+  testWidgets('a grid stored value shows no stored-value note', (tester) async {
+    _harness.tallSurface(tester);
+    await tester.pumpWidget(
+      _harness.scope(
+        seed: (db) => db.entriesDao.upsertDaily(
+          DailyEntry(date: _harness.selectedDay, bbtC: 36.4),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      diaryTemperatureCenteredValue(tester),
+      '36,40',
+      reason: 'precondition: the wheel rests on the stored grid value',
+    );
+    expect(
+      diaryTemperatureStoredNote(),
+      findsNothing,
+      reason: 'the shown wheel value equals the stored value',
+    );
+  });
+
+  testWidgets('an off-grid gray suggestion shows no stored-value note', (
+    tester,
+  ) async {
+    _harness.tallSurface(tester);
+    await tester.pumpWidget(
+      _harness.scope(
+        seed: (db) => db.entriesDao.upsertDaily(
+          DailyEntry(date: _previousDay, bbtC: 36.81),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      diaryTemperatureWheelSolid(tester),
+      isFalse,
+      reason: 'precondition: the suggestion renders the gray wheel',
+    );
+    expect(
+      diaryTemperatureStoredNote(),
+      findsNothing,
+      reason: 'only the selected day\'s own stored value is announced',
+    );
+  });
+
+  testWidgets('selecting a wheel step replaces an off-grid value and clears '
+      'the stored-value note', (tester) async {
+    _harness.tallSurface(tester);
+    await tester.pumpWidget(
+      _harness.scope(
+        seed: (db) => db.entriesDao.upsertDaily(
+          DailyEntry(date: _harness.selectedDay, bbtC: 36.81),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(diaryTemperatureStoredNote(), findsOneWidget);
+
+    await scrollTemperatureWheel(tester, from: 36.80, to: 36.85);
+
+    expect(
+      diaryTemperatureStoredNote(),
+      findsNothing,
+      reason: 'the selected wheel step now equals the stored value',
+    );
+
+    await tester.tap(diarySaveButton());
+    await tester.pumpAndSettle();
+
+    final stored = (await _harness.db!.entriesDao.entryFor(
+      _harness.selectedDay,
+    ))!;
+    expect(
+      stored.bbtC,
+      36.85,
+      reason: 'the selected grid step replaces the off-grid stored value',
+    );
+  });
+
   testWidgets('an off-grid stored value displays the nearest step but '
       'survives an untouched save', (tester) async {
     _harness.tallSurface(tester);
@@ -319,6 +491,11 @@ void main() {
       diaryTemperatureCenteredValue(tester),
       '36,70',
       reason: 'the wheel can only show grid steps — the nearest one',
+    );
+    expect(
+      tester.widget<Text>(diaryTemperatureStoredNote()).data,
+      'Gespeichert: 36,68 °C (nicht auf den 0,05-Schritten des Rades)',
+      reason: 'the note names the exact stored value',
     );
 
     await tester.tap(diarySaveButton());
